@@ -27,7 +27,7 @@ You can use it to:
 
 ![Marble and granite looks printed with StoneMaker](docs/images/stone-reference-card.jpg)
 
-*Top row: Calacatta (draft), Nero Marquina, Bardiglio. Bottom row: Fine granite is a preset; Bianco Sardo and Grey granite are still being tuned. All domes are 26 mm across.*
+*Top row: Calacatta (draft), Nero Marquina, Bardiglio. Bottom row: Fine granite is a preset; Bianco Sardo and Grey granite are still being tuned.*
 
 It is a classical algorithm (noise fields, distance transforms and mesh booleans), not machine learning, so the same recipe always gives the same result.
 
