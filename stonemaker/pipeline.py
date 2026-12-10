@@ -1,0 +1,53 @@
+"""Model in, layered multi-part 3MF out."""
+import time
+
+from . import engines
+from .parts import to_arrays
+from .threemf import write_3mf
+from .voxel import load_model, voxelize
+
+
+
+def default_voxel(engine, model):
+    """0.1 mm for small models (how the presets were tuned), 0.12 mm for big ones to keep memory in check."""
+    bb = model.bounding_box()
+    big = max(bb[3] - bb[0], bb[4] - bb[1], bb[5] - bb[2]) > 60
+    return 0.12 if (big and engine == "jade") else 0.1
+
+
+def fill_code(recipe):
+    p = recipe.params
+    if recipe.engine == "jade":
+        return 3 if p["core_role"] == "core" else 2
+    if recipe.engine == "marble":
+        return engines.marble.CODE[p["body"]["fill"]]
+    return 3
+
+
+def make(model_path, recipe, out_path, scale=1.0, voxel=None, bed_center=(135.0, 135.0), title=None, log=None):
+    t0 = time.time()
+    if log is None:
+        def log(msg):
+            print("[%6.1fs] %s" % (time.time() - t0, msg), flush=True)
+    eng = engines.get(recipe.engine)
+    p = recipe.params
+    model = load_model(model_path, scale)
+    h = voxel or default_voxel(recipe.engine, model)
+    grid = voxelize(model, h, bed_is_surface=p.get("bed_skin", True), nearest=eng.NEEDS_NEAREST, log=log)
+    mat = eng.generate(model, grid, p, log=log)
+    log("materials: " + ", ".join("%s %.0f mm3" % (eng.ROLES[c - 1], (mat == c).sum() * h ** 3) for c in (1, 2, 3, 4)))
+    built = eng.build_parts(model, grid, mat, p, log=log)
+    del grid, mat
+    fill = fill_code(recipe)
+    parts = []
+    for code in (1, 2, 3, 4):
+        role = eng.ROLES[code - 1]
+        V, F = to_arrays(built[code], min_body=0.05 if code == 2 else 0.5) if code in built else ([], [])
+        f = recipe.filaments[role]
+        label = "%s - %s (slot %d)" % (role.capitalize(), f.get("name") or role, f["slot"])
+        log("%-40s %8d faces" % (label, len(F)))
+        parts.append({"name": label, "slot": f["slot"], "V": V, "F": F,
+                      "infill": "15%" if code == fill else "100%", "pattern": "lightning" if code == fill else None})
+    size = write_3mf(out_path, parts, title or "%s (StoneMaker)" % recipe.name, bed_center)
+    log("wrote %s, size %.1f x %.1f x %.1f mm" % ((out_path,) + tuple(size)))
+    return out_path

@@ -1,0 +1,127 @@
+{
+  "format": "stonemaker-recipe",
+  "version": 1,
+  "name": "Bardiglio",
+  "engine": "marble",
+  "author": "StoneMaker",
+  "notes": "Blue-grey body (grey over white) with lighter veins and thin dark streaks.",
+  "status": "tested",
+  "filaments": {
+    "dark": {
+      "slot": 1,
+      "name": "Black PLA",
+      "color": "#1A1A1A",
+      "td": null
+    },
+    "clear": {
+      "slot": 2,
+      "name": "Natural PLA",
+      "color": "#E1E7E5",
+      "td": null
+    },
+    "core": {
+      "slot": 3,
+      "name": "Opaque white PLA",
+      "color": "#FFFFFF",
+      "td": 3.7
+    },
+    "accent": {
+      "slot": 4,
+      "name": "Translucent grey PLA",
+      "color": "#8C8C8C",
+      "td": 11.5
+    }
+  },
+  "params": {
+    "pattern_scale": 1.0,
+    "width_scale": 1.0,
+    "turb_scale": 1.0,
+    "seed": 0,
+    "depth": 3.5,
+    "body": {
+      "stack": [
+        [
+          "clear",
+          0.3
+        ],
+        [
+          "accent",
+          0.6
+        ]
+      ],
+      "fill": "core"
+    },
+    "features": [
+      {
+        "nets": [
+          {
+            "dir": [
+              0.85,
+              0.35,
+              0.4
+            ],
+            "spacing": 12,
+            "width": 1.4,
+            "turb": 2.4,
+            "seed": 9.7,
+            "wseed": 37,
+            "wlam": 12
+          }
+        ],
+        "zones": [
+          {
+            "rel": [
+              0,
+              1
+            ],
+            "layers": [
+              [
+                "core",
+                0.3,
+                0.9
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "nets": [
+          {
+            "dir": [
+              0.82,
+              0.38,
+              0.42
+            ],
+            "spacing": 6,
+            "width": 0.45,
+            "turb": 3.0,
+            "seed": 51,
+            "wseed": 13,
+            "wlam": 6,
+            "gate": {
+              "scale": 8,
+              "seed": 71,
+              "above": 0.08
+            }
+          }
+        ],
+        "not_in_previous": true,
+        "zones": [
+          {
+            "rel": [
+              0,
+              1
+            ],
+            "layers": [
+              [
+                "dark",
+                0.3,
+                0.9
+              ]
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

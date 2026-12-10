@@ -1,0 +1,95 @@
+"""Write the parts as one multi-part object in a 3MF that Orca-family slicers (Snapmaker Orca,
+OrcaSlicer, Bambu Studio) open with each part already assigned to its tool.
+
+Only geometry and per-part tool/infill settings are written. Printer, filament and process
+settings come from whatever profiles are selected in the slicer.
+"""
+import uuid
+import zipfile
+from xml.sax.saxutils import quoteattr
+
+import numpy as np
+
+CT = """<?xml version="1.0" encoding="UTF-8"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+ <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+ <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>
+ <Default Extension="png" ContentType="image/png"/>
+</Types>"""
+RELS = """<?xml version="1.0" encoding="UTF-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+ <Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>
+</Relationships>"""
+MODEL_RELS = """<?xml version="1.0" encoding="UTF-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+ <Relationship Target="/3D/Objects/object_1.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>
+</Relationships>"""
+NS = ('xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" '
+      'xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" '
+      'xmlns:BambuStudio="http://schemas.bambulab.com/package/2021" unit="millimeter" xml:lang="en-US" requiredextensions="p"')
+
+
+def _mesh_xml(V, F):
+    out = ["  <mesh>\n   <vertices>\n"]
+    out.extend('    <vertex x="%.4f" y="%.4f" z="%.4f"/>\n' % tuple(v) for v in V)
+    out.append("   </vertices>\n   <triangles>\n")
+    out.extend('    <triangle v1="%d" v2="%d" v3="%d"/>\n' % tuple(f) for f in F)
+    out.append("   </triangles>\n  </mesh>\n")
+    return "".join(out)
+
+
+def write_3mf(path, parts, title="StoneMaker print", bed_center=(135.0, 135.0)):
+    """parts: list of dicts {name, slot, V, F, infill (e.g. '100%'), pattern (optional)}; empty parts are skipped."""
+    parts = [p for p in parts if len(p["F"])]
+    if not parts:
+        raise ValueError("nothing to write")
+    allv = np.concatenate([p["V"] for p in parts])
+    off = np.array([-(allv[:, 0].min() + allv[:, 0].max()) / 2, -(allv[:, 1].min() + allv[:, 1].max()) / 2, -allv[:, 2].min()])
+    obj_id = len(parts) + 1
+    objs = ['<?xml version="1.0" encoding="UTF-8"?>\n<model %s>\n <metadata name="BambuStudio:3mfVersion">1</metadata>\n <resources>\n' % NS]
+    comps = []
+    for i, p in enumerate(parts, 1):
+        u = uuid.uuid4()
+        objs.append(' <object id="%d" p:UUID="%s" type="model">\n' % (i, u))
+        objs.append(_mesh_xml(p["V"] + off, p["F"]))
+        objs.append(" </object>\n")
+        comps.append('    <component p:path="/3D/Objects/object_1.model" objectid="%d" p:UUID="%s" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>\n' % (i, uuid.uuid4()))
+    objs.append(" </resources>\n <build/>\n</model>\n")
+    bx, by = bed_center
+    tf = "1 0 0 0 1 0 0 0 1 %.3f %.3f 0" % (bx, by)
+    main = ('<?xml version="1.0" encoding="UTF-8"?>\n<model %s>\n <metadata name="Application">StoneMaker</metadata>\n'
+            ' <metadata name="BambuStudio:3mfVersion">1</metadata>\n <metadata name="Title">%s</metadata>\n <resources>\n'
+            '  <object id="%d" p:UUID="%s" type="model">\n   <components>\n%s   </components>\n  </object>\n </resources>\n'
+            ' <build p:UUID="%s">\n  <item objectid="%d" p:UUID="%s" transform="%s" printable="1"/>\n </build>\n</model>\n'
+            % (NS, _esc(title), obj_id, uuid.uuid4(), "".join(comps), uuid.uuid4(), obj_id, uuid.uuid4(), tf))
+    cfg = ['<?xml version="1.0" encoding="UTF-8"?>\n<config>\n  <object id="%d">\n' % obj_id,
+           '    <metadata key="name" value=%s/>\n' % quoteattr(title),
+           '    <metadata key="extruder" value="%d"/>\n' % parts[0]["slot"],
+           '    <metadata face_count="%d"/>\n' % sum(len(p["F"]) for p in parts)]
+    for i, p in enumerate(parts, 1):
+        cfg.append('    <part id="%d" subtype="normal_part" uuid="%s">\n' % (i, uuid.uuid4()))
+        cfg.append('      <metadata key="name" value=%s/>\n' % quoteattr(p["name"]))
+        cfg.append('      <metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>\n')
+        cfg.append('      <metadata key="extruder" value="%d"/>\n' % p["slot"])
+        cfg.append('      <metadata key="sparse_infill_density" value="%s"/>\n' % p.get("infill", "100%"))
+        if p.get("pattern"):
+            cfg.append('      <metadata key="sparse_infill_pattern" value="%s"/>\n' % p["pattern"])
+        cfg.append('      <mesh_stat face_count="%d" edges_fixed="0" degenerate_facets="0" facets_removed="0" facets_reversed="0" backwards_edges="0"/>\n' % len(p["F"]))
+        cfg.append("    </part>\n")
+    cfg.append('  </object>\n  <plate>\n    <metadata key="plater_id" value="1"/>\n    <metadata key="plater_name" value=""/>\n'
+               '    <metadata key="locked" value="false"/>\n    <model_instance>\n      <metadata key="object_id" value="%d"/>\n'
+               '      <metadata key="instance_id" value="0"/>\n      <metadata key="identify_id" value="%d"/>\n    </model_instance>\n'
+               '  </plate>\n  <assemble>\n   <assemble_item object_id="%d" instance_id="0" transform="%s" offset="0 0 0" />\n'
+               '  </assemble>\n</config>\n' % (obj_id, 100 + obj_id, obj_id, tf))
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("[Content_Types].xml", CT)            # must be first
+        z.writestr("_rels/.rels", RELS)
+        z.writestr("3D/3dmodel.model", main)
+        z.writestr("3D/_rels/3dmodel.model.rels", MODEL_RELS)
+        z.writestr("3D/Objects/object_1.model", "".join(objs))
+        z.writestr("Metadata/model_settings.config", "".join(cfg))
+    return np.ptp(allv, 0)
+
+
+def _esc(s):
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")

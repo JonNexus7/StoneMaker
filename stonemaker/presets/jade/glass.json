@@ -1,0 +1,77 @@
+{
+  "format": "stonemaker-recipe",
+  "version": 1,
+  "name": "Glass jade",
+  "engine": "jade",
+  "author": "StoneMaker",
+  "notes": "Clear, glassy skin over white with a few dark-green spots.",
+  "status": "tested",
+  "filaments": {
+    "skin": {
+      "slot": 1,
+      "name": "Jade translucent PLA",
+      "color": "#7CC4A4",
+      "td": null
+    },
+    "clear": {
+      "slot": 2,
+      "name": "Natural PLA",
+      "color": "#E1E7E5",
+      "td": null
+    },
+    "core": {
+      "slot": 3,
+      "name": "Opaque white PLA",
+      "color": "#FFFFFF",
+      "td": 3.7
+    },
+    "accent": {
+      "slot": 4,
+      "name": "Translucent dark green PLA",
+      "color": "#008729",
+      "td": null
+    }
+  },
+  "params": {
+    "nat_share": 0,
+    "nat_skin": 0.8,
+    "min_w": 1.5,
+    "min_patch": 2.5,
+    "feather": 4.0,
+    "dither": 0,
+    "flat_deg": 30.0,
+    "depth_u": [
+      0,
+      0.5,
+      1
+    ],
+    "depth_mm": [
+      0.4,
+      0.6,
+      1.0
+    ],
+    "size_mm": 8,
+    "size_frac": 0.21,
+    "grad": 0,
+    "veinw": 0.55,
+    "core_min": 99,
+    "core_role": "clear",
+    "bed_skin": true,
+    "vmode": "spots",
+    "vshare": 0.06,
+    "vskin": 0.4,
+    "vskin_max": null,
+    "vmin": 0.4,
+    "vmax": 0.6,
+    "vminarea": 2.0,
+    "vnear": 0,
+    "vedge": 0.4,
+    "vwid": 1.0,
+    "vwid2": 0.6,
+    "vlambda": 16.0,
+    "vlambda2": 9.0,
+    "vturb": 2.6,
+    "vsec": 0.35,
+    "seed": 7
+  }
+}
