@@ -1,0 +1,93 @@
+"""Marble engine: a layered body with directional, turbulent vein networks cut through it.
+
+Roles (material codes): 1 dark (black), 2 clear (natural), 3 core (white), 4 accent (translucent grey).
+
+A recipe describes:
+  body      the layers every surface gets, from the surface down, and the fill below them
+  features  vein systems applied in order. Each has one or more networks (parallel bands bent by
+            turbulence); `rel` is the distance from a vein centre divided by its local half-width,
+            so rel < 1 is inside a vein. Zones turn rel ranges into layers [role, from_mm, to_mm];
+            an optional feather lays a profile-shaped layer (thick in the middle, thin at the edges).
+"""
+import numpy as np
+
+from ..noise import hash_noise as vn, hash_turb
+from ..parts import by_precedence
+from ..voxel import points
+
+ROLES = ["dark", "clear", "core", "accent"]
+NEEDS_NEAREST = False
+CODE = {r: i + 1 for i, r in enumerate(ROLES)}
+
+PARAMS = {
+    "pattern_scale": (1.0, 0.3, 3.0, "", "Scales every vein spacing and width (bigger = larger pattern)"),
+    "width_scale":   (1.0, 0.3, 3.0, "", "Scales vein widths only"),
+    "turb_scale":    (1.0, 0.0, 2.5, "", "Scales vein turbulence (0 = straight bands)"),
+    "seed":          (0, 0, 9999, "", "Added to every noise seed, for a different slab of the same stone"),
+    "depth":         (3.5, 2.0, 6.0, "mm", "Depth down to which layers are drawn (deeper is fill)"),
+    "body":          ({"stack": [["clear", 0.4]], "fill": "core"}, None, None, "", "Body layers and fill"),
+    "features":      ([], None, None, "", "Vein systems"),
+}
+
+
+def _rel(P, net, p):
+    s = p["pattern_scale"]
+    lam = net["spacing"] * s
+    dirv = np.asarray(net["dir"], float)
+    dirv /= np.linalg.norm(dirv)
+    sd = net.get("seed", 0.0) + p["seed"]
+    ph = (P @ dirv) / lam + net.get("turb", 2.6) * p["turb_scale"] / (2 * np.pi) * hash_turb(P / (lam * 0.9), sd)
+    dist = np.abs(np.mod(ph, 1.0) - 0.5) * lam
+    wl = net.get("wlam", net["spacing"]) * s
+    wmod = 0.35 + 0.65 * np.clip(0.5 + 1.6 * vn(P / (wl * 0.5), net.get("wseed", 61.0) + p["seed"]), 0, 1)
+    rel = dist / (net["width"] * s * p["width_scale"] * wmod)
+    gate = net.get("gate")
+    if gate:
+        present = vn(P / (gate["scale"] * s), gate["seed"] + p["seed"]) > gate["above"]
+        rel = np.where(present, rel, np.inf)
+    return rel
+
+
+def generate(model, grid, p, log=print):
+    t = grid.t
+    near = grid.inside & (t < p["depth"])
+    P = points(grid, near)
+    tn = t[near] + grid.h / 2          # voxel-centre depth: the convention the stone presets were tuned with
+    body = p["body"]
+    fill = CODE[body["fill"]]
+    m = np.full(len(P), fill, np.int8)
+    z = 0.0
+    for role, th in body["stack"]:
+        m[(tn >= z) & (tn < z + th)] = CODE[role]
+        z += th
+    taken = np.zeros(len(P), bool)
+    for f in p["features"]:
+        rel = np.min([_rel(P, net, p) for net in f["nets"]], axis=0)
+        if f.get("not_in_previous"):
+            rel = np.where(taken, np.inf, rel)
+        for zone in f.get("zones", []):
+            r0, r1 = zone["rel"]
+            sel = (rel >= r0) & (rel < r1)
+            for role, a, b in zone["layers"]:
+                m[sel & (tn >= a) & (tn < b)] = CODE[role]
+        fe = f.get("feather")
+        if fe:
+            vz = rel < 1
+            prof = np.clip(1 - rel, 0, 1)
+            sk = fe["skin"][0] + (fe["skin"][1] - fe["skin"][0]) * (1 - prof)
+            g = fe["thick"][0] + (fe["thick"][1] - fe["thick"][0]) * prof ** fe.get("gamma", 0.8)
+            m[vz & (tn >= sk) & (tn < sk + g)] = CODE[fe["role"]]
+        taken |= rel < 1
+    surf = (tn >= 0.3) & (tn < 0.45)
+    log("just under the skin: " + ", ".join("%s %.0f%%" % (r, 100 * np.mean(m[surf] == CODE[r])) for r in ROLES if r != "clear"))
+    mat = np.zeros(grid.inside.shape, np.int8)
+    mat[grid.inside] = fill
+    mat[near] = m
+    return mat
+
+
+def build_parts(model, grid, mat, p, log=print):
+    """Earlier materials win (dark, accent, core, clear); the body fill takes whatever is left."""
+    fill = CODE[p["body"]["fill"]]
+    order = [k for k in (1, 4, 3, 2) if k != fill]
+    return by_precedence(model, grid, mat, order, fill)

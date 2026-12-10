@@ -1,0 +1,79 @@
+{
+  "format": "stonemaker-recipe",
+  "version": 1,
+  "name": "Fine granite",
+  "engine": "granite",
+  "author": "StoneMaker",
+  "notes": "Fine white granite: chalky and glassy feldspar, glassy grey quartz, small black biotite flakes under a thin clear skin.",
+  "status": "tested",
+  "filaments": {
+    "flake": {
+      "slot": 1,
+      "name": "Black PLA",
+      "color": "#1A1A1A",
+      "td": null
+    },
+    "clear": {
+      "slot": 2,
+      "name": "Natural PLA",
+      "color": "#E1E7E5",
+      "td": null
+    },
+    "core": {
+      "slot": 3,
+      "name": "Opaque white PLA",
+      "color": "#FFFFFF",
+      "td": 3.7
+    },
+    "accent": {
+      "slot": 4,
+      "name": "Translucent grey PLA",
+      "color": "#8C8C8C",
+      "td": 11.5
+    }
+  },
+  "params": {
+    "grain": 2.0,
+    "flake": 1.0,
+    "flake_share": 0.12,
+    "chalky": 0.3,
+    "glassy": 0.25,
+    "cluster": 0.18,
+    "seed": 1,
+    "depth": 3.0,
+    "layers": {
+      "chalky": [],
+      "glassy": [
+        [
+          "clear",
+          0.0,
+          0.5
+        ]
+      ],
+      "quartz": [
+        [
+          "accent",
+          0.0,
+          0.5
+        ],
+        [
+          "clear",
+          0.5,
+          1.1
+        ]
+      ],
+      "biotite": [
+        [
+          "clear",
+          0.0,
+          0.4
+        ],
+        [
+          "flake",
+          0.4,
+          1.4
+        ]
+      ]
+    }
+  }
+}

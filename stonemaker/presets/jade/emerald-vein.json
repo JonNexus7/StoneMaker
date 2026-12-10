@@ -1,0 +1,83 @@
+{
+  "format": "stonemaker-recipe",
+  "version": 1,
+  "name": "Emerald vein",
+  "engine": "jade",
+  "author": "StoneMaker",
+  "notes": "Cloudy jade with long dark-green veins.",
+  "status": "tested",
+  "filaments": {
+    "skin": {
+      "slot": 1,
+      "name": "Jade translucent PLA",
+      "color": "#7CC4A4",
+      "td": null
+    },
+    "clear": {
+      "slot": 2,
+      "name": "Natural PLA",
+      "color": "#E1E7E5",
+      "td": null
+    },
+    "core": {
+      "slot": 3,
+      "name": "Opaque white PLA",
+      "color": "#FFFFFF",
+      "td": 3.7
+    },
+    "accent": {
+      "slot": 4,
+      "name": "Translucent dark green PLA",
+      "color": "#008729",
+      "td": null
+    }
+  },
+  "params": {
+    "nat_share": 0.35,
+    "nat_skin": 0.8,
+    "min_w": 1.5,
+    "min_patch": 2.5,
+    "feather": 4.0,
+    "dither": 1.5,
+    "flat_deg": 30.0,
+    "depth_u": [
+      0,
+      0.3,
+      0.55,
+      0.8,
+      0.92,
+      1
+    ],
+    "depth_mm": [
+      0.4,
+      0.6,
+      0.9,
+      1.4,
+      2.2,
+      3.2
+    ],
+    "size_mm": 7,
+    "size_frac": 0.21,
+    "grad": 0.35,
+    "veinw": 0.55,
+    "core_min": 0.0,
+    "core_role": "core",
+    "bed_skin": true,
+    "vmode": "ridge",
+    "vshare": 0.09,
+    "vskin": 0.4,
+    "vskin_max": null,
+    "vmin": 0.4,
+    "vmax": 0.8,
+    "vminarea": 4.0,
+    "vnear": 1.0,
+    "vedge": 0.4,
+    "vwid": 1.0,
+    "vwid2": 0.6,
+    "vlambda": 16.0,
+    "vlambda2": 9.0,
+    "vturb": 2.6,
+    "vsec": 0.35,
+    "seed": 7
+  }
+}

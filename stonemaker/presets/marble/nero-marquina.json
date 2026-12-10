@@ -1,0 +1,116 @@
+{
+  "format": "stonemaker-recipe",
+  "version": 1,
+  "name": "Nero Marquina",
+  "engine": "marble",
+  "author": "StoneMaker",
+  "notes": "Black body with white veins, soft grey edges and fine cross-veins.",
+  "status": "tested",
+  "filaments": {
+    "dark": {
+      "slot": 1,
+      "name": "Black PLA",
+      "color": "#1A1A1A",
+      "td": null
+    },
+    "clear": {
+      "slot": 2,
+      "name": "Natural PLA",
+      "color": "#E1E7E5",
+      "td": null
+    },
+    "core": {
+      "slot": 3,
+      "name": "Opaque white PLA",
+      "color": "#FFFFFF",
+      "td": 3.7
+    },
+    "accent": {
+      "slot": 4,
+      "name": "Translucent grey PLA",
+      "color": "#8C8C8C",
+      "td": 11.5
+    }
+  },
+  "params": {
+    "pattern_scale": 1.0,
+    "width_scale": 1.0,
+    "turb_scale": 1.0,
+    "seed": 0,
+    "depth": 3.5,
+    "body": {
+      "stack": [
+        [
+          "clear",
+          0.3
+        ]
+      ],
+      "fill": "dark"
+    },
+    "features": [
+      {
+        "nets": [
+          {
+            "dir": [
+              0.75,
+              0.5,
+              0.42
+            ],
+            "spacing": 14,
+            "width": 1.6,
+            "turb": 2.8,
+            "seed": 5.1,
+            "wseed": 23,
+            "wlam": 14
+          },
+          {
+            "dir": [
+              -0.4,
+              0.8,
+              0.45
+            ],
+            "spacing": 7,
+            "width": 0.55,
+            "turb": 3.2,
+            "seed": 29.3,
+            "wseed": 23,
+            "wlam": 14,
+            "gate": {
+              "scale": 7,
+              "seed": 47,
+              "above": -0.05
+            }
+          }
+        ],
+        "zones": [
+          {
+            "rel": [
+              1,
+              1.7
+            ],
+            "layers": [
+              [
+                "accent",
+                0.3,
+                0.9
+              ]
+            ]
+          },
+          {
+            "rel": [
+              0,
+              1
+            ],
+            "layers": [
+              [
+                "core",
+                0.3,
+                1.4
+              ]
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

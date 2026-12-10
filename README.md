@@ -4,4 +4,122 @@ Layered-filament jade, marble and granite looks for 4-tool printers.
 
 [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20StoneMaker-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/jons618960)
 
-StoneMaker is free and open source (GPL-3.0). If it's useful to you, you can support its development on [Ko-fi](https://ko-fi.com/jons618960).
+StoneMaker takes any closed 3D model and splits it into up to four parts, one per filament. The parts are layered under the surface the way real stone is: a translucent skin of varying depth over a white core, waxy-white patches, veins and crystal grains. It isn't a flat texture painted on the outside. Because translucent filament lets light through, the depth of each layer shows up as colour and depth in the print.
+
+It is a classical algorithm (noise fields, distance transforms and mesh booleans), not machine learning, so the same recipe always gives the same result.
+
+> **Status: early.** This first version is a command-line tool. A desktop app with sliders and bias painting is next. Every preset marked *tested* has been printed on a Snapmaker U1.
+
+## Install
+
+Python 3.10 or newer:
+
+```bash
+pip install git+https://github.com/JonNexus7/StoneMaker
+```
+
+## Quick start
+
+```bash
+stonemaker presets                                        # list the built-in looks
+stonemaker make frog.stl -p jade/icy -o frog-icy.3mf      # make a print file
+stonemaker make bust.stl -p marble/nero-marquina --scale 65 -o bust.3mf
+```
+
+Open the 3MF in Snapmaker Orca, OrcaSlicer or Bambu Studio. Each part is already assigned to its tool. Your own printer, filament and process profiles are used for everything else.
+
+A 26 mm test dome takes about 30 seconds. Big models take minutes and several GB of memory. If you run out, use a coarser grid, for example `--voxel 0.14`.
+
+## Presets
+
+| Preset | Look |
+|---|---|
+| `jade/glass` | Clear, glassy skin over white with a few dark-green spots |
+| `jade/icy` | Pale, icy and translucent with soft waxy-white areas |
+| `jade/glutinous` | Mostly soft waxy white under a thicker clear skin |
+| `jade/fine-bean` | Fine-grained, small-scale clouds of jade and white |
+| `jade/bean` | Grainier, small speckled clouds with more white |
+| `jade/moss-in-snow` | White snow with strong patches of dark-green moss |
+| `jade/emerald-vein` | Cloudy jade with long dark-green veins |
+| `jade/oil-green` | Deep, even green |
+| `jade/celadon` | Even, pale green-grey |
+| `marble/bardiglio` | Blue-grey body with lighter veins and thin dark streaks |
+| `marble/nero-marquina` | Black body with white veins and soft grey edges |
+| `marble/calacatta` | White body with bold grey veins and a black spine (*draft*) |
+| `granite/fine` | Fine white granite with grey quartz and small black flakes |
+
+## Filament roles
+
+Presets don't name brands. They name **roles**, and you choose the filament for each one.
+
+| Slot | Jade | Marble | Granite |
+|---|---|---|---|
+| 1 | **skin**: translucent jade green | **dark**: black | **flake**: black |
+| 2 | **clear**: natural (uncoloured) | **clear**: natural | **clear**: natural |
+| 3 | **core**: opaque white | **core**: opaque white | **core**: opaque white |
+| 4 | **accent**: translucent dark green | **accent**: translucent grey | **accent**: translucent grey |
+
+How translucent a filament is matters as much as its colour. That's measured as **TD** (transmission distance): low means opaque, high means see-through. The presets were tuned with an opaque white of TD about 3.7 and a translucent grey of TD 11.5.
+
+## Recipes: save and share your settings
+
+A **recipe** is every setting plus the filament for each role, saved as a small `.stone.json` file. The built-in presets are recipes too. Recipes never contain your model or anything painted on it, so sharing one never shares a model.
+
+```bash
+# start from a preset, change settings, set your filaments, save it
+stonemaker recipe -p jade/moss-in-snow --set nat_share=0.6 \
+    -f "accent=4,Polymaker Emerald,#0B7A3B" --name "Snowier moss" --author Jon -o snowier.stone.json
+
+stonemaker make frog.stl -r snowier.stone.json -o frog.3mf
+
+# share it as one line of text you can paste in a forum post
+stonemaker share snowier.stone.json
+#  SM1:eNpFUU1vgkAQ_StkeuhlQ0ChNN7U0...
+
+# use a code someone posted (or save it as a recipe file)
+stonemaker make frog.stl -c "SM1:eNpF..." -o frog.3mf
+stonemaker unshare "SM1:eNpF..." -o their-recipe.stone.json
+```
+
+Someone else's recipe names *their* filaments. `match` suggests the closest of yours, by colour and TD, and warns when a swap will change the look (for example, an opaque green standing in for a translucent one):
+
+```bash
+stonemaker match -c "SM1:eNpF..." -l my-filaments.json
+```
+
+`my-filaments.json` is a list like `[{"name": "Inland White", "color": "#FFFFFF", "td": 3.7}, ...]`.
+
+## Printing tips
+
+What worked on a Snapmaker U1 in Snapmaker Orca:
+
+- **Dry every filament first.** Wet filament strings badly through tool changes.
+- After opening the 3MF, press **Sync** so the filaments match the tools loaded on the printer. Then check the temperatures (translucent PLA about 215 °C, white 210 °C, black 220 °C).
+- **Tool changes:** a 20 s preheat with standby at −60 °C removed the pause at each change.
+- Spiral z-hop of 0.2 mm on all surfaces, and 0.8 mm retraction.
+- Give the prime tower an opaque white wall when white is on most layers, and never mix PLA and PETG on it. Place it beside the model.
+- Supports from the build plate only are usually enough.
+- Some fine hairs between parts are normal with this many tool changes. A quick pass with a hot-air gun removes them.
+- Judge colours on a white or neutral background, under daylight-balanced light (about 6000 K).
+
+## How it works
+
+1. The model is voxelised (0.1 mm by default) and a distance transform measures how deep each point is below its nearest surface.
+2. A pattern (clouds, veins or crystal grains) is evaluated on the surface, and every point inside takes the look of its nearest surface point, so the layering follows any shape.
+3. Rules keep thin parts printable. For example, waxy white is only placed where there's room for the clear skin and a real white core behind it. The bed face never gets veins or patches.
+4. Each material is meshed with marching cubes and cut against the original model with exact mesh booleans, so the parts fill the model with no gaps or overlaps.
+
+Code layout: `stonemaker/engines/` (jade, marble, granite), `recipe.py` (recipe files, share codes, filament matching), `voxel.py`, `parts.py`, `threemf.py`, `cli.py`.
+
+## Roadmap
+
+- Desktop app: preset browser, sliders, a live preview, and bias painting (whiter / greener with opacity, gradient, vein and keep-clear brushes)
+- Filament lookup from FilamentColors.xyz, and calibration from a printed swatch photo
+- More granites (Bianco Sardo, Impala, coarse, salt-and-pepper), and the next round of Calacatta
+- A slicer plugin
+
+## Licence
+
+GPL-3.0. See [LICENSE](LICENSE). If you share a modified version, you need to share its source too.
+
+If StoneMaker is useful to you, you can support its development on [Ko-fi](https://ko-fi.com/jons618960).

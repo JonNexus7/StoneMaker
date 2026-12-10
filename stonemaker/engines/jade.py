@@ -1,0 +1,267 @@
+"""Jade engine: translucent skin of varying depth over a white core, waxy-white patches, accent veins.
+
+Roles (material codes): 1 skin (translucent jade), 2 clear (natural), 3 core (white), 4 accent (dark green).
+Every interior voxel takes the look of its nearest surface point, so the layering follows any shape.
+"""
+import numpy as np
+from scipy import ndimage
+from scipy.spatial import cKDTree
+
+from ..noise import PermNoise
+from ..parts import mesh_of
+from ..voxel import points
+
+ROLES = ["skin", "clear", "core", "accent"]
+NEEDS_NEAREST = True
+
+# name: (default, min, max, unit, help).  Lists and choices have min/max None.
+PARAMS = {
+    "nat_share":   (0.55, 0.0, 0.9, "", "Share of the surface that is waxy white (clear over core)"),
+    "nat_skin":    (0.8, 0.3, 2.0, "mm", "Clear layer over the core in waxy-white patches"),
+    "min_w":       (1.5, 0.5, 4.0, "mm", "Narrowest waxy-white patch"),
+    "min_patch":   (2.5, 1.0, 6.0, "mm", "Waxy patches smaller than about this across are dropped"),
+    "feather":     (4.0, 0.0, 8.0, "mm", "Jade thins toward white patches over this distance"),
+    "dither":      (1.5, 0.0, 3.0, "mm", "Band of white/jade specks at patch edges (0 = hard edge)"),
+    "flat_deg":    (30.0, 0.0, 60.0, "deg", "Upward faces within this of horizontal keep at least 0.8 mm of jade"),
+    "depth_u":     ([0, .30, .55, .80, .92, 1], None, None, "", "Jade depth curve: pattern rank points"),
+    "depth_mm":    ([0.4, 0.6, 0.9, 1.4, 2.2, 3.2], None, None, "mm", "Jade depth curve: depth at each rank point"),
+    "size_mm":     (0.0, 0.0, 40.0, "mm", "Cloud size (0 = size_frac of the model)"),
+    "size_frac":   (0.21, 0.05, 0.5, "", "Cloud size as a share of the largest dimension"),
+    "grad":        (0.35, 0.0, 1.0, "", "Whiter low, greener high"),
+    "veinw":       (0.55, 0.0, 1.5, "", "Weight of soft veining in the cloud pattern"),
+    "core_min":    (0.0, 0.0, 99.0, "mm", "Core never shallower than this (gap filled by core_role 'clear')"),
+    "core_role":   ("core", None, None, "", "Material of the deep core: 'core' (white) or 'clear'"),
+    "bed_skin":    (True, None, None, "", "Layer the bottom face like every other face"),
+    # accent veins
+    "vmode":       ("ridge", None, None, "", "Accent style: ridge, spots, all, sheet, marble"),
+    "vshare":      (0.09, 0.0, 0.9, "", "Share of the surface with accent (ridge/spots)"),
+    "vskin":       (0.4, 0.2, 2.0, "mm", "Jade skin over the accent"),
+    "vskin_max":   (None, 0.2, 2.0, "mm", "If set, skin over veins wanders up to this (ghosting)"),
+    "vmin":        (0.4, 0.2, 1.5, "mm", "Thinnest accent layer"),
+    "vmax":        (0.8, 0.2, 2.0, "mm", "Thickest accent layer"),
+    "vminarea":    (12.0, 0.5, 40.0, "mm2", "Accent pieces smaller than this are dropped"),
+    "vnear":       (2.0, 0.0, 6.0, "mm", "Keep accent this far from white patches"),
+    "vedge":       (0.4, 0.0, 1.0, "mm", "Extra skin toward vein edges, so veins feather"),
+    "vwid":        (1.0, 0.2, 4.0, "mm", "sheet/marble: main vein width"),
+    "vwid2":       (0.6, 0.0, 3.0, "mm", "sheet/marble: secondary vein width"),
+    "vlambda":     (16.0, 4.0, 40.0, "mm", "marble: main vein spacing"),
+    "vlambda2":    (9.0, 3.0, 30.0, "mm", "marble: secondary vein spacing"),
+    "vturb":       (2.6, 0.0, 6.0, "rad", "marble: turbulence"),
+    "vsec":        (0.35, 0.0, 1.0, "", "marble: share of the secondary network present"),
+    "seed":        (7, 0, 9999, "", "Pattern seed"),
+}
+
+
+def generate(model, grid, p, log=print):
+    h, inside, t, idx = grid.h, grid.inside, grid.t, grid.idx
+    lo, hi = grid.lo, grid.hi
+    ext = hi - lo
+    hmax = ext[2]
+    nz = PermNoise(int(p["seed"]))
+    vnoise, fbm = nz, nz.fbm
+
+    shell = ndimage.binary_dilation(inside) & ~inside
+    SP = points(grid, shell)
+    sm = ndimage.gaussian_filter(inside.astype(np.float32), 1.5)
+    nrm = -np.stack([g[shell] for g in np.gradient(sm)], 1)
+    nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-9
+    del sm
+    log("surface voxels %d" % len(SP))
+
+    # ---- cloud pattern on the surface ----
+    size = p["size_mm"] if p["size_mm"] else max(4.0, p["size_frac"] * ext.max())
+    P = SP - (lo + hi) / 2 * np.array([1, 1, 0])
+    q0 = P / size
+    clouds = fbm(q0 + np.stack([fbm(q0 + 5.2), fbm(q0 + 1.3), fbm(q0 + 9.7)], 1) * 1.6, 5)
+    q = P / np.array([size * .64, size * .64, size * 1.1])
+    q = q + np.stack([fbm(q * .7 + 3.1, 3), fbm(q * .7 + 8.4, 3), fbm(q * .7 + 4.4, 3)], 1) * 0.9
+    veins = np.clip((1 - np.abs(fbm(q, 3)) * 2.2 - 0.8) / 0.2, 0, 1)
+    score = clouds + p["grad"] * (np.clip(P[:, 2], 0, None) / hmax - 0.5) + p["veinw"] * veins
+    log("pattern evaluated, cloud size %.1f mm" % size)
+
+    # ---- waxy-white patches ----
+    val = np.zeros(inside.shape, np.float32)
+    wgt = np.zeros(inside.shape, np.float32)
+    val[shell] = score
+    wgt[shell] = 1
+    sig = 1.0 / h
+    smooth = ndimage.gaussian_filter(val, sig)[shell] / np.maximum(ndimage.gaussian_filter(wgt, sig)[shell], 1e-6)
+    smooth = smooth + 0.12 * (np.std(smooth) / 0.5) * fbm(P / 2.0 + 31.7, 3)
+    # thin-part rule: white needs room for the clear skin plus a real core behind it
+    reach = np.zeros(inside.size, np.float32)
+    np.maximum.at(reach, idx[inside], np.minimum(t[inside], 4.5))
+    reach = ndimage.maximum_filter(reach.reshape(inside.shape), size=int(round(1.0 / h)) | 1)[shell]
+    can_nat = (reach >= p["nat_skin"] + 0.8) & (SP[:, 2] > lo[2])          # never on the bed face
+    if p["nat_share"] > 0 and can_nat.any():
+        nat = (smooth <= np.quantile(smooth[can_nat], min(0.98, p["nat_share"] / max(can_nat.mean(), 1e-3)))) & can_nat
+    else:
+        nat = np.zeros(len(SP), bool)
+    log("thin-part rule: waxy white allowed on %.0f%% of the surface" % (100 * can_nat.mean()))
+    natv = np.zeros(inside.shape, bool)
+    natv[shell] = nat
+    r = max(1, int(round(p["min_w"] / 2 / h)))
+    ball = np.linalg.norm(np.mgrid[-r:r + 1, -r:r + 1, -r:r + 1], axis=0) <= r
+    band = ndimage.binary_dilation(shell, iterations=r + 1)
+    op = ndimage.binary_opening(natv | (ndimage.binary_dilation(natv, iterations=r + 1) & band
+                                        & ~ndimage.binary_dilation(~natv & shell, iterations=r + 1)), structure=ball)
+    natv = op & shell
+    del op, band
+    lab, n = ndimage.label(natv, structure=np.ones((3, 3, 3)))
+    if n:
+        sz = ndimage.sum(natv, lab, range(1, n + 1)) * h * h
+        natv = np.isin(lab, 1 + np.nonzero(sz >= 3 * p["min_patch"] ** 2)[0])
+    holes = shell & ~natv
+    lab, n = ndimage.label(holes, structure=np.ones((3, 3, 3)))
+    if n:
+        sz = ndimage.sum(holes, lab, range(1, n + 1)) * h * h
+        natv |= np.isin(lab, 1 + np.nonzero(sz < 3 * p["min_w"] ** 2)[0])
+    del lab, holes
+    nat = natv[shell]
+    # dithered patch edges
+    D = p["dither"]
+    if D > 0 and nat.any() and (~nat).any():
+        din, _ = cKDTree(SP[~nat]).query(SP[nat], distance_upper_bound=D)
+        dout, _ = cKDTree(SP[nat]).query(SP[~nat], distance_upper_bound=D)
+        sd = np.empty(len(SP), np.float32)
+        sd[nat] = np.minimum(din, D)
+        sd[~nat] = -np.minimum(dout, D)
+        bnd = np.abs(sd) < D
+        pw = np.clip(0.5 + 0.5 * sd / D, 0, 1)
+        fn = vnoise(P[bnd] / 0.7 + 71.3) + 0.5 * vnoise(P[bnd] / 0.35 + 13.9)
+        u = np.empty(bnd.sum())
+        u[np.argsort(fn)] = (np.arange(bnd.sum()) + 0.5) / max(bnd.sum(), 1)
+        newn = nat.copy()
+        newn[bnd] = u < pw[bnd]
+        newn &= can_nat | nat
+        nat = newn
+        natv[:] = False
+        natv[shell] = nat
+    log("waxy white on %.1f%% of the surface" % (100 * nat.mean()))
+
+    # ---- jade depth ----
+    dU, dM = p["depth_u"], p["depth_mm"]
+    d = np.zeros(len(SP), np.float32)
+    jm = ~nat
+    o = np.argsort(score[jm])
+    u = np.empty(o.size)
+    u[o] = (np.arange(o.size) + 0.5) / max(o.size, 1)
+    d[jm] = np.interp(u, dU, dM)
+    if nat.any() and p["feather"] > 0:
+        dn, _ = cKDTree(SP[nat]).query(SP[jm], distance_upper_bound=p["feather"])
+        dn = np.minimum(dn, p["feather"]) / p["feather"]
+        d[jm] = np.minimum(d[jm], dM[0] + (dM[-1] - dM[0]) * dn)
+    flat = nrm[:, 2] > np.cos(np.radians(p["flat_deg"]))
+    d[flat & jm] = np.maximum(d[flat & jm], 0.8)
+
+    # ---- accent veins ----
+    vmode, VSKIN, VMIN, VMAX = p["vmode"], p["vskin"], p["vmin"], p["vmax"]
+    VEDGE = p["vedge"]
+    g = np.zeros(len(SP), np.float32)
+    vprof = np.zeros(len(SP), np.float32)
+    dnat = cKDTree(SP[nat]).query(SP, distance_upper_bound=max(p["vnear"], 0.01))[0] if nat.any() else np.full(len(SP), np.inf)
+    vsk_hi = VSKIN if p["vskin_max"] is None else p["vskin_max"]
+    okv = jm & (dnat > p["vnear"]) & (reach >= vsk_hi + VEDGE * (vmode == "marble") + VMAX + 0.6) & (SP[:, 2] > lo[2])
+
+    def keep_big(vm):
+        vv = np.zeros(inside.shape, bool)
+        vv[shell] = vm
+        lab, n = ndimage.label(vv, structure=np.ones((3, 3, 3)))
+        if n:
+            sz = ndimage.sum(vv, lab, range(1, n + 1)) * h * h
+            vm = vm & np.isin(lab, 1 + np.nonzero(sz >= p["vminarea"])[0])[shell]
+        return vm
+
+    if vmode == "marble" and okv.any():
+        d1 = np.array([0.80, 0.42, 0.43]); d1 /= np.linalg.norm(d1)
+        d2 = np.array([-0.35, 0.85, 0.40]); d2 /= np.linalg.norm(d2)
+
+        def vband(dirv, lam, s):
+            ph = (P @ dirv) / lam + p["vturb"] / (2 * np.pi) * nz.turb(P / (lam * 0.9), s)
+            return np.abs(np.mod(ph, 1.0) - 0.5) * lam
+
+        wmod = 0.35 + 0.65 * np.clip(0.5 + 1.6 * fbm(P / (p["vlambda"] * 0.5) + 61.0, 2), 0, 1)
+        rel = vband(d1, p["vlambda"], 3.3) / (p["vwid"] * wmod)
+        if p["vsec"] > 0:
+            f = fbm(P / (p["vlambda"] * 0.6) + 91.0, 2)
+            present = f > np.quantile(f, 1 - p["vsec"])
+            rel = np.where(present, np.minimum(rel, vband(d2, p["vlambda2"], 17.1) / (p["vwid2"] * wmod)), rel)
+        vm = keep_big(okv & (rel < 1))
+        vprof[vm] = np.clip(1 - rel[vm], 0, 1)
+        g[vm] = VMIN + (VMAX - VMIN) * vprof[vm] ** 0.8
+    elif vmode == "sheet" and okv.any():
+        def field(Q, s):
+            qq = Q / np.array([size * 1.3, size * 1.3, size * 2.0])
+            qq = qq + np.stack([fbm(qq * .7 + s + 2.7, 2), fbm(qq * .7 + s + 6.1, 2), fbm(qq * .7 + s + 9.3, 2)], 1) * 0.9
+            return fbm(qq + s, 3)
+
+        def dist_to_sheet(s):
+            f0 = field(P, s)
+            e = 0.1
+            gr = np.stack([(field(P + np.array(v) * e, s) - f0) / e for v in ((1, 0, 0), (0, 1, 0), (0, 0, 1))], 1)
+            return np.abs(f0) / np.maximum(np.linalg.norm(gr, axis=1), 1e-6)
+
+        wmod = 0.45 + 0.55 * np.clip(0.5 + 1.5 * fbm(P / (size * 0.7) + 61.0, 2), 0, 1)
+        rel = dist_to_sheet(0.0) / (p["vwid"] * wmod)
+        if p["vwid2"] > 0:
+            rel = np.minimum(rel, dist_to_sheet(37.0) / (p["vwid2"] * wmod))
+        vm = keep_big(okv & (rel < 1))
+        g[vm] = VMIN + (VMAX - VMIN) * np.clip(1 - rel[vm], 0, 1) ** 0.6
+    elif vmode in ("ridge", "spots", "all") and okv.any() and (p["vshare"] > 0 or vmode == "all"):
+        vq = P / np.array([size * 1.2, size * 1.2, size * 2.2])
+        vq = vq + np.stack([fbm(vq * .8 + 2.7, 2), fbm(vq * .8 + 6.1, 2), fbm(vq * .8 + 9.3, 2)], 1) * 0.7
+        ridge = (1 - np.abs(fbm(vq, 2)) * 4) if vmode == "ridge" else fbm(P / (size * 0.3) + 17.7, 3)
+        val[:] = 0; val[shell] = ridge; wgt[:] = 0; wgt[shell] = 1
+        rs = ndimage.gaussian_filter(val, 0.8 / h)[shell] / np.maximum(ndimage.gaussian_filter(wgt, 0.8 / h)[shell], 1e-6)
+        if vmode == "all":
+            g[okv] = VMIN + (VMAX - VMIN) * np.clip(0.5 + rs[okv] * 2, 0, 1)
+        else:
+            thr = np.quantile(rs[okv], 1 - min(0.9, p["vshare"] / max(okv.mean(), 1e-3)))
+            vm = keep_big(okv & (rs > thr))
+            if vm.any():
+                prof = np.clip((rs - thr) / max(1e-6, rs[vm].max() - thr), 0, 1)
+                g[vm] = VMIN + (VMAX - VMIN) * prof[vm] ** 0.7
+    log("accent on %.1f%% of the surface" % (100 * (g > 0).mean()))
+    del val, wgt
+
+    if p["vskin_max"] is None:
+        sk = np.full(len(SP), VSKIN, np.float32)
+    else:
+        sk = (VSKIN + (p["vskin_max"] - VSKIN) * np.clip(0.5 + 1.5 * fbm(P / (size * 0.6) + 44.4, 2), 0, 1)).astype(np.float32)
+    sk = sk + np.where(g > 0, VEDGE * (1 - vprof), 0).astype(np.float32)
+
+    # ---- every interior voxel takes the look of its nearest surface voxel ----
+    def spread(vals, dtype=np.float32):
+        a = np.zeros(inside.shape, dtype)
+        a[shell] = vals
+        return a.ravel()[idx]
+
+    dj, isn, gv, skv = spread(d), natv.ravel()[idx], spread(g), spread(sk)
+    core = 3 if p["core_role"] == "core" else 2
+    mat = np.zeros(inside.shape, np.int8)
+    cm = np.maximum(t, 0) >= p["core_min"]
+    mat[inside & isn] = 2
+    mat[inside & isn & (t >= p["nat_skin"]) & cm] = core
+    mat[inside & ~isn & (t < dj)] = 1
+    mat[inside & ~isn & (t >= dj)] = 2
+    mat[inside & ~isn & (t >= dj) & cm] = core
+    vz = inside & ~isn & (gv > 0)
+    mat[vz & (t < skv)] = 1
+    mat[vz & (t >= skv) & (t < skv + gv)] = 4
+    mat[vz & (t >= skv + gv)] = 2
+    mat[vz & (t >= skv + gv) & cm] = core
+    mat[shell & natv] = 2                     # carry the clear look just outside so the cut is exact
+    return mat
+
+
+def build_parts(model, grid, mat, p, log=print):
+    """Core first (shrunk one voxel so it can never reach the surface), then clear, accent; skin is the rest."""
+    import manifold3d as mf
+    inside = grid.inside
+    core = (mesh_of(ndimage.binary_erosion(mat == 3, iterations=1), grid) ^ model) if (mat == 3).sum() > 2000 else mf.Manifold()
+    clear_mask = (ndimage.binary_dilation(mat == 2, iterations=2) & ~(mat == 3) & ~(mat == 1) & ~(mat == 4)) | (mat == 2)
+    clear = ((mesh_of(clear_mask, grid, min_vox=40, open_=False) ^ model) - core) if (mat == 2).sum() > 2000 else mf.Manifold()
+    acc_mask = (mat == 4) | (ndimage.binary_dilation(mat == 4, iterations=2) & (mat == 3))
+    accent = ((mesh_of(acc_mask, grid) ^ model) - core - clear) if (mat == 4).sum() > 300 else mf.Manifold()
+    skin = model - core - clear - accent
+    del inside
+    return {1: skin, 2: clear, 3: core, 4: accent}
