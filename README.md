@@ -4,7 +4,30 @@ Layered-filament jade, marble and granite looks for 4-tool printers.
 
 [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20StoneMaker-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/jons618960)
 
-StoneMaker takes any closed 3D model and splits it into up to four parts, one per filament. The parts are layered under the surface the way real stone is: a translucent skin of varying depth over a white core, waxy-white patches, veins and crystal grains. It isn't a flat texture painted on the outside. Because translucent filament lets light through, the depth of each layer shows up as colour and depth in the print.
+**Print your models so they look carved from jade, marble or granite, using four ordinary filaments.**
+
+![Nine jade looks printed with StoneMaker](docs/images/jade-reference-card.jpg)
+
+## What it's for
+
+Real jade and marble get their look from depth. Light goes into the stone, bounces off what's underneath and comes back out tinted, so you see soft clouds, glowing white patches and veins that seem to sit *under* the surface. A single filament, or a texture painted on the outside, can't do that.
+
+StoneMaker builds that depth into the print. It takes any closed 3D model and splits it into up to four parts, one per filament, layered under the surface the way the real stone is:
+
+- **Jade:** a translucent green skin that varies in depth over a white core, waxy-white patches, and darker green veins underneath.
+- **Marble:** a body of white, grey or black with veins that wander through it and fade softly at their edges.
+- **Granite:** crystal grains of white, glassy grey and black flakes.
+
+Because translucent filament lets light through, how deep each layer sits shows up as colour and depth in the finished print. You need a printer that can print four filaments in one job, such as a toolchanger like the Snapmaker U1 or a printer with a filament changer. The filaments are ordinary ones: a translucent colour, natural (uncoloured), opaque white, and one accent colour.
+
+You can use it to:
+- turn figurines, busts, vases and jewellery into convincing stone pieces,
+- pick from tested presets, or tune your own look with sliders and save it,
+- share your look with others as a recipe file or a one-line code.
+
+![Marble and granite looks printed with StoneMaker](docs/images/stone-reference-card.jpg)
+
+*Top row: Calacatta (draft), Nero Marquina, Bardiglio. Bottom row: Fine granite is a preset; Bianco Sardo and Grey granite are still being tuned. All domes are 26 mm across.*
 
 It is a classical algorithm (noise fields, distance transforms and mesh booleans), not machine learning, so the same recipe always gives the same result.
 
