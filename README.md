@@ -42,7 +42,7 @@ It is a classical algorithm (noise fields, distance transforms and mesh booleans
 
 Open a model (or click **Use test dome**), pick a preset (**Browse looks…** shows a photo of each one printed on a test dome), and adjust it with the sliders. Hover over any setting to see what it does. The preview updates a second or two after each change. It's approximate: it shows the pattern, its scale, and roughly how deep and how white each area will look. In the **Filaments** box, enter what's loaded on each tool of your printer: colour, name and TD, or pick it from the filament library with **Library…** (about 3,000 filaments from FilamentColors.xyz and Polymaker, around 1,100 with TD). StoneMaker remembers this list between sessions and keeps it when you switch presets. For each look it picks the best tool for every role and flags (⚠) any role whose filament differs a lot from what the look was designed with. You can change any role's tool by hand. When you like it, click **Make 3MF**.
 
-The 3D view has **Fit**, **Iso**, **Front**, **Side** and **Top** buttons, a clickable orientation cube in the corner, and a floor with a 10 mm grid.
+The 3D view has a **ViewCube** in the corner, like CAD tools: click a face, edge or corner to swing to that view, or drag the cube to turn the view. There are also **Fit**, **Iso**, **Front**, **Side** and **Top** buttons, and a floor with a 10 mm grid.
 
 **Save recipe**, **Open recipe**, **Copy share code** and **Paste share code** save and share your settings (see [Recipes](#recipes-save-and-share-your-settings)).
 

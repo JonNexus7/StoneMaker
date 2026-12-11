@@ -620,10 +620,10 @@ class MainWindow(QMainWindow):
         vbar = QHBoxLayout()
         vbar.setContentsMargins(6, 4, 6, 0)
         for text, tip, fn in (("Fit", "Zoom so the model fills the view", lambda: self.fit_view()),
-                              ("Iso", "Corner view", lambda: self.set_view("iso")),
-                              ("Front", "Look from the front", lambda: self.set_view("front")),
-                              ("Side", "Look from the right", lambda: self.set_view("side")),
-                              ("Top", "Look straight down", lambda: self.set_view("top"))):
+                              ("Iso", "Corner view", lambda: self.set_view("iso", animate=True)),
+                              ("Front", "Look from the front", lambda: self.set_view("front", animate=True)),
+                              ("Side", "Look from the right", lambda: self.set_view("side", animate=True)),
+                              ("Top", "Look straight down", lambda: self.set_view("top", animate=True))):
             b = QPushButton(text)
             b.setToolTip(tip)
             b.setFixedHeight(26)
@@ -634,11 +634,10 @@ class MainWindow(QMainWindow):
         self.plotter = QtInteractor(view_holder)
         self.plotter.set_background("#ececec")
         vl.addWidget(self.plotter.interactor)
-        try:                                      # clickable view cube: click a face or axis to look along it
-            self.plotter.add_camera_orientation_widget()
-        except Exception:
-            pass
+        from .viewcube import ViewCube
+        self.viewcube = ViewCube(self.plotter, self.animate_to, None)
         self.mesh_bounds = None
+        self.anim = None
         self.hint = QLabel("Preview is approximate: it shows pattern, scale and roughly how deep and how white areas "
                            "look. Judge final colours on a test print.")
         self.hint.setWordWrap(True)
@@ -1047,8 +1046,65 @@ class MainWindow(QMainWindow):
         self.plotter.add_mesh(plane, color="#f7f7f7", ambient=0.4, diffuse=0.6, specular=0, pickable=False,
                               show_edges=True, edge_color="#c8c8c8", line_width=1)
 
-    def set_view(self, which):
+    def animate_to(self, direction, up, ms=280):
+        """Swing the camera smoothly to look at the model from `direction` (pointing from model to camera)."""
         if self.mesh_bounds is None:
+            return
+        cam = self.plotter.camera
+        foc = np.array(cam.focal_point)
+        pos = np.array(cam.position)
+        dist = np.linalg.norm(pos - foc)
+        d0 = (pos - foc) / dist
+        u0 = np.array(cam.up)
+        d1 = np.asarray(direction, float) / np.linalg.norm(direction)
+        u1 = np.asarray(up, float)
+        if self.anim is not None:
+            self.anim.stop()
+        steps = max(1, ms // 16)
+        state = {"i": 0}
+
+        def slerp(a, b, t):
+            c = np.clip(a @ b, -1, 1)
+            if c > 0.9995:
+                v = a + (b - a) * t
+            elif c < -0.9995:                       # opposite: go round via any perpendicular
+                p = np.cross(a, [0, 0, 1] if abs(a[2]) < 0.9 else [1, 0, 0])
+                p /= np.linalg.norm(p)
+                v = slerp(a, p, min(1, 2 * t)) if t < 0.5 else slerp(p, b, 2 * t - 1)
+            else:
+                w = np.arccos(c)
+                v = (np.sin((1 - t) * w) * a + np.sin(t * w) * b) / np.sin(w)
+            return v / np.linalg.norm(v)
+
+        def step():
+            state["i"] += 1
+            t = state["i"] / steps
+            t = t * t * (3 - 2 * t)                 # ease in and out
+            d = slerp(d0, d1, t)
+            u = slerp(u0, u1, t)
+            u = u - d * (u @ d)
+            if np.linalg.norm(u) < 1e-6:
+                u = u1
+            cam.position = tuple(foc + d * dist)
+            cam.up = tuple(u / np.linalg.norm(u))
+            if state["i"] >= steps:
+                self.anim.stop()
+                self.anim = None
+                self.fit_view()
+            else:
+                self.plotter.reset_camera_clipping_range()
+                self.plotter.render()
+
+        self.anim = QTimer(self)
+        self.anim.timeout.connect(step)
+        self.anim.start(16)
+
+    def set_view(self, which, animate=False):
+        if self.mesh_bounds is None:
+            return
+        if animate:
+            d = {"iso": (1, -1.25, 0.9), "front": (0, -1, 0.08), "side": (1, 0, 0.08), "top": (0, 0, 1)}[which]
+            self.animate_to(np.array(d, float), (0, 1, 0) if which == "top" else (0, 0, 1))
             return
         x0, x1, y0, y1, z0, z1 = self.mesh_bounds
         c = np.array([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2])
