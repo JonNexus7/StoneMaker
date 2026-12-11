@@ -35,11 +35,22 @@ It is a classical algorithm (noise fields, distance transforms and mesh booleans
 
 ## Install
 
-Python 3.10 or newer:
+Python 3.10 to 3.14. (Python 3.15 is too new for now: one of the libraries StoneMaker uses has no ready-made 3.15 package yet.)
 
 ```bash
 pip install git+https://github.com/JonNexus7/StoneMaker
 ```
+
+**On Windows**, install Python 3.14 from python.org (tick "Add python.exe to PATH"). Then download this repository with **Code → Download ZIP**, extract it, open a terminal in the extracted folder and run:
+
+```
+py -3.14 -m pip install .
+py -3.14 -m stonemaker presets
+```
+
+Use `py -3.14 -m stonemaker` wherever this README says `stonemaker`. If Windows offers to change "App execution aliases" when you install Python, accept and switch on the Python entries.
+
+A preset that doesn't use a role (for example, Icy has no dark-green veins) makes a file with fewer than four parts. StoneMaker says which part it left out.
 
 ## Quick start
 
