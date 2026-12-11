@@ -264,6 +264,160 @@ class TextDialog(QDialog):
         lay.addWidget(bb)
 
 
+class LooksDialog(QDialog):
+    """A photo of every preset, printed on a 26 mm test dome."""
+
+    def __init__(self, parent, presets, current):
+        from PySide6.QtCore import QSize
+        from PySide6.QtGui import QPixmap
+        from PySide6.QtWidgets import QListView, QListWidget, QListWidgetItem
+        super().__init__(parent)
+        self.setWindowTitle("Choose a look")
+        self.resize(900, 700)
+        self.choice = None
+        lay = QVBoxLayout(self)
+        lab = QLabel("Each photo shows the preset printed on a 26 mm test dome. Double-click to use one.")
+        lab.setStyleSheet("color:#555;")
+        lay.addWidget(lab)
+        self.list = QListWidget()
+        self.list.setViewMode(QListView.IconMode)
+        self.list.setIconSize(QSize(190, 190))
+        self.list.setGridSize(QSize(214, 246))
+        self.list.setResizeMode(QListView.Adjust)
+        self.list.setMovement(QListView.Static)
+        self.list.setWordWrap(True)
+        for name, path in presets.items():
+            r = Recipe.load(path)
+            photo = Path(path).with_suffix(".jpg")
+            pm = QPixmap(str(photo)) if photo.exists() else QPixmap(190, 190)
+            if not photo.exists():
+                pm.fill(QColor("#dddddd"))
+            text = r.name + ("  (draft)" if r.status == "draft" else "")
+            it = QListWidgetItem(QIcon(pm), text)
+            it.setData(Qt.UserRole, name)
+            it.setToolTip("<b>%s</b><br>%s" % (_esc(r.name), _esc(r.notes or "")))
+            self.list.addItem(it)
+            if name == current:
+                self.list.setCurrentItem(it)
+        self.list.itemDoubleClicked.connect(self._accept)
+        lay.addWidget(self.list, 1)
+        bb = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.accepted.connect(self._accept)
+        bb.rejected.connect(self.reject)
+        lay.addWidget(bb)
+
+    def _accept(self, *_):
+        it = self.list.currentItem()
+        if it:
+            self.choice = it.data(Qt.UserRole)
+            self.accept()
+
+
+class LibraryDialog(QDialog):
+    """Search FilamentColors.xyz swatches and pick one for a tool."""
+
+    def __init__(self, win, workers):
+        from .. import filamentdb
+        super().__init__(win)
+        self.db = filamentdb
+        self.win, self.workers, self.choice = win, workers, None
+        self.setWindowTitle("Filament library")
+        self.resize(760, 560)
+        lay = QVBoxLayout(self)
+        top = QHBoxLayout()
+        self.search = QLineEdit()
+        self.search.setPlaceholderText("Search, e.g. polymaker translucent grey")
+        self.search.textChanged.connect(self.refresh)
+        self.with_td = QCheckBox("Only with TD")
+        self.with_td.setChecked(True)
+        self.with_td.toggled.connect(self.refresh)
+        top.addWidget(self.search, 1)
+        top.addWidget(self.with_td)
+        lay.addLayout(top)
+        from PySide6.QtWidgets import QAbstractItemView, QHeaderView, QTableWidget
+        self.table = QTableWidget(0, 5)
+        self.table.setHorizontalHeaderLabels(["", "Maker", "Filament", "Colour", "TD"])
+        self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
+        self.table.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.table.verticalHeader().hide()
+        hh = self.table.horizontalHeader()
+        hh.setSectionResizeMode(0, QHeaderView.Fixed)
+        self.table.setColumnWidth(0, 34)
+        for c in (1, 2, 3):
+            hh.setSectionResizeMode(c, QHeaderView.Stretch)
+        hh.setSectionResizeMode(4, QHeaderView.ResizeToContents)
+        self.table.doubleClicked.connect(self.accept_choice)
+        lay.addWidget(self.table, 1)
+        bottom = QHBoxLayout()
+        self.status = QLabel()
+        self.status.setTextFormat(Qt.RichText)
+        self.status.setOpenExternalLinks(True)
+        self.status.setWordWrap(True)
+        bottom.addWidget(self.status, 1)
+        self.update_btn = QPushButton("Download latest")
+        self.update_btn.setToolTip("Fetch the current list from FilamentColors.xyz (about 2,300 filaments; takes a few minutes)")
+        self.update_btn.clicked.connect(self.download)
+        use = QPushButton("Use this filament")
+        use.setDefault(True)
+        use.clicked.connect(self.accept_choice)
+        cancel = QPushButton("Cancel")
+        cancel.clicked.connect(self.reject)
+        for w in (self.update_btn, use, cancel):
+            bottom.addWidget(w)
+        lay.addLayout(bottom)
+        self.doc = filamentdb.load()
+        self.refresh()
+
+    def refresh(self):
+        from PySide6.QtWidgets import QTableWidgetItem
+        if not self.doc:
+            self.table.setRowCount(0)
+            self.status.setText("No filament library yet. Click <b>Download latest</b> to fetch it from "
+                                "<a href='https://filamentcolors.xyz'>FilamentColors.xyz</a> (needs internet).")
+            return
+        hits = self.db.search(self.doc, self.search.text(), with_td=self.with_td.isChecked())
+        shown = hits[:400]
+        self.table.setRowCount(len(shown))
+        self.rows = shown
+        for r, sw in enumerate(shown):
+            chip = QTableWidgetItem()
+            chip.setBackground(QColor(sw["hex"]))
+            self.table.setItem(r, 0, chip)
+            self.table.setItem(r, 1, QTableWidgetItem(sw.get("maker", "")))
+            self.table.setItem(r, 2, QTableWidgetItem(sw.get("type", "")))
+            self.table.setItem(r, 3, QTableWidgetItem(sw.get("name", "")))
+            self.table.setItem(r, 4, QTableWidgetItem("" if sw.get("td") is None else "%.1f" % sw["td"]))
+        more = "" if len(hits) <= len(shown) else " (first %d shown; type more to narrow)" % len(shown)
+        self.status.setText("%d matches%s. Data: <a href='https://filamentcolors.xyz'>FilamentColors.xyz</a> "
+                            "(CC BY 4.0), updated %s." % (len(hits), more, self.doc.get("fetched", "?")))
+
+    def accept_choice(self, *_):
+        r = self.table.currentRow()
+        if not self.doc or r < 0 or r >= len(self.rows):
+            return
+        self.choice = self.rows[r]
+        self.accept()
+
+    def download(self):
+        self.update_btn.setEnabled(False)
+        self.status.setText("Downloading from FilamentColors.xyz…")
+        self.win.library_dialog = self
+        self.workers.submit("library", "fetch_library", (), self._downloaded, self._failed, tag="library")
+
+    def progress(self, msg):
+        self.status.setText("Downloading from FilamentColors.xyz… %s" % _esc(msg))
+
+    def _downloaded(self, _):
+        self.update_btn.setEnabled(True)
+        self.doc = self.db.load()
+        self.refresh()
+
+    def _failed(self, msg):
+        self.update_btn.setEnabled(True)
+        self.status.setText("<span style='color:#a33'>Download failed:</span> %s" % _esc(msg.strip().splitlines()[-1]))
+
+
 # ------------------------------------------------------------------ main window
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -274,6 +428,7 @@ class MainWindow(QMainWindow):
         self.workers = Workers(self._worker_log)
         self.workers.submit("preview", "warm_up", ())   # start loading the maths libraries now
         self.presets = list_presets()
+        self.tools = self._load_tools()
         self.recipe = None
         self.model_path = None
         self.display = None
@@ -378,7 +533,13 @@ class MainWindow(QMainWindow):
             label = "%s  (%s)" % (r.name, name.split("/")[0]) + ("  draft" if r.status == "draft" else "")
             self.preset_box.addItem(label, name)
         self.preset_box.activated.connect(lambda i: self.load_preset(self.preset_box.itemData(i)))
-        f.addRow("Preset", self.preset_box)
+        row = QHBoxLayout()
+        row.addWidget(self.preset_box, 1)
+        browse = QPushButton("Browse looks…")
+        browse.setToolTip("See a photo of each preset printed on a test dome")
+        browse.clicked.connect(self.browse_looks)
+        row.addWidget(browse)
+        f.addRow("Preset", row)
         self.name_edit = QLineEdit()
         self.name_edit.textEdited.connect(self._name_changed)
         f.addRow("Name", self.name_edit)
@@ -452,9 +613,28 @@ class MainWindow(QMainWindow):
         self.view_status.setStyleSheet("background:#fff4cc; color:#5a4500; padding:5px 8px; font-weight:600;")
         self.view_status.hide()
         vl.addWidget(self.view_status)
+        vbar = QHBoxLayout()
+        vbar.setContentsMargins(6, 4, 6, 0)
+        for text, tip, fn in (("Fit", "Zoom so the model fills the view", lambda: self.fit_view()),
+                              ("Iso", "Corner view", lambda: self.set_view("iso")),
+                              ("Front", "Look from the front", lambda: self.set_view("front")),
+                              ("Side", "Look from the right", lambda: self.set_view("side")),
+                              ("Top", "Look straight down", lambda: self.set_view("top"))):
+            b = QPushButton(text)
+            b.setToolTip(tip)
+            b.setFixedHeight(26)
+            b.clicked.connect(fn)
+            vbar.addWidget(b)
+        vbar.addStretch(1)
+        vl.addLayout(vbar)
         self.plotter = QtInteractor(view_holder)
         self.plotter.set_background("#ececec")
         vl.addWidget(self.plotter.interactor)
+        try:                                      # clickable view cube: click a face or axis to look along it
+            self.plotter.add_camera_orientation_widget()
+        except Exception:
+            pass
+        self.mesh_bounds = None
         self.hint = QLabel("Preview is approximate: it shows pattern, scale and roughly how deep and how white areas "
                            "look. Judge final colours on a test print.")
         self.hint.setWordWrap(True)
@@ -487,6 +667,9 @@ class MainWindow(QMainWindow):
     # ---------- recipe <-> widgets
     def set_recipe(self, recipe):
         self.recipe = recipe
+        self.wanted = copy.deepcopy(recipe.filaments)          # what the look was designed with
+        self._assign()
+        self._sync_recipe_filaments()
         self.name_edit.setText(recipe.name)
         self.notes.setText(recipe.notes or "")
         self._build_filaments()
@@ -501,6 +684,11 @@ class MainWindow(QMainWindow):
         self.settings.setValue("preset", name)
         self.set_recipe(Recipe.load(self.presets[name]))
 
+    def browse_looks(self):
+        dlg = LooksDialog(self, self.presets, self.preset_box.currentData())
+        if dlg.exec() == QDialog.Accepted and dlg.choice:
+            self.load_preset(dlg.choice)
+
     def _name_changed(self, text):
         self.recipe.name = text
 
@@ -509,43 +697,162 @@ class MainWindow(QMainWindow):
             self.recipe.status = "custom"
             self.preset_box.setToolTip("Changed from the preset")
 
+    # ---------- filaments: what is loaded on the printer, and which tool each role uses
+    def _load_tools(self):
+        """The filaments loaded on the printer, kept between sessions in the StoneMaker data folder."""
+        import json
+        from ..filamentdb import user_dir
+        self.tools_file = user_dir() / "tools.json"
+        try:
+            tools = json.loads(self.tools_file.read_text(encoding="utf-8"))["tools"]
+            if isinstance(tools, list) and tools and all(isinstance(t, dict) for t in tools):
+                return [{"name": t.get("name") or "", "color": t.get("color") or "#808080", "td": t.get("td")} for t in tools][:16]
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        first = Recipe.load(self.presets.get("jade/icy") or next(iter(self.presets.values())))
+        tools = [{k: f.get(k) for k in ("name", "color", "td")} for f in sorted(first.filaments.values(), key=lambda f: f["slot"])]
+        self.tools = tools
+        self._save_tools()                         # start the list the user will edit from now on
+        return tools
+
+    def _save_tools(self):
+        import json
+        try:
+            self.tools_file.write_text(json.dumps({"tools": self.tools}, indent=2), encoding="utf-8")
+        except OSError as e:
+            self.log("Couldn't save your filament list: %s" % e)
+
+    def _assign(self):
+        from ..recipe import assign_tools
+        self.assignment = assign_tools(self.wanted, self.tools)
+
+    def _sync_recipe_filaments(self):
+        """Point every role at its tool's filament (what the 3MF, recipes and share codes record)."""
+        from ..recipe import _warning
+        for role, (t, _) in list(self.assignment.items()):
+            t = min(t, len(self.tools))
+            tool = self.tools[t - 1]
+            self.recipe.filaments[role] = {"slot": t, "name": tool["name"], "color": tool["color"], "td": tool["td"]}
+            self.assignment[role] = (t, _warning(self.wanted[role], tool))
+
     def _build_filaments(self):
         while self.fil_grid.count():
-            w = self.fil_grid.takeAt(0).widget()
-            if w:
-                w.deleteLater()
-        for c, h in enumerate(["Role", "", "Filament", "Tool", "TD"]):
-            lab = QLabel("<b>%s</b>" % h)
-            self.fil_grid.addWidget(lab, 0, c)
-        for row, role in enumerate(self.recipe.roles, 1):
-            f = self.recipe.filaments[role]
-            lab = QLabel(role.capitalize())
-            lab.setToolTip(ROLE_HELP.get(role, ""))
-            col = ColorButton(f.get("color"))
-            name = QLineEdit(f.get("name") or "")
-            slot = QComboBox()
-            slot.addItems(["Tool %d" % i for i in range(1, 17)])
-            slot.setCurrentIndex(int(f.get("slot", row)) - 1)
-            slot.setMaxVisibleItems(16)
-            slot.setToolTip("Tool / filament slot this role prints with")
+            item = self.fil_grid.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+        g = self.fil_grid
+        head = QLabel("<b>Loaded on your printer</b> <span style='color:#666'>(kept between sessions)</span>")
+        g.addWidget(head, 0, 0, 1, 5)
+        self.tool_widgets = []
+        for i, tool in enumerate(self.tools):
+            r = i + 1
+            lab = QLabel("Tool %d" % (i + 1))
+            col = ColorButton(tool["color"])
+            name = QLineEdit(tool["name"])
+            name.setPlaceholderText("Filament name")
             td = QDoubleSpinBox()
             td.setRange(0, 100)
             td.setDecimals(1)
-            td.setSpecialValueText("?")
-            td.setValue(f.get("td") or 0)
+            td.setSpecialValueText("TD ?")
+            td.setPrefix("TD ")
+            td.setValue(tool["td"] or 0)
             td.setToolTip("Transmission distance (HueForge TD). Low = opaque, high = clear. ? = unknown.")
-            col.changed.connect(lambda v, r=role: self._fil_set(r, "color", v, preview=True))
-            name.textEdited.connect(lambda v, r=role: self._fil_set(r, "name", v))
-            slot.currentIndexChanged.connect(lambda i, r=role: self._fil_set(r, "slot", i + 1))
-            td.valueChanged.connect(lambda v, r=role: self._fil_set(r, "td", float(v) or None, preview=True))
-            for c, w in enumerate([lab, col, name, slot, td]):
-                self.fil_grid.addWidget(w, row, c)
-        self.fil_grid.setColumnStretch(2, 1)
+            lib = QPushButton("Library…")
+            lib.setToolTip("Pick this filament from the FilamentColors.xyz library (colour and TD)")
+            col.changed.connect(lambda v, i=i: self._tool_set(i, "color", v))
+            name.editingFinished.connect(lambda i=i, w=name: self._tool_set(i, "name", w.text()))
+            td.valueChanged.connect(lambda v, i=i: self._tool_set(i, "td", float(v) or None))
+            lib.clicked.connect(lambda _=False, i=i: self.pick_from_library(i))
+            for c, w in enumerate([lab, col, name, td, lib]):
+                g.addWidget(w, r, c)
+            self.tool_widgets.append((col, name, td))
+        r = len(self.tools) + 1
+        cnt = QSpinBox()
+        cnt.setRange(1, 16)
+        cnt.setValue(len(self.tools))
+        cnt.setPrefix("Tools: ")
+        cnt.setToolTip("How many tools or filament slots your printer has")
+        cnt.valueChanged.connect(self._tool_count)
+        g.addWidget(cnt, r, 0, 1, 2)
+        auto = QPushButton("Auto-match roles")
+        auto.setToolTip("Choose the best tool for each role from the filaments loaded")
+        auto.clicked.connect(lambda: (self._assign(), self._sync_recipe_filaments(), self._build_filaments(), self.request_preview()))
+        g.addWidget(auto, r, 2, 1, 3)
+        r += 1
+        g.addWidget(QLabel("<b>Used by this look</b>"), r, 0, 1, 5)
+        self.role_status = {}
+        for role in self.recipe.roles:
+            r += 1
+            t, warn = self.assignment[role]
+            lab = QLabel(role.capitalize())
+            lab.setToolTip(ROLE_HELP.get(role, ""))
+            box = QComboBox()
+            for i, tool in enumerate(self.tools):
+                box.addItem("Tool %d  %s" % (i + 1, tool["name"]), i + 1)
+            box.setCurrentIndex(t - 1)
+            box.setToolTip("The look was designed with: %s" % (self.wanted[role].get("name") or self.wanted[role].get("color")))
+            box.currentIndexChanged.connect(lambda i, role=role: self._role_tool(role, i + 1))
+            st = QLabel()
+            self.role_status[role] = st
+            g.addWidget(lab, r, 0)
+            g.addWidget(box, r, 1, 1, 3)
+            g.addWidget(st, r, 4)
+            self._show_status(role)
+        g.setColumnStretch(2, 1)
 
-    def _fil_set(self, role, key, value, preview=False):
-        self.recipe.filaments[role][key] = value
+    def _show_status(self, role):
+        t, warn = self.assignment[role]
+        st = self.role_status.get(role)
+        if st is None:
+            return
+        if warn:
+            st.setText("<span style='color:#b35c00'>⚠ check</span>")
+            st.setToolTip(warn)
+        else:
+            st.setText("<span style='color:#1f6f43'>✓</span>")
+            st.setToolTip("Good match for this look")
+
+    def _tool_set(self, i, key, value):
+        if self.tools[i].get(key) == value:
+            return
+        self.tools[i][key] = value
+        self._save_tools()
+        self._sync_recipe_filaments()
+        for role in self.recipe.roles:
+            self._show_status(role)
+        if key == "name":
+            QTimer.singleShot(0, self._build_filaments)        # not while the edit box is still emitting
+        else:
+            self.request_preview()
+
+    def _tool_count(self, n):
+        while len(self.tools) < n:
+            self.tools.append({"name": "", "color": "#808080", "td": None})
+        del self.tools[n:]
+        self._save_tools()
+        for role, (t, w) in self.assignment.items():
+            if t > n:
+                self.assignment[role] = (n, w)
+        self._sync_recipe_filaments()
+        QTimer.singleShot(0, self._build_filaments)
+        self.request_preview()
+
+    def _role_tool(self, role, t):
+        self.assignment[role] = (t, None)
+        self._sync_recipe_filaments()
+        self._show_status(role)
         self._touched()
-        if preview:
+        self.request_preview()
+
+    def pick_from_library(self, i):
+        from ..filamentdb import label
+        dlg = LibraryDialog(self, self.workers)
+        if dlg.exec() == QDialog.Accepted and dlg.choice:
+            sw = dlg.choice
+            self.tools[i] = {"name": label(sw), "color": sw["hex"], "td": sw.get("td")}
+            self._save_tools()
+            self._sync_recipe_filaments()
+            self._build_filaments()
             self.request_preview()
 
     def _build_settings(self):
@@ -714,12 +1021,64 @@ class MainWindow(QMainWindow):
         else:
             mesh["rgb"] = colors
             self.plotter.add_mesh(mesh, scalars="rgb", rgb=True, smooth_shading=True, specular=0.35, specular_power=20)
+        self.mesh_bounds = np.array(mesh.bounds)
+        self._add_floor()
         if cam is None:
-            self.plotter.view_isometric()
-            self.plotter.reset_camera()
             self.first_view = False
+            self.set_view("iso")
         else:
             self.plotter.camera_position = cam
+            self.plotter.reset_camera_clipping_range()
+        self.plotter.render()
+
+    def _add_floor(self):
+        """A light bed under the model with a 10 mm grid, so its size and the bed face are easy to read."""
+        import pyvista as pv
+        x0, x1, y0, y1, z0, _ = self.mesh_bounds
+        size = max(x1 - x0, y1 - y0) * 1.6 + 10
+        size = 10 * np.ceil(size / 10)
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        n = int(size / 10)
+        plane = pv.Plane(center=(cx, cy, z0 - 0.05), direction=(0, 0, 1), i_size=size, j_size=size, i_resolution=n, j_resolution=n)
+        self.plotter.add_mesh(plane, color="#f7f7f7", ambient=0.4, diffuse=0.6, specular=0, pickable=False,
+                              show_edges=True, edge_color="#c8c8c8", line_width=1)
+
+    def set_view(self, which):
+        if self.mesh_bounds is None:
+            return
+        x0, x1, y0, y1, z0, z1 = self.mesh_bounds
+        c = np.array([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2])
+        d = {"iso": (1, -1.25, 0.9), "front": (0, -1, 0.08), "side": (1, 0, 0.08), "top": (0, -0.0001, 1)}[which]
+        up = (0, 1, 0) if which == "top" else (0, 0, 1)
+        self.plotter.camera_position = [tuple(c + np.array(d) * 100), tuple(c), up]
+        self.fit_view()
+
+    def fit_view(self, fill=0.8):
+        """Move the camera along its current direction until the model fills `fill` of the view."""
+        if self.mesh_bounds is None:
+            return
+        cam = self.plotter.camera
+        pos, foc = np.array(cam.position), np.array(cam.focal_point)
+        x0, x1, y0, y1, z0, z1 = self.mesh_bounds
+        c = np.array([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2])
+        fwd = foc - pos
+        fwd /= np.linalg.norm(fwd)
+        up = np.array(cam.up)
+        right = np.cross(fwd, up)
+        right /= np.linalg.norm(right)
+        up = np.cross(right, fwd)
+        tv = np.tan(np.radians(cam.view_angle) / 2)
+        w, h = self.plotter.window_size
+        th = tv * (w / max(h, 1))
+        corners = np.array([[x, y, z] for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)]) - c
+        need = 0.0
+        for o in corners:
+            depth = o @ fwd
+            need = max(need, abs(o @ right) / (fill * th) - depth, abs(o @ up) / (fill * tv) - depth)
+        cam.focal_point = tuple(c)
+        cam.position = tuple(c - fwd * need)
+        cam.up = tuple(up)
+        self.plotter.reset_camera_clipping_range()
         self.plotter.render()
 
     # ---------- recipes
@@ -863,6 +1222,11 @@ class MainWindow(QMainWindow):
         self.log_view.appendPlainText(msg)
 
     def _worker_log(self, tag, msg):
+        if tag == "library":
+            dlg = getattr(self, "library_dialog", None)
+            if dlg is not None and dlg.isVisible():
+                dlg.progress(msg)
+            return
         if tag == "make" and self.making:
             el = int(time.time() - self.make_t0)
             self.log("[%d:%02d] %s" % (el // 60, el % 60, msg))

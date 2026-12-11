@@ -35,5 +35,6 @@ Funding = "https://ko-fi.com/jons618960"
 include = ["stonemaker*"]
 
 [tool.setuptools.package-data]
-"stonemaker.presets" = ["*/*.json"]
+"stonemaker.presets" = ["*/*.json", "*/*.jpg"]
+"stonemaker.data" = ["*.json"]
 "stonemaker.gui" = ["icon.png", "icon.ico"]

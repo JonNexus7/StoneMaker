@@ -40,7 +40,9 @@ It is a classical algorithm (noise fields, distance transforms and mesh booleans
 
 ![The StoneMaker app](docs/images/app-screenshot.jpg)
 
-Open a model (or click **Test dome**), pick a preset, and adjust it with the sliders. Hover over any setting to see what it does. The preview updates a second or two after each change. It's approximate: it shows the pattern, its scale, and roughly how deep and how white each area will look. Set your own filaments in the **Filaments** box: colour, name, tool slot and TD. When you like it, click **Make 3MF**.
+Open a model (or click **Use test dome**), pick a preset (**Browse looks…** shows a photo of each one printed on a test dome), and adjust it with the sliders. Hover over any setting to see what it does. The preview updates a second or two after each change. It's approximate: it shows the pattern, its scale, and roughly how deep and how white each area will look. In the **Filaments** box, enter what's loaded on each tool of your printer: colour, name and TD, or pick it from the filament library with **Library…**. StoneMaker remembers this list between sessions and keeps it when you switch presets. For each look it picks the best tool for every role and flags (⚠) any role whose filament differs a lot from what the look was designed with. You can change any role's tool by hand. When you like it, click **Make 3MF**.
+
+The 3D view has **Fit**, **Iso**, **Front**, **Side** and **Top** buttons, a clickable orientation cube in the corner, and a floor with a 10 mm grid.
 
 **Save recipe**, **Open recipe**, **Copy share code** and **Paste share code** save and share your settings (see [Recipes](#recipes-save-and-share-your-settings)).
 
@@ -174,6 +176,10 @@ Code layout: `stonemaker/engines/` (jade, marble, granite), `recipe.py` (recipe 
 - Filament lookup from FilamentColors.xyz, and calibration from a printed swatch photo
 - More granites (Bianco Sardo, Impala, coarse, salt-and-pepper), and the next round of Calacatta
 - A slicer plugin
+
+## Credits
+
+Filament colours and TD values in the filament library come from [FilamentColors.xyz](https://filamentcolors.xyz), licensed CC BY 4.0. The library ships as a snapshot taken when the app was built; **Download latest** in the library window fetches the current list.
 
 ## Licence
 

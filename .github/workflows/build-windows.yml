@@ -19,6 +19,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install .[gui] pyinstaller
+      # snapshot of the FilamentColors.xyz library (CC BY 4.0) to ship with the app; the app still works without it
+      - name: Download the filament library
+        continue-on-error: true
+        run: python -m stonemaker filaments update --out stonemaker/data/filamentcolors.json
       - run: pyinstaller --noconfirm packaging/stonemaker.spec
       - name: Check the command line works when bundled
         run: dist\StoneMaker\stonemaker-cli.exe presets

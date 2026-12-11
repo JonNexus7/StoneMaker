@@ -281,3 +281,44 @@ def match_filaments(recipe, library):
                 warn = "no TD for %s; set it so depths can be checked" % best.get("name")
         out[role] = {"want": want, "pick": best, "delta_e": None if best is None else delta_e(want["color"], best["color"]), "warning": warn}
     return out
+
+
+def _score(want, have):
+    s = delta_e(want.get("color") or "#808080", have.get("color") or "#808080")
+    if want.get("td") and have.get("td"):
+        s += 20 * abs(math.log(have["td"] / want["td"]))
+    return s
+
+
+def _warning(want, have):
+    ow, ob = _opacity(want.get("td")), _opacity(have.get("td"))
+    if ow and ob and {ow, ob} == {"opaque", "translucent"}:
+        return "this tool's filament is %s, the look expects %s" % (ob, ow)
+    de = delta_e(want.get("color") or "#808080", have.get("color") or "#808080")
+    if de > 25:
+        return "colour is far from what this look expects (%s)" % (want.get("name") or want.get("color"))
+    return None
+
+
+def assign_tools(wanted, tools):
+    """Pick a tool for each role so the loaded filaments fit the look as well as possible.
+
+    wanted: {role: filament the look was designed with}; tools: list of filaments loaded, tool 1 first.
+    Each role gets its own tool when there are enough. Returns {role: (tool number, warning or None)}.
+    The tool the look names is preferred on a near tie, so a matching setup keeps its usual order.
+    """
+    import itertools
+    roles = list(wanted)
+    n = len(tools)
+    if n == 0:
+        return {}
+    cost = [[_score(wanted[r], tools[t]) + (0 if wanted[r].get("slot") == t + 1 else 2) for t in range(n)] for r in roles]
+    best, best_c = None, float("inf")
+    if n >= len(roles):
+        for perm in itertools.permutations(range(n), len(roles)):
+            c = sum(cost[i][t] for i, t in enumerate(perm))
+            if c < best_c:
+                best, best_c = perm, c
+    else:                                    # fewer tools than roles: let roles share
+        best = [min(range(n), key=lambda t: cost[i][t]) for i in range(len(roles))]
+    return {r: (best[i] + 1, _warning(wanted[r], tools[best[i]])) for i, r in enumerate(roles)}
