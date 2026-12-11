@@ -2,7 +2,10 @@
 
 Layered-filament jade, marble and granite looks for 4-tool printers.
 
-[![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20StoneMaker-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/jons618960)
+[![Download for Windows](https://img.shields.io/badge/%E2%AC%87%20Download-Windows-2E8B57?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/JonNexus7/StoneMaker/releases/latest/download/StoneMaker-windows.zip)
+[![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20StoneMaker-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/jons618960)
+
+Download, unzip, and run **StoneMaker** in the extracted folder ([details](#the-app)). All versions are on the [Releases](https://github.com/JonNexus7/StoneMaker/releases) page.
 
 **Print your models so they look carved from jade, marble or granite, using four ordinary filaments.**
 
@@ -41,7 +44,12 @@ Open a model (or click **Test dome**), pick a preset, and adjust it with the sli
 
 **Save recipe**, **Open recipe**, **Copy share code** and **Paste share code** save and share your settings (see [Recipes](#recipes-save-and-share-your-settings)).
 
-**Windows:** download `StoneMaker-windows.zip` from the [Releases](https://github.com/JonNexus7/StoneMaker/releases) page, extract it, and run `StoneMaker.exe` inside the folder. Windows may warn that the app is from an unknown publisher, because it isn't code-signed: click **More info → Run anyway**. The folder also has `stonemaker-cli.exe`, the command-line tool.
+**Windows:** [download StoneMaker-windows.zip](https://github.com/JonNexus7/StoneMaker/releases/latest/download/StoneMaker-windows.zip) (the newest version, about 200 MB).
+1. Before extracting, right-click the zip, choose **Properties**, tick **Unblock** and click **OK**. Without this, Windows may refuse to start the app.
+2. Extract it, open the **StoneMaker** folder and run **StoneMaker** (the app with the green icon).
+3. Windows may warn that the app is from an unknown publisher, because it isn't code-signed yet: click **More info → Run anyway**.
+
+The folder also has **stonemaker-cli**, the command-line tool.
 
 **From Python** (Windows, Mac or Linux): `pip install "stonemaker[gui] @ git+https://github.com/JonNexus7/StoneMaker"`, then run `stonemaker-gui`.
 
