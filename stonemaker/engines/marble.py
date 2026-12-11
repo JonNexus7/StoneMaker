@@ -23,6 +23,8 @@ PARAMS = {
     "width_scale":   (1.0, 0.3, 3.0, "", "Scales vein widths only"),
     "turb_scale":    (1.0, 0.0, 2.5, "", "Scales vein turbulence (0 = straight bands)"),
     "seed":          (0, 0, 9999, "", "Added to every noise seed, for a different slab of the same stone"),
+    "min_piece":     (4.0, 0.0, 30.0, "mm2", "Vein pieces showing less than this much surface merge into the body. "
+                      "Fewer tiny islands means fewer tool changes, blobs and strings"),
     "depth":         (3.5, 2.0, 6.0, "mm", "Depth down to which layers are drawn (deeper is fill)"),
     "body":          ({"stack": [["clear", 0.4]], "fill": "core"}, None, None, "", "Body layers and fill"),
     "features":      ([], None, None, "", "Vein systems"),
@@ -90,6 +92,51 @@ def needed_depth(p):
     return d
 
 
+def merge_small_pieces(mat, grid, p, log=print):
+    """Turn vein fragments with a small surface footprint back into plain body layers.
+
+    Each material other than the skin and the fill is split into connected pieces. A piece's footprint is
+    the area of its shallowest voxel layer; pieces under min_piece mm2 are replaced by what the body would
+    have at that depth, so no hole or odd layer is left behind.
+    """
+    from scipy import ndimage
+    body = p["body"]
+    fill = CODE[body["fill"]]
+    clear = CODE["clear"]
+    h = grid.h
+    total = 0
+    for code in (1, 3, 4):
+        if code == fill:
+            continue
+        m = mat == code
+        if not m.any():
+            continue
+        lab, n = ndimage.label(m, structure=np.ones((3, 3, 3)))
+        if n == 0:
+            continue
+        ids = lab[m]
+        tm = grid.t[m]
+        tmin = ndimage.minimum(grid.t, lab, np.arange(1, n + 1))
+        top = tm <= tmin[ids - 1] + h * 0.99
+        area = np.bincount(ids[top], minlength=n + 1)[1:] * h * h
+        small = np.flatnonzero(area < p["min_piece"]) + 1
+        if len(small) == 0:
+            continue
+        sel = np.isin(lab, small)
+        del lab
+        tn = grid.t[sel] + h / 2
+        rep = np.full(tn.shape, fill, np.int8)
+        z = 0.0
+        for role, th in body["stack"]:
+            rep[(tn >= z) & (tn < z + th)] = CODE[role]
+            z += th
+        mat[sel] = rep
+        total += len(small)
+    if total:
+        log("merged %d small vein pieces into the body" % total)
+    del clear
+
+
 def generate(model, grid, p, log=print):
     fill = CODE[p["body"]["fill"]]
     depth = min(p["depth"], needed_depth(p) + grid.h)
@@ -106,6 +153,8 @@ def generate(model, grid, p, log=print):
         surf = (tn >= 0.3) & (tn < 0.45)
         counts += np.bincount(m[surf], minlength=5)[:5]
         mat.ravel()[idx] = m
+    if p["min_piece"] > 0:
+        merge_small_pieces(mat, grid, p, log)
     tot = max(counts.sum(), 1)
     log("just under the skin: " + ", ".join("%s %.0f%%" % (r, 100 * counts[CODE[r]] / tot) for r in ROLES if r != "clear"))
     return mat
