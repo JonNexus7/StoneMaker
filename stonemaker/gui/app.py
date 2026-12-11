@@ -672,6 +672,11 @@ class MainWindow(QMainWindow):
     # ---------- recipe <-> widgets
     def set_recipe(self, recipe):
         self.recipe = recipe
+        key = self._setup_for(recipe.engine)
+        if key != self.setup_key:                  # jade <-> stone: switch to the filaments loaded for that kind of look
+            self.setups[self.setup_key] = self.tools
+            self.setup_key = key
+            self.tools = self.setups[key]
         self.wanted = copy.deepcopy(recipe.filaments)          # what the look was designed with
         self._assign()
         self._sync_recipe_filaments()
@@ -703,27 +708,52 @@ class MainWindow(QMainWindow):
             self.preset_box.setToolTip("Changed from the preset")
 
     # ---------- filaments: what is loaded on the printer, and which tool each role uses
+    # Two printer setups are remembered: one for jade looks, one for stone (marble and granite) looks, because the
+    # filaments are swapped on the printer between them. Picking a look switches to its setup; edits stay with it.
+    SETUP_PRESET = {"jade": "jade/icy", "stone": "marble/nero-marquina"}
+    SETUP_NAME = {"jade": "jade setup", "stone": "stone setup"}
+
+    @staticmethod
+    def _setup_for(engine):
+        return "jade" if engine == "jade" else "stone"
+
+    def _default_tools(self, key):
+        r = Recipe.load(self.presets.get(self.SETUP_PRESET[key]) or next(iter(self.presets.values())))
+        return [{k: f.get(k) for k in ("name", "color", "td")} for f in sorted(r.filaments.values(), key=lambda f: f["slot"])]
+
     def _load_tools(self):
-        """The filaments loaded on the printer, kept between sessions in the StoneMaker data folder."""
+        """The filaments loaded on the printer for each setup, kept between sessions in the StoneMaker data folder."""
         import json
         from ..filamentdb import user_dir
         self.tools_file = user_dir() / "tools.json"
-        try:
-            tools = json.loads(self.tools_file.read_text(encoding="utf-8"))["tools"]
+
+        def clean(tools):
             if isinstance(tools, list) and tools and all(isinstance(t, dict) for t in tools):
                 return [{"name": t.get("name") or "", "color": t.get("color") or "#808080", "td": t.get("td")} for t in tools][:16]
-        except (OSError, ValueError, KeyError, TypeError):
+            return None
+
+        self.setups = {}
+        try:
+            doc = json.loads(self.tools_file.read_text(encoding="utf-8"))
+            for key, tools in (doc.get("setups") or {}).items():
+                if key in self.SETUP_PRESET and clean(tools):
+                    self.setups[key] = clean(tools)
+            if not self.setups and clean(doc.get("tools")):          # older single list: it was a jade setup
+                self.setups["jade"] = clean(doc["tools"])
+        except (OSError, ValueError, TypeError, AttributeError):
             pass
-        first = Recipe.load(self.presets.get("jade/icy") or next(iter(self.presets.values())))
-        tools = [{k: f.get(k) for k in ("name", "color", "td")} for f in sorted(first.filaments.values(), key=lambda f: f["slot"])]
-        self.tools = tools
-        self._save_tools()                         # start the list the user will edit from now on
-        return tools
+        for key in self.SETUP_PRESET:
+            self.setups.setdefault(key, self._default_tools(key))
+        self.setup_key = "jade"
+        self._save_tools()
+        return self.setups["jade"]
 
     def _save_tools(self):
         import json
+        if hasattr(self, "setup_key") and hasattr(self, "tools"):
+            self.setups[self.setup_key] = self.tools
         try:
-            self.tools_file.write_text(json.dumps({"tools": self.tools}, indent=2), encoding="utf-8")
+            self.tools_file.write_text(json.dumps({"setups": self.setups}, indent=2), encoding="utf-8")
         except OSError as e:
             self.log("Couldn't save your filament list: %s" % e)
 
@@ -746,7 +776,10 @@ class MainWindow(QMainWindow):
             if item.widget():
                 item.widget().deleteLater()
         g = self.fil_grid
-        head = QLabel("<b>Loaded on your printer</b> <span style='color:#666'>(kept between sessions)</span>")
+        head = QLabel("<b>Loaded on your printer</b> <span style='color:#666'>(%s, kept between sessions)</span>"
+                      % self.SETUP_NAME[self.setup_key])
+        head.setToolTip("StoneMaker remembers one set of filaments for jade looks and one for marble and granite looks, "
+                        "since you swap spools between them. Edits stay with the set shown here.")
         g.addWidget(head, 0, 0, 1, 5)
         self.tool_widgets = []
         for i, tool in enumerate(self.tools):
