@@ -3,12 +3,12 @@ import copy
 import os
 import sys
 import tempfile
-import traceback
+import time
 from pathlib import Path
 
 import numpy as np
-from PySide6.QtCore import QObject, QRunnable, QSettings, Qt, QThreadPool, QTimer, QUrl, Signal
-from PySide6.QtGui import QAction, QColor, QDesktopServices, QFont, QGuiApplication, QIcon, QKeySequence
+from PySide6.QtCore import QSettings, Qt, QTimer, QUrl, Signal
+from PySide6.QtGui import QAction, QColor, QDesktopServices, QFont, QGuiApplication, QIcon, QKeySequence, QPalette
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog,
     QFormLayout, QGridLayout, QGroupBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMainWindow,
@@ -56,45 +56,71 @@ ROLE_HELP = {
 
 
 # ------------------------------------------------------------------ background work
-class _Signals(QObject):
-    done = Signal(object)
-    failed = Signal(str)
-    log = Signal(str)
+class Workers:
+    """Two single-process pools (preview, make) so heavy maths never blocks the window, and a crash
+    or out-of-memory in a worker can't take the app down. Results are picked up by a timer."""
+
+    def __init__(self, on_log):
+        import multiprocessing as mp
+        self.ctx = mp.get_context("spawn")
+        self.q = self.ctx.Queue()
+        self.pools = {}
+        self.pending = []
+        self.on_log = on_log
+        self.timer = QTimer()
+        self.timer.setInterval(100)
+        self.timer.timeout.connect(self._poll)
+        self.timer.start()
+
+    def _pool(self, name):
+        from concurrent.futures import ProcessPoolExecutor
+        from . import worker
+        if name not in self.pools:
+            self.pools[name] = ProcessPoolExecutor(1, mp_context=self.ctx, initializer=worker.init_worker, initargs=(self.q,))
+        return self.pools[name]
+
+    def submit(self, pool, job, args, on_done=None, on_fail=None, tag=None):
+        from . import worker
+        fut = self._pool(pool).submit(worker.run, job, args, {}, tag or job)
+        self.pending.append((fut, pool, on_done, on_fail))
+
+    def _poll(self):
+        import queue
+        while True:
+            try:
+                tag, msg = self.q.get_nowait()
+            except (queue.Empty, OSError, EOFError):
+                break
+            self.on_log(tag, msg)
+        for item in list(self.pending):
+            fut, pool, on_done, on_fail = item
+            if not fut.done():
+                continue
+            self.pending.remove(item)
+            try:
+                status, res = fut.result()
+            except Exception as e:                      # the worker process died (often out of memory)
+                self.pools.pop(pool, None)
+                status, res = "err", "The background worker stopped unexpectedly (%s). This usually means the " \
+                                     "computer ran out of memory." % e.__class__.__name__
+            cb = on_done if status == "ok" else on_fail
+            if cb:
+                cb(res)
+
+    def shutdown(self):
+        self.timer.stop()
+        for ex in self.pools.values():
+            procs = list(getattr(ex, "_processes", {}).values())
+            ex.shutdown(wait=False, cancel_futures=True)
+            for p in procs:
+                try:
+                    p.terminate()
+                except Exception:
+                    pass
 
 
-class Job(QRunnable):
-    def __init__(self, fn, *args, **kw):
-        super().__init__()
-        self.fn, self.args, self.kw = fn, args, kw
-        self.sig = _Signals()
-
-    def run(self):
-        try:
-            res = self.fn(*self.args, log=self.sig.log.emit, **self.kw)
-        except (RecipeError, ValueError, OSError, MemoryError) as e:
-            self.sig.failed.emit(str(e) or e.__class__.__name__)
-            return
-        except Exception:
-            self.sig.failed.emit(traceback.format_exc(limit=6))
-            return
-        self.sig.done.emit(res)
-
-
-def _preview_job(model_path, recipe, scale, display, log):
-    from ..preview import make_preview
-    return make_preview(model_path, recipe, scale, log=log, display=display)
-
-
-def _display_job(model_path, scale, log):
-    from ..preview import display_mesh
-    from ..voxel import load_model
-    load_model(model_path, scale)                 # fails early with a clear message if the mesh is not a solid
-    return display_mesh(model_path, scale)
-
-
-def _make_job(model_path, recipe, out, scale, voxel, bed, log):
-    from ..pipeline import make
-    return make(model_path, recipe, out, scale=scale, voxel=voxel, bed_center=bed, log=log)
+def _esc(t):
+    return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
 def _test_dome():
@@ -238,7 +264,8 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("%s %s" % (APP, __version__))
         self.resize(1400, 900)
         self.settings = QSettings(APP, APP)
-        self.pool = QThreadPool.globalInstance()
+        self.workers = Workers(self._worker_log)
+        self.workers.submit("preview", "warm_up", ())   # start loading the maths libraries now
         self.presets = list_presets()
         self.recipe = None
         self.model_path = None
@@ -303,11 +330,13 @@ class MainWindow(QMainWindow):
         btns = QHBoxLayout()
         ob = QPushButton("Open model…")
         ob.clicked.connect(self.open_model)
-        tb_ = QPushButton("Test dome")
-        tb_.setToolTip("Load a 26 mm dome to try looks quickly")
+        tb_ = QPushButton("Use test dome")
+        tb_.setFlat(True)
+        tb_.setStyleSheet("QPushButton{color:#1f6f43; text-decoration:underline; border:none; padding:4px;}")
+        tb_.setToolTip("Swap in a 26 mm dome to try looks quickly")
         tb_.clicked.connect(self.use_test_dome)
-        btns.addWidget(ob)
-        btns.addWidget(tb_)
+        btns.addWidget(ob, 2)
+        btns.addWidget(tb_, 1)
         pf.addRow(btns)
         self.model_label = QLabel("No model yet")
         self.model_label.setWordWrap(True)
@@ -384,10 +413,13 @@ class MainWindow(QMainWindow):
             "QPushButton:disabled{background:#9DBFAA;color:#EEF5F0;}")
         self.make_button.clicked.connect(self.make_3mf)
         bl.addWidget(self.make_button)
-        sub = QLabel("Builds the print file at full detail: about half a minute for a small model, several minutes for a big one.")
-        sub.setWordWrap(True)
-        sub.setStyleSheet("color:#666; font-size:11px;")
-        bl.addWidget(sub)
+        self.make_status = QLabel()
+        self.make_status.setWordWrap(True)
+        self.make_status.setTextFormat(Qt.RichText)
+        self.make_status.setOpenExternalLinks(False)
+        self.make_status.linkActivated.connect(lambda _: self._show_folder())
+        bl.addWidget(self.make_status)
+        self._make_hint()
         ll.addWidget(bottom)
         split.addWidget(left)
 
@@ -397,6 +429,10 @@ class MainWindow(QMainWindow):
         vl = QVBoxLayout(view_holder)
         vl.setContentsMargins(0, 0, 0, 0)
         from pyvistaqt import QtInteractor
+        self.view_status = QLabel()
+        self.view_status.setStyleSheet("background:#fff4cc; color:#5a4500; padding:5px 8px; font-weight:600;")
+        self.view_status.hide()
+        vl.addWidget(self.view_status)
         self.plotter = QtInteractor(view_holder)
         self.plotter.set_background("#ececec")
         vl.addWidget(self.plotter.interactor)
@@ -568,6 +604,10 @@ class MainWindow(QMainWindow):
             self.set_model(path)
 
     def use_test_dome(self):
+        if self.model_path and not self.model_path.endswith("stonemaker-test-dome.stl"):
+            if QMessageBox.question(self, APP, "Replace %s with the test dome?\n\nYour settings stay as they are; "
+                                    "you can open the model again afterwards." % Path(self.model_path).name) != QMessageBox.Yes:
+                return
         self.set_model(_test_dome(), "Test dome (26 mm)")
 
     def set_model(self, path, label=None):
@@ -583,11 +623,10 @@ class MainWindow(QMainWindow):
     def load_display(self):
         self.display = None
         self.busy("Loading model…")
-        job = Job(_display_job, self.model_path, self.scale_spin.value() / 100)
-        job.sig.done.connect(self._display_ready)
-        job.sig.failed.connect(self._model_failed)
-        job.sig.log.connect(self.log)
-        self.pool.start(job)
+        self.view_status.setText("Loading model…")
+        self.view_status.show()
+        self.workers.submit("preview", "display", (self.model_path, self.scale_spin.value() / 100),
+                            self._display_ready, self._model_failed)
 
     def _display_ready(self, tm):
         self.display = tm
@@ -598,6 +637,7 @@ class MainWindow(QMainWindow):
         self.request_preview(now=True)
 
     def _model_failed(self, msg):
+        self.view_status.hide()
         self.idle()
         self.model_path = None
         self.model_label.setText("No model yet")
@@ -624,14 +664,15 @@ class MainWindow(QMainWindow):
         self.preview_busy = True
         self.preview_dirty = False
         self.busy("Updating preview…")
+        self.view_status.setText("Updating preview…")
+        self.view_status.show()
         rec = Recipe(self.recipe.engine, copy.deepcopy(self.recipe.params), copy.deepcopy(self.recipe.filaments))
-        job = Job(_preview_job, self.model_path, rec, self.scale_spin.value() / 100, self.display)
-        job.sig.done.connect(self._preview_ready)
-        job.sig.failed.connect(self._preview_failed)
-        self.pool.start(job)
+        self.workers.submit("preview", "preview", (self.model_path, rec, self.scale_spin.value() / 100, self.display),
+                            self._preview_ready, self._preview_failed)
 
     def _preview_ready(self, p):
         self.preview_busy = False
+        self.view_status.hide()
         self.show_mesh(p.vertices, p.faces, p.colors)
         self.idle("Preview updated (grid %.2f mm)." % p.voxel)
         if self.preview_dirty:
@@ -639,6 +680,7 @@ class MainWindow(QMainWindow):
 
     def _preview_failed(self, msg):
         self.preview_busy = False
+        self.view_status.hide()
         self.idle()
         self.log("Preview failed:\n" + msg)
         self.statusBar().showMessage("Preview failed; see the log below.")
@@ -742,36 +784,38 @@ class MainWindow(QMainWindow):
         self.making = True
         self.make_action.setEnabled(False)
         self.make_button.setEnabled(False)
-        self.make_button.setText("Making 3MF…")
+        self.make_out = out
+        self.make_step = "Starting…"
+        self.make_t0 = time.time()
+        self.make_timer = QTimer(self)
+        self.make_timer.timeout.connect(self._make_tick)
+        self.make_timer.start(1000)
+        self._make_tick()
         self.busy("Making 3MF… this takes from half a minute to several minutes")
         rec = Recipe(self.recipe.engine, copy.deepcopy(self.recipe.params), copy.deepcopy(self.recipe.filaments), self.recipe.name)
-        job = Job(_make_job, self.model_path, rec, out, self.scale_spin.value() / 100, self.voxel_spin.value() or None, bed)
-        job.sig.log.connect(self.log)
-        job.sig.done.connect(self._made)
-        job.sig.failed.connect(self._make_failed)
-        self.pool.start(job)
+        self.workers.submit("make", "make", (self.model_path, rec, out, self.scale_spin.value() / 100,
+                                             self.voxel_spin.value() or None, bed), self._made, self._make_failed)
 
     def _made(self, out):
         self.making = False
+        self.last_out = out
+        el = int(time.time() - self.make_t0)
+        self.make_status.setText("<b style='color:#1f6f43'>✓ Saved %s</b> in %d:%02d. <a href='folder'>Show in folder</a><br>"
+                                 "<span style='color:#666'>Open it in your slicer, press Sync, and check each part is on its tool.</span>"
+                                 % (_esc(Path(out).name), el // 60, el % 60))
         self.make_action.setEnabled(True)
         self.make_button.setEnabled(True)
         self.make_button.setText("5   Make 3MF…")
+        self.make_timer.stop()
         self.idle("Saved %s" % out)
-        box = QMessageBox(self)
-        box.setWindowTitle(APP)
-        box.setText("Saved:\n%s\n\nOpen it in your slicer, press Sync so filaments match the loaded tools, "
-                    "and check each part is on its tool." % out)
-        show = box.addButton("Show in folder", QMessageBox.ActionRole)
-        box.addButton(QMessageBox.Ok)
-        box.exec()
-        if box.clickedButton() is show:
-            QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(out).parent)))
 
     def _make_failed(self, msg):
         self.making = False
+        self.make_status.setText("<b style='color:#a33'>Making the 3MF failed.</b> See the log on the right.")
         self.make_action.setEnabled(True)
         self.make_button.setEnabled(True)
         self.make_button.setText("5   Make 3MF…")
+        self.make_timer.stop()
         self.idle()
         self.log("Make 3MF failed:\n" + msg)
         hint = ""
@@ -782,6 +826,27 @@ class MainWindow(QMainWindow):
     # ---------- misc
     def log(self, msg):
         self.log_view.appendPlainText(msg)
+
+    def _worker_log(self, tag, msg):
+        if tag in ("make", "display"):
+            self.log(msg)
+        if tag == "make" and msg.startswith("Step "):
+            self.make_step = msg
+            self._make_tick()
+
+    def _make_tick(self):
+        el = int(time.time() - self.make_t0)
+        self.make_button.setText("Making 3MF…  %d:%02d" % (el // 60, el % 60))
+        self.make_status.setText("<b>Saving %s</b><br>%s<br><span style='color:#666'>You can keep adjusting settings; "
+                                 "they apply to the next Make 3MF.</span>" % (_esc(Path(self.make_out).name), _esc(self.make_step)))
+
+    def _make_hint(self):
+        self.make_status.setText("<span style='color:#666; font-size:11px'>Builds the print file at full detail: about "
+                                 "half a minute for a small model, several minutes for a big one.</span>")
+
+    def _show_folder(self):
+        if getattr(self, "last_out", None):
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(self.last_out).parent)))
 
     def busy(self, msg):
         self.statusBar().showMessage(msg)
@@ -806,8 +871,32 @@ class MainWindow(QMainWindow):
         if self.making and QMessageBox.question(self, APP, "A 3MF is still being made. Quit anyway?") != QMessageBox.Yes:
             e.ignore()
             return
+        self.workers.shutdown()
         self.plotter.close()
         super().closeEvent(e)
+
+
+def use_light_theme(app):
+    """Always use a light look. Following Windows dark mode left some text dark-on-dark, and the preview and
+    filament swatches are easier to judge against a light background anyway."""
+    try:
+        app.styleHints().setColorScheme(Qt.ColorScheme.Light)      # Qt 6.8+
+    except AttributeError:
+        pass
+    app.setStyle("Fusion")
+    p = QPalette()
+    colors = {
+        QPalette.Window: "#efefef", QPalette.WindowText: "#1e1e1e", QPalette.Base: "#ffffff",
+        QPalette.AlternateBase: "#f5f5f5", QPalette.ToolTipBase: "#ffffe8", QPalette.ToolTipText: "#1e1e1e",
+        QPalette.PlaceholderText: "#8a8a8a", QPalette.Text: "#1e1e1e", QPalette.Button: "#e6e6e6",
+        QPalette.ButtonText: "#1e1e1e", QPalette.BrightText: "#ffffff", QPalette.Highlight: "#2E8B57",
+        QPalette.HighlightedText: "#ffffff", QPalette.Link: "#1f6f43",
+    }
+    for role, c in colors.items():
+        p.setColor(role, QColor(c))
+    for role in (QPalette.Text, QPalette.WindowText, QPalette.ButtonText):
+        p.setColor(QPalette.Disabled, role, QColor("#9a9a9a"))
+    app.setPalette(p)
 
 
 def main():
@@ -817,8 +906,11 @@ def main():
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("StoneMaker.App")
         except Exception:
             pass
+    import multiprocessing
+    multiprocessing.freeze_support()
     app = QApplication(sys.argv)
     app.setApplicationName(APP)
+    use_light_theme(app)
     icon = Path(__file__).with_name("icon.png")
     if icon.exists():
         app.setWindowIcon(QIcon(str(icon)))

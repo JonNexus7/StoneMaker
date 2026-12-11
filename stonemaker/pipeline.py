@@ -31,11 +31,14 @@ def make(model_path, recipe, out_path, scale=1.0, voxel=None, bed_center=(135.0,
             print("[%6.1fs] %s" % (time.time() - t0, msg), flush=True)
     eng = engines.get(recipe.engine)
     p = recipe.params
+    log("Step 1 of 4: reading the model and measuring depth")
     model = load_model(model_path, scale)
     h = voxel or default_voxel(recipe.engine, model)
     grid = voxelize(model, h, bed_is_surface=p.get("bed_skin", True), nearest=eng.NEEDS_NEAREST, log=log)
+    log("Step 2 of 4: laying out the pattern")
     mat = eng.generate(model, grid, p, log=log)
     log("materials: " + ", ".join("%s %.0f mm3" % (eng.ROLES[c - 1], (mat == c).sum() * h ** 3) for c in (1, 2, 3, 4)))
+    log("Step 3 of 4: building the parts (the longest step)")
     built = eng.build_parts(model, grid, mat, p, log=log)
     del grid, mat
     fill = fill_code(recipe)
@@ -51,6 +54,7 @@ def make(model_path, recipe, out_path, scale=1.0, voxel=None, bed_center=(135.0,
             log("%-40s not used by this recipe, left out of the file" % label)
         parts.append({"name": label, "slot": f["slot"], "V": V, "F": F,
                       "infill": "15%" if code == fill else "100%", "pattern": "lightning" if code == fill else None})
+    log("Step 4 of 4: writing the 3MF")
     size = write_3mf(out_path, parts, title or "%s (StoneMaker)" % recipe.name, bed_center)
     log("wrote %s, size %.1f x %.1f x %.1f mm" % ((out_path,) + tuple(size)))
     return out_path
