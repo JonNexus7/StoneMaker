@@ -277,14 +277,15 @@ class MainWindow(QMainWindow):
             return a
 
         act("Open model…", self.open_model, "Ctrl+O", "Open an STL, OBJ, 3MF or PLY of one closed solid")
-        act("Test dome", self.use_test_dome, tip="Load a 26 mm dome to try looks quickly")
         tb.addSeparator()
         act("Open recipe…", self.open_recipe, tip="Load a saved .stone.json recipe")
         act("Save recipe…", self.save_recipe, "Ctrl+S", "Save these settings and filaments as a recipe file")
         act("Copy share code", self.copy_code, tip="Copy a one-line code anyone can paste into StoneMaker")
         act("Paste share code…", self.paste_code, tip="Load settings from a share code someone posted")
-        tb.addSeparator()
-        self.make_action = act("Make 3MF…", self.make_3mf, "Ctrl+M", "Build the full-quality multi-part 3MF")
+        self.make_action = QAction("Make 3MF…", self)          # shortcut only; the button is in the side panel
+        self.make_action.setShortcut(QKeySequence("Ctrl+M"))
+        self.make_action.triggered.connect(self.make_3mf)
+        self.addAction(self.make_action)
         spacer = QWidget()
         spacer.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         tb.addWidget(spacer)
@@ -297,35 +298,17 @@ class MainWindow(QMainWindow):
         side_lay = QVBoxLayout(self.side)
         side_lay.setContentsMargins(8, 8, 8, 8)
 
-        look = QGroupBox("Look")
-        f = QFormLayout(look)
-        self.preset_box = QComboBox()
-        for name, path in self.presets.items():
-            r = Recipe.load(path)
-            label = "%s  (%s)" % (r.name, name.split("/")[0]) + ("  draft" if r.status == "draft" else "")
-            self.preset_box.addItem(label, name)
-        self.preset_box.activated.connect(lambda i: self.load_preset(self.preset_box.itemData(i)))
-        f.addRow("Preset", self.preset_box)
-        self.name_edit = QLineEdit()
-        self.name_edit.textEdited.connect(self._name_changed)
-        f.addRow("Name", self.name_edit)
-        self.notes = QLabel()
-        self.notes.setWordWrap(True)
-        self.notes.setStyleSheet("color:#555;")
-        f.addRow(self.notes)
-        side_lay.addWidget(look)
-
-        self.fil_box = QGroupBox("Filaments")
-        self.fil_grid = QGridLayout(self.fil_box)
-        side_lay.addWidget(self.fil_box)
-
-        self.set_box = QGroupBox("Settings")
-        self.set_form = QFormLayout(self.set_box)
-        self.set_form.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
-        side_lay.addWidget(self.set_box)
-
-        pr = QGroupBox("Model")
+        pr = QGroupBox("1   Model")
         pf = QFormLayout(pr)
+        btns = QHBoxLayout()
+        ob = QPushButton("Open model…")
+        ob.clicked.connect(self.open_model)
+        tb_ = QPushButton("Test dome")
+        tb_.setToolTip("Load a 26 mm dome to try looks quickly")
+        tb_.clicked.connect(self.use_test_dome)
+        btns.addWidget(ob)
+        btns.addWidget(tb_)
+        pf.addRow(btns)
         self.model_label = QLabel("No model yet")
         self.model_label.setWordWrap(True)
         pf.addRow(self.model_label)
@@ -350,13 +333,63 @@ class MainWindow(QMainWindow):
         self.bed_edit.setToolTip("x,y of the bed centre in mm, where the model is placed (135,135 for a 270 mm bed)")
         pf.addRow("Bed centre", self.bed_edit)
         side_lay.addWidget(pr)
+
+        look = QGroupBox("2   Look")
+        f = QFormLayout(look)
+        self.preset_box = QComboBox()
+        for name, path in self.presets.items():
+            r = Recipe.load(path)
+            label = "%s  (%s)" % (r.name, name.split("/")[0]) + ("  draft" if r.status == "draft" else "")
+            self.preset_box.addItem(label, name)
+        self.preset_box.activated.connect(lambda i: self.load_preset(self.preset_box.itemData(i)))
+        f.addRow("Preset", self.preset_box)
+        self.name_edit = QLineEdit()
+        self.name_edit.textEdited.connect(self._name_changed)
+        f.addRow("Name", self.name_edit)
+        self.notes = QLabel()
+        self.notes.setWordWrap(True)
+        self.notes.setStyleSheet("color:#555;")
+        f.addRow(self.notes)
+        side_lay.addWidget(look)
+
+        self.fil_box = QGroupBox("3   Filaments")
+        self.fil_grid = QGridLayout(self.fil_box)
+        side_lay.addWidget(self.fil_box)
+
+        self.set_box = QGroupBox("4   Settings")
+        self.set_form = QFormLayout(self.set_box)
+        self.set_form.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
+        side_lay.addWidget(self.set_box)
+
         side_lay.addStretch(1)
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setWidget(self.side)
         scroll.setMinimumWidth(430)
-        split.addWidget(scroll)
+        left = QWidget()
+        ll = QVBoxLayout(left)
+        ll.setContentsMargins(0, 0, 0, 0)
+        ll.setSpacing(0)
+        ll.addWidget(scroll, 1)
+        bottom = QWidget()
+        bl = QVBoxLayout(bottom)
+        bl.setContentsMargins(10, 8, 10, 10)
+        self.make_button = QPushButton("5   Make 3MF…")
+        self.make_button.setMinimumHeight(48)
+        self.make_button.setToolTip("Build the full-quality multi-part 3MF for your slicer (Ctrl+M)")
+        self.make_button.setStyleSheet(
+            "QPushButton{background:#2E8B57;color:white;font-size:16px;font-weight:600;border:none;border-radius:6px;}"
+            "QPushButton:hover{background:#34A065;} QPushButton:pressed{background:#267349;}"
+            "QPushButton:disabled{background:#9DBFAA;color:#EEF5F0;}")
+        self.make_button.clicked.connect(self.make_3mf)
+        bl.addWidget(self.make_button)
+        sub = QLabel("Builds the print file at full detail: about half a minute for a small model, several minutes for a big one.")
+        sub.setWordWrap(True)
+        sub.setStyleSheet("color:#666; font-size:11px;")
+        bl.addWidget(sub)
+        ll.addWidget(bottom)
+        split.addWidget(left)
 
         # right: 3D view and log
         right = QSplitter(Qt.Vertical)
@@ -426,7 +459,7 @@ class MainWindow(QMainWindow):
             w = self.fil_grid.takeAt(0).widget()
             if w:
                 w.deleteLater()
-        for c, h in enumerate(["Role", "", "Filament", "Slot", "TD"]):
+        for c, h in enumerate(["Role", "", "Filament", "Tool", "TD"]):
             lab = QLabel("<b>%s</b>" % h)
             self.fil_grid.addWidget(lab, 0, c)
         for row, role in enumerate(self.recipe.roles, 1):
@@ -435,9 +468,10 @@ class MainWindow(QMainWindow):
             lab.setToolTip(ROLE_HELP.get(role, ""))
             col = ColorButton(f.get("color"))
             name = QLineEdit(f.get("name") or "")
-            slot = QSpinBox()
-            slot.setRange(1, 16)
-            slot.setValue(f.get("slot", row))
+            slot = QComboBox()
+            slot.addItems(["Tool %d" % i for i in range(1, 17)])
+            slot.setCurrentIndex(int(f.get("slot", row)) - 1)
+            slot.setMaxVisibleItems(16)
             slot.setToolTip("Tool / filament slot this role prints with")
             td = QDoubleSpinBox()
             td.setRange(0, 100)
@@ -447,7 +481,7 @@ class MainWindow(QMainWindow):
             td.setToolTip("Transmission distance (HueForge TD). Low = opaque, high = clear. ? = unknown.")
             col.changed.connect(lambda v, r=role: self._fil_set(r, "color", v, preview=True))
             name.textEdited.connect(lambda v, r=role: self._fil_set(r, "name", v))
-            slot.valueChanged.connect(lambda v, r=role: self._fil_set(r, "slot", int(v)))
+            slot.currentIndexChanged.connect(lambda i, r=role: self._fil_set(r, "slot", i + 1))
             td.valueChanged.connect(lambda v, r=role: self._fil_set(r, "td", float(v) or None, preview=True))
             for c, w in enumerate([lab, col, name, slot, td]):
                 self.fil_grid.addWidget(w, row, c)
@@ -707,6 +741,8 @@ class MainWindow(QMainWindow):
         self.settings.setValue("out_dir", str(Path(out).parent))
         self.making = True
         self.make_action.setEnabled(False)
+        self.make_button.setEnabled(False)
+        self.make_button.setText("Making 3MF…")
         self.busy("Making 3MF… this takes from half a minute to several minutes")
         rec = Recipe(self.recipe.engine, copy.deepcopy(self.recipe.params), copy.deepcopy(self.recipe.filaments), self.recipe.name)
         job = Job(_make_job, self.model_path, rec, out, self.scale_spin.value() / 100, self.voxel_spin.value() or None, bed)
@@ -718,6 +754,8 @@ class MainWindow(QMainWindow):
     def _made(self, out):
         self.making = False
         self.make_action.setEnabled(True)
+        self.make_button.setEnabled(True)
+        self.make_button.setText("5   Make 3MF…")
         self.idle("Saved %s" % out)
         box = QMessageBox(self)
         box.setWindowTitle(APP)
@@ -732,6 +770,8 @@ class MainWindow(QMainWindow):
     def _make_failed(self, msg):
         self.making = False
         self.make_action.setEnabled(True)
+        self.make_button.setEnabled(True)
+        self.make_button.setText("5   Make 3MF…")
         self.idle()
         self.log("Make 3MF failed:\n" + msg)
         hint = ""
