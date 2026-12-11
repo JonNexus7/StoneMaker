@@ -23,7 +23,7 @@ PARAMS = {
     "width_scale":   (1.0, 0.3, 3.0, "", "Scales vein widths only"),
     "turb_scale":    (1.0, 0.0, 2.5, "", "Scales vein turbulence (0 = straight bands)"),
     "seed":          (0, 0, 9999, "", "Added to every noise seed, for a different slab of the same stone"),
-    "halo":          (True, None, None, "", "Grey halo zones along the veins (zones marked halo in the recipe). Softens vein "
+    "halo":          (False, None, None, "", "Grey halo zones along the veins (zones marked halo in the recipe). Softens vein "
                       "edges, but puts the grey tool on most layers: on a Cali Dragon it added about 30% print time"),
     "min_piece":     (4.0, 0.0, 30.0, "mm2", "Vein pieces showing less than this much surface merge into the body. "
                       "Fewer tiny islands means fewer tool changes, blobs and strings"),

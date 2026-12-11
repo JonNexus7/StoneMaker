@@ -128,7 +128,7 @@
         ]
       }
     ],
-    "halo": true,
+    "halo": false,
     "min_piece": 4.0
   }
 }

@@ -4,7 +4,7 @@
   "name": "Nero Marquina",
   "engine": "marble",
   "author": "StoneMaker",
-  "notes": "Black body with white veins, soft grey edges and fine cross-veins.",
+  "notes": "Black body with white veins and fine cross-veins. Turn on Grey halo around veins for soft grey vein edges (adds a fourth tool on most layers).",
   "status": "tested",
   "filaments": {
     "dark": {
@@ -113,7 +113,7 @@
         ]
       }
     ],
-    "halo": true,
+    "halo": false,
     "min_piece": 4.0
   }
 }
