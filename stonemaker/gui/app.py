@@ -8,7 +8,7 @@ import traceback
 from pathlib import Path
 
 import numpy as np
-from PySide6.QtCore import QSettings, Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import QAbstractTableModel, QModelIndex, QSettings, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QAction, QColor, QDesktopServices, QFont, QGuiApplication, QIcon, QKeySequence, QPalette
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog,
@@ -314,6 +314,52 @@ class LooksDialog(QDialog):
             self.accept()
 
 
+class SwatchModel(QAbstractTableModel):
+    """The filament list for the library table. A model keeps typing fast: a new search swaps the list in one go
+    instead of building thousands of table cells."""
+    HEADERS = ["", "Maker", "Filament", "Colour", "TD", "Source"]
+
+    def __init__(self):
+        super().__init__()
+        self.rows = []
+
+    def set_rows(self, rows):
+        self.beginResetModel()
+        self.rows = rows
+        self.endResetModel()
+
+    def rowCount(self, parent=QModelIndex()):
+        return 0 if parent.isValid() else len(self.rows)
+
+    def columnCount(self, parent=QModelIndex()):
+        return 0 if parent.isValid() else len(self.HEADERS)
+
+    def headerData(self, section, orientation, role=Qt.DisplayRole):
+        if orientation == Qt.Horizontal and role == Qt.DisplayRole:
+            return self.HEADERS[section]
+        return None
+
+    def data(self, index, role=Qt.DisplayRole):
+        sw = self.rows[index.row()]
+        c = index.column()
+        if role == Qt.BackgroundRole and c == 0:
+            return QColor(sw["hex"])
+        if role == Qt.DisplayRole:
+            if c == 1:
+                return sw.get("maker", "")
+            if c == 2:
+                return sw.get("type", "")
+            if c == 3:
+                return sw.get("name", "")
+            if c == 4:
+                return "" if sw.get("td") is None else "%.1f" % sw["td"]
+            if c == 5:
+                return "Polymaker" if sw.get("source") == "polymaker" else "FilamentColors"
+        if role == Qt.TextAlignmentRole and c == 4:
+            return int(Qt.AlignRight | Qt.AlignVCenter)
+        return None
+
+
 class LibraryDialog(QDialog):
     """Search FilamentColors.xyz swatches and pick one for a tool."""
 
@@ -328,16 +374,25 @@ class LibraryDialog(QDialog):
         top = QHBoxLayout()
         self.search = QLineEdit()
         self.search.setPlaceholderText("Search, e.g. polymaker translucent grey")
-        self.search.textChanged.connect(self.refresh)
+        # wait for a pause in typing before searching
+        self.search_timer = QTimer(self)
+        self.search_timer.setSingleShot(True)
+        self.search_timer.setInterval(150)
+        self.search_timer.timeout.connect(self.refresh)
+        self.search.textChanged.connect(self.search_timer.start)
         self.with_td = QCheckBox("Only with TD")
         self.with_td.setChecked(True)
         self.with_td.toggled.connect(self.refresh)
         top.addWidget(self.search, 1)
         top.addWidget(self.with_td)
         lay.addLayout(top)
-        from PySide6.QtWidgets import QAbstractItemView, QHeaderView, QTableWidget
-        self.table = QTableWidget(0, 6)
-        self.table.setHorizontalHeaderLabels(["", "Maker", "Filament", "Colour", "TD", "Source"])
+        from PySide6.QtWidgets import QAbstractItemView, QHeaderView, QTableView
+        self.model = SwatchModel()
+        self.rows = self.model.rows
+        self.table = QTableView()
+        self.table.setModel(self.model)
+        self.table.setWordWrap(False)
+        self.table.verticalHeader().setDefaultSectionSize(self.table.fontMetrics().height() + 8)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -347,8 +402,11 @@ class LibraryDialog(QDialog):
         self.table.setColumnWidth(0, 34)
         for c in (1, 2, 3):
             hh.setSectionResizeMode(c, QHeaderView.Stretch)
-        hh.setSectionResizeMode(4, QHeaderView.ResizeToContents)
-        hh.setSectionResizeMode(5, QHeaderView.ResizeToContents)
+        # fixed widths: sizing to contents re-measures every row on each search, which made typing slow
+        fm = self.table.fontMetrics()
+        for c, sample in ((4, "TD 99.9"), (5, "FilamentColors")):
+            hh.setSectionResizeMode(c, QHeaderView.Fixed)
+            self.table.setColumnWidth(c, fm.horizontalAdvance(sample) + 24)
         self.table.doubleClicked.connect(self.accept_choice)
         lay.addWidget(self.table, 1)
         bottom = QHBoxLayout()
@@ -372,25 +430,18 @@ class LibraryDialog(QDialog):
         self.refresh()
 
     def refresh(self):
-        from PySide6.QtWidgets import QTableWidgetItem
         if not self.doc:
-            self.table.setRowCount(0)
+            self.model.set_rows([])
+            self.rows = self.model.rows
             self.status.setText("No filament library found. Click <b>Download latest</b> to fetch it from "
                                 "<a href='https://filamentcolors.xyz'>FilamentColors.xyz</a> (needs internet).")
             return
         hits = self.db.search(self.doc, self.search.text(), with_td=self.with_td.isChecked())
-        shown = hits[:400]
-        self.table.setRowCount(len(shown))
+        shown = hits[:1000]
+        self.model.set_rows(shown)
         self.rows = shown
-        for r, sw in enumerate(shown):
-            chip = QTableWidgetItem()
-            chip.setBackground(QColor(sw["hex"]))
-            self.table.setItem(r, 0, chip)
-            self.table.setItem(r, 1, QTableWidgetItem(sw.get("maker", "")))
-            self.table.setItem(r, 2, QTableWidgetItem(sw.get("type", "")))
-            self.table.setItem(r, 3, QTableWidgetItem(sw.get("name", "")))
-            self.table.setItem(r, 4, QTableWidgetItem("" if sw.get("td") is None else "%.1f" % sw["td"]))
-            self.table.setItem(r, 5, QTableWidgetItem("Polymaker" if sw.get("source") == "polymaker" else "FilamentColors"))
+        if shown:
+            self.table.selectRow(0)
         more = "" if len(hits) <= len(shown) else " (first %d shown; type more to narrow)" % len(shown)
         fc = ("<a href='https://filamentcolors.xyz'>FilamentColors.xyz</a> (CC BY 4.0, updated %s)" % self.doc["fetched"]
               if self.doc.get("fetched") else "FilamentColors.xyz not downloaded yet")
@@ -398,7 +449,7 @@ class LibraryDialog(QDialog):
                             "<a href='%s'>Polymaker</a>." % (len(hits), more, fc, self.db.POLYMAKER_URL))
 
     def accept_choice(self, *_):
-        r = self.table.currentRow()
+        r = self.table.currentIndex().row()
         if not self.doc or r < 0 or r >= len(self.rows):
             return
         self.choice = self.rows[r]

@@ -142,7 +142,9 @@ def search(doc, text="", with_td=True, limit=None):
     for s in doc.get("swatches", []) if doc else []:
         if with_td and s.get("td") is None:
             continue
-        hay = label(s).lower()
+        hay = s.get("_hay")
+        if hay is None:   # cache the lower-case label so each keystroke only does substring checks
+            hay = s["_hay"] = (label(s) + " " + (s.get("source") or "")).lower()
         if all(w in hay for w in words):
             out.append(s)
             if limit and len(out) >= limit:
