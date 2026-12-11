@@ -628,6 +628,7 @@ class MainWindow(QMainWindow):
             b = QPushButton(text)
             b.setToolTip(tip)
             b.setFixedHeight(26)
+            b.setFocusPolicy(Qt.NoFocus)          # clicking a view button must not end editing elsewhere first
             b.clicked.connect(fn)
             vbar.addWidget(b)
         vbar.addStretch(1)
@@ -947,10 +948,12 @@ class MainWindow(QMainWindow):
         self.load_display()
 
     def _scale_changed(self):
-        if self.model_path:
+        v = self.scale_spin.value()
+        if self.model_path and v != getattr(self, "loaded_scale", None):
             self.load_display()
 
     def load_display(self):
+        self.loaded_scale = self.scale_spin.value()
         self.display = None
         self.busy("Loading model…")
         self.view_status.setText("Loading model…")
