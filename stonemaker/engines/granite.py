@@ -10,7 +10,6 @@ from scipy.spatial import cKDTree
 
 from ..noise import hash_noise as vn
 from ..parts import by_precedence
-from ..voxel import points
 
 ROLES = ["flake", "clear", "core", "accent"]
 NEEDS_NEAREST = False
@@ -34,19 +33,19 @@ PARAMS = {
 }
 
 
+CHUNK = 2_000_000          # points worked on at once: keeps memory flat however big the model is
+
+
 def generate(model, grid, p, log=print):
     G, FL, seed = p["grain"], p["flake"], int(p["seed"])
     rng = np.random.default_rng(seed)
-    t = grid.t
-    near = grid.inside & (t < p["depth"])
-    P = points(grid, near)
     lo, hi = grid.lo, grid.hi
+    # grains and flakes are decided once for the whole model (same random sequence as always) ...
     ax = [np.arange(lo[i] - G, hi[i] + G, G) for i in range(3)]
     S = np.stack(np.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3)
     S = S + rng.uniform(-0.5, 0.5, S.shape) * G
     w = rng.uniform(0, 0.5, len(S)) * G ** 2                 # power weights: some grains grow larger
-    dd, ii = cKDTree(S).query(P, k=6)
-    cell = ii[np.arange(len(P)), np.argmin(dd ** 2 - w[ii], 1)]
+    tree = cKDTree(S)
     clu = vn(S / (G * 3.0), 5.0 + seed)
     c = p["cluster"]
     u = rng.uniform(0, 1, len(S)) * (1 - c) + (clu + 0.5) * c
@@ -55,24 +54,36 @@ def generate(model, grid, p, log=print):
     a = min(p["chalky"], 1.0)
     b = min(p["chalky"] + p["glassy"], 1.0)
     cls = np.where(r < a, 0, np.where(r < b, 1, 2))           # 0 chalky, 1 glassy, 2 quartz
-    C = cls[cell]
+    flakes = None
     if p["flake_share"] > 0:
         n = int(np.prod(hi - lo + 2) / FL ** 3)
         Sb = rng.uniform(lo - 1, hi + 1, (max(n, 1), 3))
-        _, bi = cKDTree(Sb).query(P)
         czb = vn(Sb / (G * 0.55), 41.0 + seed) + 0.35 * (rng.uniform(0, 1, len(Sb)) - 0.5)
         pick = czb > np.quantile(czb, 1 - min(1.0, p["flake_share"] * 1.15))
-        C = np.where(pick[bi], 3, C)
-    tn = t[near] + grid.h / 2          # voxel-centre depth: the convention the stone presets were tuned with
-    m = np.full(len(P), CODE["core"], np.int8)
-    for k, name in enumerate(("chalky", "glassy", "quartz", "biotite")):
-        for role, z0, z1 in p["layers"].get(name, []):
-            m[(C == k) & (tn >= z0) & (tn < z1)] = CODE[role]
-    s = tn < tn.min() + 0.1
-    log("surface: chalky %.0f%%, glassy %.0f%%, quartz %.0f%%, biotite %.0f%%" % tuple(100 * np.mean(C[s] == k) for k in range(4)))
+        flakes = (cKDTree(Sb), pick)
+    # ... then the voxels near the surface are labelled a chunk at a time
     mat = np.zeros(grid.inside.shape, np.int8)
     mat[grid.inside] = CODE["core"]
-    mat[near] = m
+    flat = np.flatnonzero(grid.inside & (grid.t < p["depth"]))
+    counts = np.zeros(4)
+    for c0 in range(0, len(flat), CHUNK):
+        idx = flat[c0:c0 + CHUNK]
+        ii = np.unravel_index(idx, grid.inside.shape)
+        P = np.stack([grid.xs[ii[0]], grid.ys[ii[1]], grid.zs[ii[2]]], 1)
+        dd, nn = tree.query(P, k=6)
+        C = cls[nn[np.arange(len(P)), np.argmin(dd ** 2 - w[nn], 1)]]
+        if flakes is not None:
+            _, bi = flakes[0].query(P)
+            C = np.where(flakes[1][bi], 3, C)
+        tn = grid.t.ravel()[idx] + grid.h / 2          # voxel-centre depth: the convention the stone presets were tuned with
+        m = np.full(len(P), CODE["core"], np.int8)
+        for k, name in enumerate(("chalky", "glassy", "quartz", "biotite")):
+            for role, z0, z1 in p["layers"].get(name, []):
+                m[(C == k) & (tn >= z0) & (tn < z1)] = CODE[role]
+        counts += np.bincount(C[tn < grid.h * 1.6], minlength=4)[:4]
+        mat.ravel()[idx] = m
+    tot = max(counts.sum(), 1)
+    log("surface: chalky %.0f%%, glassy %.0f%%, quartz %.0f%%, biotite %.0f%%" % tuple(100 * counts / tot))
     return mat
 
 

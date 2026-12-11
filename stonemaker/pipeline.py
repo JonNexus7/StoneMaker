@@ -2,6 +2,8 @@
 import os
 import time
 
+import numpy as np
+
 from . import engines
 from .parts import to_arrays
 from .threemf import write_3mf
@@ -38,6 +40,8 @@ def make(model_path, recipe, out_path, scale=1.0, voxel=None, bed_center=(135.0,
     grid = voxelize(model, h, bed_is_surface=p.get("bed_skin", True), nearest=eng.NEEDS_NEAREST, log=log)
     log("Step 2 of 4: laying out the pattern")
     mat = eng.generate(model, grid, p, log=log)
+    grid.idx = None                        # only the pattern step needs these at full precision: free memory for meshing
+    grid.t = grid.t.astype(np.float16)
     log("materials: " + ", ".join("%s %.0f mm3" % (eng.ROLES[c - 1], (mat == c).sum() * h ** 3) for c in (1, 2, 3, 4)))
     log("Step 3 of 4: building the parts (the longest step)")
     built = eng.build_parts(model, grid, mat, p, log=log)
