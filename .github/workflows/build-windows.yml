@@ -26,6 +26,11 @@ jobs:
       - run: pyinstaller --noconfirm packaging/stonemaker.spec
       - name: Check the command line works when bundled
         run: dist\StoneMaker\stonemaker-cli.exe presets
+      - name: Check the app starts when bundled (loads every module it needs)
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\StoneMaker\StoneMaker.exe -ArgumentList "--selftest" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Write-Error "StoneMaker.exe --selftest failed ($($p.ExitCode))"; exit 1 }
       # GitHub zips artifacts itself, so upload the folder: the download is then a single zip
       - uses: actions/upload-artifact@v4
         with:
