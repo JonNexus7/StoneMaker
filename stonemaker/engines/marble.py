@@ -23,6 +23,8 @@ PARAMS = {
     "width_scale":   (1.0, 0.3, 3.0, "", "Scales vein widths only"),
     "turb_scale":    (1.0, 0.0, 2.5, "", "Scales vein turbulence (0 = straight bands)"),
     "seed":          (0, 0, 9999, "", "Added to every noise seed, for a different slab of the same stone"),
+    "halo":          (True, None, None, "", "Grey halo zones along the veins (zones marked halo in the recipe). Softens vein "
+                      "edges, but puts the grey tool on most layers: on a Cali Dragon it added about 30% print time"),
     "min_piece":     (4.0, 0.0, 30.0, "mm2", "Vein pieces showing less than this much surface merge into the body. "
                       "Fewer tiny islands means fewer tool changes, blobs and strings"),
     "depth":         (3.5, 2.0, 6.0, "mm", "Depth down to which layers are drawn (deeper is fill)"),
@@ -65,6 +67,8 @@ def _layers(P, tn, p):
         if f.get("not_in_previous"):
             rel = np.where(taken, np.inf, rel)
         for zone in f.get("zones", []):
+            if zone.get("halo") and not p["halo"]:
+                continue
             r0, r1 = zone["rel"]
             sel = (rel >= r0) & (rel < r1)
             for role, a, b in zone["layers"]:
