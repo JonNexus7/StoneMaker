@@ -64,4 +64,9 @@ def make(model_path, recipe, out, scale, voxel, bed, log):
     return _make(model_path, recipe, out, scale=scale, voxel=voxel, bed_center=bed, log=log)
 
 
-JOBS = {"warm_up": warm_up, "display": display, "preview": preview, "make": make}
+def fetch_library(log):
+    from ..filamentdb import fetch
+    return str(fetch(log=log))
+
+
+JOBS = {"fetch_library": fetch_library, "warm_up": warm_up, "display": display, "preview": preview, "make": make}

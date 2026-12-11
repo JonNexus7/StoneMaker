@@ -1,0 +1,10285 @@
+{
+"source": "https://wiki.polymaker.com/polymaker-products/more-about-our-products/hex-codes-and-transmission-distances",
+"credit": "Polymaker filament colours and TD values courtesy of Polymaker",
+"fetched": "2026-12-11",
+"swatches": [
+{
+"maker": "Polymaker",
+"type": "Panchroma Translucent PLA",
+"name": "Translucent Cyan",
+"hex": "#08ABFB",
+"td": 8.0,
+"slug": "CA02001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Translucent PLA",
+"name": "Translucent Magenta",
+"hex": "#D93B90",
+"td": 7.8,
+"slug": "CA02002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Translucent PLA",
+"name": "Translucent Yellow",
+"hex": "#F9ED3D",
+"td": 14.0,
+"slug": "CA02003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Translucent PLA",
+"name": "Translucent Grey",
+"hex": "#9199A4",
+"td": 11.5,
+"slug": "CA02004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Neon PLA",
+"name": "Neon Pink",
+"hex": "#FF3670",
+"td": 3.8,
+"slug": "CA02005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Neon PLA",
+"name": "Neon Green",
+"hex": "#00F263",
+"td": 4.9,
+"slug": "CA02006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Neon PLA",
+"name": "Neon Yellow",
+"hex": "#E5DB2E",
+"td": 7.6,
+"slug": "CA02007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Neon PLA",
+"name": "Neon Orange",
+"hex": "#FF7800",
+"td": 7.0,
+"slug": "CA02008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Neon PLA",
+"name": "Neon Magenta",
+"hex": "#F21185",
+"td": 3.1,
+"slug": "CA02009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Neon PLA",
+"name": "Neon Red",
+"hex": "#FE2D42",
+"td": 3.5,
+"slug": "CA02010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Metallic PLA",
+"name": "Metallic Gold",
+"hex": "#DA9F1D",
+"td": 2.9,
+"slug": "CA02011",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Metallic PLA",
+"name": "Metallic Silver",
+"hex": "#7A838E",
+"td": 0.6,
+"slug": "CA02012",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Metallic PLA",
+"name": "Metallic Bronze",
+"hex": "#926043",
+"td": 0.8,
+"slug": "CA02013",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Celestial PLA",
+"name": "Celestial Blue",
+"hex": "#6ADCF7",
+"td": 6.3,
+"slug": "CA02014",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Celestial PLA",
+"name": "Celestial Green",
+"hex": "#6FE2D2",
+"td": 10.2,
+"slug": "CA02015",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Celestial PLA",
+"name": "Celestial Purple",
+"hex": "#9678C8",
+"td": 5.5,
+"slug": "CA02016",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Starlight PLA",
+"name": "Starlight Mars",
+"hex": "#962E31",
+"td": 2.1,
+"slug": "CA02017",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Starlight PLA",
+"name": "Starlight Mercury",
+"hex": "#33322D",
+"td": 7.6,
+"slug": "CA02018",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Starlight PLA",
+"name": "Starlight Meteor",
+"hex": "#2F3117",
+"td": 3.9,
+"slug": "CA02019",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Starlight PLA",
+"name": "Starlight Nebula",
+"hex": "#462F32",
+"td": 3.6,
+"slug": "CA02020",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Starlight PLA",
+"name": "Starlight Neptune",
+"hex": "#113148",
+"td": 2.7,
+"slug": "CA02021",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Starlight PLA",
+"name": "Starlight Twilight",
+"hex": "#1E3445",
+"td": 3.1,
+"slug": "CA02022",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma UV Shift PLA",
+"name": "UV Shift Natural/Orange",
+"hex": "#F1DBBF",
+"td": 23.6,
+"slug": "CA02023",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Galaxy PLA",
+"name": "Galaxy Black",
+"hex": "#161617",
+"td": 0.1,
+"slug": "CA02024",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Galaxy PLA",
+"name": "Galaxy Dark Blue",
+"hex": "#18192D",
+"td": 0.4,
+"slug": "CA02025",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Galaxy PLA",
+"name": "Galaxy Dark Green",
+"hex": "#13484D",
+"td": 0.4,
+"slug": "CA02026",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Galaxy PLA",
+"name": "Galaxy Dark Red",
+"hex": "#451E14",
+"td": 0.2,
+"slug": "CA02027",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Galaxy PLA",
+"name": "Galaxy Dark Grey",
+"hex": "#4E5658",
+"td": 0.4,
+"slug": "CA02028",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Glow PLA",
+"name": "Glow Blue",
+"hex": "#F3EADB",
+"td": 22.5,
+"slug": "CA02029",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Glow PLA",
+"name": "Glow Green",
+"hex": "#F2EADB",
+"td": 23.7,
+"slug": "CA02030",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Luminous PLA",
+"name": "Luminous Blue",
+"hex": "#5FA8C2",
+"td": 10.5,
+"slug": "CA02031",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Luminous PLA",
+"name": "Luminous Green",
+"hex": "#BFEB8C",
+"td": 12.7,
+"slug": "CA02032",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Luminous PLA",
+"name": "Luminous Orange",
+"hex": "#FEBE5F",
+"td": 11.7,
+"slug": "CA02033",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Luminous PLA",
+"name": "Luminous Pink",
+"hex": "#FE9176",
+"td": 11.8,
+"slug": "CA02034",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Luminous PLA",
+"name": "Luminous Yellow",
+"hex": "#EEDC48",
+"td": 12.4,
+"slug": "CA02035",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Metallic PLA",
+"name": "Metallic Blue",
+"hex": "#2C3449",
+"td": 0.1,
+"slug": "CA02036",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Translucent PLA",
+"name": "Translucent Natural",
+"hex": "#E8E6D0",
+"td": 21.0,
+"slug": "CA02037",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Starlight PLA",
+"name": "Starlight Aurora",
+"hex": "#314530",
+"td": 4.7,
+"slug": "CA02038",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Starlight PLA",
+"name": "Starlight Comet",
+"hex": "#1F312A",
+"td": 2.6,
+"slug": "CA02039",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Starlight PLA",
+"name": "Starlight Jupiter",
+"hex": "#774718",
+"td": 4.7,
+"slug": "CA02040",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Metallic PLA",
+"name": "Metallic Green",
+"hex": "#434D43",
+"td": 0.4,
+"slug": "CA02041",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Starlight PLA",
+"name": "Starlight Midnight",
+"hex": "#475A64",
+"td": 0.7,
+"slug": "CA02042",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Starlight PLA",
+"name": "Starlight Pulsar",
+"hex": "#5C7BC1",
+"td": 5.1,
+"slug": "CA02043",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Celestial PLA",
+"name": "Celestial White",
+"hex": "#DCDAD0",
+"td": 9.3,
+"slug": "CA02044",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Celestial PLA",
+"name": "Celestial Light Yellow",
+"hex": "#D7CE89",
+"td": 7.9,
+"slug": "CA02045",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Celestial PLA",
+"name": "Celestial Light Pink",
+"hex": "#C3ADB8",
+"td": 11.2,
+"slug": "CA02046",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Celestial PLA",
+"name": "Celestial Yellow",
+"hex": "#F4C76A",
+"td": 7.0,
+"slug": "CA02047",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Black",
+"hex": "#363538",
+"td": 0.1,
+"slug": "CA03001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Blue",
+"hex": "#4999C9",
+"td": 1.3,
+"slug": "CA03002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Brass",
+"hex": "#968162",
+"td": 0.8,
+"slug": "CA03003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Bronze",
+"hex": "#AF6B4C",
+"td": 0.7,
+"slug": "CA03004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Chrome",
+"hex": "#85898B",
+"td": 0.3,
+"slug": "CA03005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Gold",
+"hex": "#C49449",
+"td": 2.2,
+"slug": "CA03006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Green",
+"hex": "#55B687",
+"td": 1.0,
+"slug": "CA03007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Light Blue",
+"hex": "#4CC1CB",
+"td": 1.9,
+"slug": "CA03008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Lime",
+"hex": "#C4CF4C",
+"td": 2.9,
+"slug": "CA03009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Magenta",
+"hex": "#AA538E",
+"td": 2.1,
+"slug": "CA03010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Orange",
+"hex": "#EB6232",
+"td": 3.0,
+"slug": "CA03011",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Peridot Green",
+"hex": "#7F865B",
+"td": 0.1,
+"slug": "CA03012",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Quartz Pink",
+"hex": "#DBBBBB",
+"td": 3.5,
+"slug": "CA03013",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Purple",
+"hex": "#786BB0",
+"td": 1.2,
+"slug": "CA03014",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Red",
+"hex": "#C1443F",
+"td": 1.3,
+"slug": "CA03015",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Rose",
+"hex": "#CF6076",
+"td": 2.5,
+"slug": "CA03016",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Rose Gold",
+"hex": "#CBB0B1",
+"td": 2.2,
+"slug": "CA03017",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Silver",
+"hex": "#BCC2C8",
+"td": 2.4,
+"slug": "CA03018",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Teal",
+"hex": "#66C2B6",
+"td": 1.8,
+"slug": "CA03019",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk White",
+"hex": "#DFE4E4",
+"td": 4.2,
+"slug": "CA03020",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Yellow",
+"hex": "#EEC810",
+"td": 3.6,
+"slug": "CA03021",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Dual Silk PLA",
+"name": "Dual Silk Aubergine (Lime-Magenta)",
+"hex": "#C4CF4C",
+"td": null,
+"slug": "CA03022",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Dual Silk PLA",
+"name": "Dual Silk Banquet (Gold-Magenta)",
+"hex": "#C49449",
+"td": null,
+"slug": "CA03023",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Dual Silk PLA",
+"name": "Dual Silk Beluga (Silver-Blue)",
+"hex": "#BCC2C8",
+"td": null,
+"slug": "CA03024",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Dual Silk PLA",
+"name": "Dual Silk Caribbean Sea (Blue-Green)",
+"hex": "#4999C9",
+"td": null,
+"slug": "CA03025",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Dual Silk PLA",
+"name": "Dual Silk Chameleon (Yellow-Blue)",
+"hex": "#EEC810",
+"td": null,
+"slug": "CA03026",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Dual Silk PLA",
+"name": "Dual Silk Crown (Gold-Silver)",
+"hex": "#C49449",
+"td": null,
+"slug": "CA03027",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Dual Silk PLA",
+"name": "Dual Silk Jadeite (Green-Chrome)",
+"hex": "#55B687",
+"td": null,
+"slug": "CA03028",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Dual Silk PLA",
+"name": "Dual Silk Sovereign (Gold-Purple)",
+"hex": "#C49449",
+"td": null,
+"slug": "CA03029",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Dual Silk PLA",
+"name": "Dual Silk Sunset (Gold-Red)",
+"hex": "#C49449",
+"td": null,
+"slug": "CA03030",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Dark Blue",
+"hex": "#23599A",
+"td": 0.6,
+"slug": "CA03031",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Gunmetal Grey",
+"hex": "#676B6A",
+"td": 0.5,
+"slug": "CA03032",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Silk PLA",
+"name": "Silk Periwinkle",
+"hex": "#768EC7",
+"td": 1.3,
+"slug": "CA03033",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Sky Blue",
+"hex": "#1AC5FC",
+"td": 1.3,
+"slug": "CA04001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Lotus Pink",
+"hex": "#DD76C0",
+"td": 2.0,
+"slug": "CA04002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Marble PLA",
+"name": "Marble Sandstone",
+"hex": "#C1BE97",
+"td": 1.7,
+"slug": "CA04003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Marble PLA",
+"name": "Marble Slate Grey",
+"hex": "#94B9C2",
+"td": 0.7,
+"slug": "CA04004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Marble PLA",
+"name": "Marble White",
+"hex": "#D7D4DA",
+"td": 1.9,
+"slug": "CA04005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Arctic Teal",
+"hex": "#61BCC3",
+"td": 0.6,
+"slug": "CA04006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Army Beige",
+"hex": "#DBBAA5",
+"td": 0.7,
+"slug": "CA04007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Army Blue",
+"hex": "#2E4462",
+"td": 0.1,
+"slug": "CA04008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Army Brown",
+"hex": "#795A4D",
+"td": 0.1,
+"slug": "CA04009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Army Dark Green",
+"hex": "#5F6244",
+"td": 0.1,
+"slug": "CA04010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Army Light Green",
+"hex": "#AB8C02",
+"td": 0.8,
+"slug": "CA04011",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Army Purple",
+"hex": "#36364A",
+"td": 0.2,
+"slug": "CA04012",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Army Red",
+"hex": "#BF312E",
+"td": 0.3,
+"slug": "CA04013",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Ash Grey",
+"hex": "#485155",
+"td": 0.1,
+"slug": "CA04014",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Charcoal Black",
+"hex": "#2F2E30",
+"td": 0.1,
+"slug": "CA04015",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Cotton White",
+"hex": "#F4EFEB",
+"td": 4.1,
+"slug": "CA04016",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Earth Brown",
+"hex": "#7C594A",
+"td": 0.2,
+"slug": "CA04017",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Electric Indigo",
+"hex": "#6858A9",
+"td": 0.3,
+"slug": "CA04018",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Forest Green",
+"hex": "#60AD70",
+"td": 0.3,
+"slug": "CA04019",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Fossil Grey",
+"hex": "#8A8C94",
+"td": 0.4,
+"slug": "CA04020",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Lava Red",
+"hex": "#ED2F2E",
+"td": 1.9,
+"slug": "CA04021",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Lavender Purple",
+"hex": "#9572BF",
+"td": 0.6,
+"slug": "CA04022",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Lime Green",
+"hex": "#D7D602",
+"td": 2.4,
+"slug": "CA04023",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Muted Blue",
+"hex": "#5F778E",
+"td": 0.5,
+"slug": "CA04024",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Muted Green",
+"hex": "#777E71",
+"td": 0.5,
+"slug": "CA04025",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Muted Purple",
+"hex": "#7C5C78",
+"td": 0.6,
+"slug": "CA04026",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Muted Red",
+"hex": "#D84B2E",
+"td": 1.4,
+"slug": "CA04027",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Muted White",
+"hex": "#BBADA4",
+"td": 0.7,
+"slug": "CA04028",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Pastel Banana",
+"hex": "#F7D475",
+"td": 3.6,
+"slug": "CA04029",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Pastel Candy",
+"hex": "#F0D6D9",
+"td": 2.9,
+"slug": "CA04030",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Pastel Ice",
+"hex": "#A4D0DF",
+"td": 1.8,
+"slug": "CA04031",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Pastel Mint",
+"hex": "#D2DEBB",
+"td": 2.9,
+"slug": "CA04032",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Pastel Peach",
+"hex": "#F6BF8B",
+"td": 3.3,
+"slug": "CA04033",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Pastel Peanut",
+"hex": "#BF9573",
+"td": 0.7,
+"slug": "CA04034",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Pastel Watermelon",
+"hex": "#EE474B",
+"td": 2.4,
+"slug": "CA04035",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Pastel Periwinkle",
+"hex": "#ADB4E6",
+"td": 1.5,
+"slug": "CA04036",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Sakura Pink",
+"hex": "#EAADBD",
+"td": 2.3,
+"slug": "CA04037",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Sapphire Blue",
+"hex": "#0163A6",
+"td": 0.5,
+"slug": "CA04038",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Savannah Yellow",
+"hex": "#F3C432",
+"td": 3.5,
+"slug": "CA04039",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Sunrise Orange",
+"hex": "#F88B17",
+"td": 2.9,
+"slug": "CA04040",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Matte PLA",
+"name": "Matte Wood Brown",
+"hex": "#AB7449",
+"td": 0.2,
+"slug": "CA04041",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Dual Matte PLA",
+"name": "Camouflage (Dark Green-Brown)",
+"hex": "#5F6244",
+"td": null,
+"slug": "CA04042",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Dual Matte PLA",
+"name": "Dual Matte Chameleon (Teal-Yellow)",
+"hex": "#61BCC3",
+"td": null,
+"slug": "CA04043",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Dual Matte PLA",
+"name": "Dual Matte Flamingo (Pink-Red)",
+"hex": "#EAADBD",
+"td": null,
+"slug": "CA04044",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Dual Matte PLA",
+"name": "Dual Matte Foggy Orange (Grey-Orange)",
+"hex": "#8A8C94",
+"td": null,
+"slug": "CA04045",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Dual Matte PLA",
+"name": "Dual Matte Foggy Purple (Grey-Purple)",
+"hex": "#8A8C94",
+"td": null,
+"slug": "CA04046",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Dual Matte PLA",
+"name": "Dual Matte Glacier Blue (Ice-Blue)",
+"hex": "#A4D0DF",
+"td": null,
+"slug": "CA04047",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Dual Matte PLA",
+"name": "Dual Matte Mixed Berries (Red-Dark Blue)",
+"hex": "#BF312E",
+"td": null,
+"slug": "CA04048",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Dual Matte PLA",
+"name": "Dual Matte Shadow Black (White-Black)",
+"hex": "#F4EFEB",
+"td": null,
+"slug": "CA04049",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Dual Matte PLA",
+"name": "Dual Matte Shadow Orange (Orange-Black)",
+"hex": "#F88B17",
+"td": null,
+"slug": "CA04050",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Dual Matte PLA",
+"name": "Dual Matte Shadow Red (Black-Red)",
+"hex": "#2F2E30",
+"td": null,
+"slug": "CA04051",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Dual Matte PLA",
+"name": "Dual Matte Sunrise (Red-Yellow)",
+"hex": "#ED2F2E",
+"td": null,
+"slug": "CA04052",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Marble PLA",
+"name": "Marble Limestone",
+"hex": "#BCBEBE",
+"td": 0.6,
+"slug": "CA04060",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Marble PLA",
+"name": "Marble Brick",
+"hex": "#CD7456",
+"td": 0.8,
+"slug": "CA04061",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Satin PLA",
+"name": "Satin Blue",
+"hex": "#0162A6",
+"td": 0.3,
+"slug": "CA05002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Satin PLA",
+"name": "Satin Green",
+"hex": "#5EAB71",
+"td": 0.5,
+"slug": "CA05003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Satin PLA",
+"name": "Satin Grey",
+"hex": "#797E89",
+"td": 0.1,
+"slug": "CA05004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Satin PLA",
+"name": "Satin Orange",
+"hex": "#FE9217",
+"td": 3.3,
+"slug": "CA05005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Satin PLA",
+"name": "Satin Polymaker Teal",
+"hex": "#61BBC1",
+"td": 0.2,
+"slug": "CA05006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Satin PLA",
+"name": "Satin Purple",
+"hex": "#9272C1",
+"td": 0.9,
+"slug": "CA05007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Satin PLA",
+"name": "Satin Red",
+"hex": "#DA1521",
+"td": 2.2,
+"slug": "CA05008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Satin PLA",
+"name": "Satin White",
+"hex": "#F5F0EC",
+"td": 3.8,
+"slug": "CA05009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Satin PLA",
+"name": "Satin Yellow",
+"hex": "#F4C131",
+"td": 3.9,
+"slug": "CA05010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Satin PLA",
+"name": "Satin Black",
+"hex": "#302E30",
+"td": 0.1,
+"slug": "CA05011",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma Dual Special PLA",
+"name": "Dual Yin-Yang",
+"hex": "#020203",
+"td": null,
+"slug": "CA09002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Black",
+"hex": "#080A0D",
+"td": 0.3,
+"slug": "CA14001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "White",
+"hex": "#EBF7FF",
+"td": 3.0,
+"slug": "CA14002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Grey",
+"hex": "#8C9099",
+"td": 0.2,
+"slug": "CA14003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Blue",
+"hex": "#003776",
+"td": 0.4,
+"slug": "CA14004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Red",
+"hex": "#E72F1D",
+"td": 2.7,
+"slug": "CA14005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Yellow",
+"hex": "#FFE800",
+"td": 3.5,
+"slug": "CA14006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Orange",
+"hex": "#F67405",
+"td": 4.6,
+"slug": "CA14007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Green",
+"hex": "#06924D",
+"td": 1.3,
+"slug": "CA14008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Purple",
+"hex": "#6C47B2",
+"td": 0.9,
+"slug": "CA14009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Polymaker Teal",
+"hex": "#4CC0C7",
+"td": 1.1,
+"slug": "CA14010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Steel Grey",
+"hex": "#616469",
+"td": 0.6,
+"slug": "CA14011",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Brown",
+"hex": "#55331A",
+"td": 0.1,
+"slug": "CA14012",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Aqua Blue",
+"hex": "#5EBDDB",
+"td": 2.3,
+"slug": "CA14013",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Beige",
+"hex": "#C2AB72",
+"td": 1.5,
+"slug": "CA14015",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Cold White",
+"hex": "#D9DFE5",
+"td": 1.5,
+"slug": "CA14016",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Cream",
+"hex": "#EED1A8",
+"td": 2.8,
+"slug": "CA14017",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Dark Grey",
+"hex": "#485259",
+"td": 0.1,
+"slug": "CA14018",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Jungle Green",
+"hex": "#4E742D",
+"td": 0.3,
+"slug": "CA14019",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Lemon Yellow",
+"hex": "#EED230",
+"td": 4.6,
+"slug": "CA14020",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Lime Green",
+"hex": "#D5D701",
+"td": 3.0,
+"slug": "CA14021",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Magenta",
+"hex": "#F24574",
+"td": 3.5,
+"slug": "CA14022",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Olive Drab Green",
+"hex": "#575B54",
+"td": 0.5,
+"slug": "CA14023",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Olive Green",
+"hex": "#948902",
+"td": 0.2,
+"slug": "CA14024",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Pink",
+"hex": "#F1A1AF",
+"td": 2.9,
+"slug": "CA14025",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Stone Blue",
+"hex": "#487BA2",
+"td": 0.5,
+"slug": "CA14026",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Tan",
+"hex": "#A79E82",
+"td": 0.1,
+"slug": "CA14027",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma CoPE",
+"name": "Wine Red",
+"hex": "#D60212",
+"td": 2.2,
+"slug": "CA14028",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "White",
+"hex": "#EBF7FF",
+"td": 3.2,
+"slug": "CA19001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Grey",
+"hex": "#8C9099",
+"td": 0.4,
+"slug": "CA19002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Steel Grey",
+"hex": "#616469",
+"td": 0.4,
+"slug": "CA19003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Red",
+"hex": "#E72F1D",
+"td": 1.9,
+"slug": "CA19004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Blue",
+"hex": "#003776",
+"td": 0.3,
+"slug": "CA19005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Black",
+"hex": "#080A0D",
+"td": 0.1,
+"slug": "CA19006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Green",
+"hex": "#06924D",
+"td": 0.4,
+"slug": "CA19007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Orange",
+"hex": "#F67405",
+"td": 3.3,
+"slug": "CA19008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Pink",
+"hex": "#F1A1AF",
+"td": 1.8,
+"slug": "CA19009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Purple",
+"hex": "#6C47B2",
+"td": 0.1,
+"slug": "CA19010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Yellow",
+"hex": "#FFE800",
+"td": 4.3,
+"slug": "CA19011",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Wine Red",
+"hex": "#D60212",
+"td": 1.0,
+"slug": "CA19012",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Jungle Green",
+"hex": "#4E742D",
+"td": 0.1,
+"slug": "CA19013",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Olive Green",
+"hex": "#948902",
+"td": 0.1,
+"slug": "CA19014",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Beige",
+"hex": "#C2AB72",
+"td": 0.5,
+"slug": "CA19015",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Aqua Blue",
+"hex": "#5EBDDB",
+"td": 1.5,
+"slug": "CA19016",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Stone Blue",
+"hex": "#487BA2",
+"td": 0.3,
+"slug": "CA19017",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Brown",
+"hex": "#55331A",
+"td": 0.1,
+"slug": "CA19018",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Lemon Yellow",
+"hex": "#EED230",
+"td": 3.3,
+"slug": "CA19019",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Polymaker Teal",
+"hex": "#4CC0C7",
+"td": 0.6,
+"slug": "CA19020",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Cream",
+"hex": "#EED1A8",
+"td": 1.5,
+"slug": "CA19021",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Lime Green",
+"hex": "#D5D701",
+"td": 2.3,
+"slug": "CA19022",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Magenta",
+"hex": "#F24574",
+"td": 1.4,
+"slug": "CA19023",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Azure Blue",
+"hex": "#0066D9",
+"td": 1.5,
+"slug": "CA19024",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Tan",
+"hex": "#A79E82",
+"td": 0.7,
+"slug": "CA19025",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Dark Olive Drab",
+"hex": "#575B54",
+"td": 0.1,
+"slug": "CA19026",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Cold White",
+"hex": "#D9DFE5",
+"td": 0.3,
+"slug": "CA19027",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA",
+"name": "Dark Grey",
+"hex": "#485259",
+"td": 0.2,
+"slug": "CA19028",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PETG-ESD",
+"name": "Black",
+"hex": "#161618",
+"td": null,
+"slug": "FB03001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PETG-ESD",
+"name": "Black",
+"hex": "#161618",
+"td": null,
+"slug": "FB03002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PETG-rCF08",
+"name": "Black",
+"hex": "#302E2F",
+"td": null,
+"slug": "FB04001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PETG-rCF08",
+"name": "Black",
+"hex": "#312F2F",
+"td": null,
+"slug": "FB04002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon ASA-CF08",
+"name": "Black",
+"hex": "#000000",
+"td": null,
+"slug": "FF02001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon ASA-CF08",
+"name": "Black",
+"hex": "#000000",
+"td": null,
+"slug": "FF02002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon ASA-CF08",
+"name": "Navy Blue",
+"hex": "#30548E",
+"td": null,
+"slug": "FF02003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon ASA-CF08",
+"name": "Light Grey",
+"hex": "#ADC4D6",
+"td": null,
+"slug": "FF02004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon ASA-CF08",
+"name": "Dark Grey",
+"hex": "#4D5E70",
+"td": null,
+"slug": "FF02005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon ASA-CF08",
+"name": "Desert Sand",
+"hex": "#CEB69C",
+"td": null,
+"slug": "FF02006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon ASA-CF08",
+"name": "Dark Red",
+"hex": "#855261",
+"td": null,
+"slug": "FF02007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PA6-GF25",
+"name": "Grey",
+"hex": "#75787B",
+"td": null,
+"slug": "FG02001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PA6-GF25",
+"name": "Grey",
+"hex": "#75787B",
+"td": null,
+"slug": "FG02002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PA6-CF20",
+"name": "Black",
+"hex": "#312F2F",
+"td": null,
+"slug": "FG03001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PA6-CF20",
+"name": "Black",
+"hex": "#312F2F",
+"td": null,
+"slug": "FG03002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PA12-CF10",
+"name": "Black",
+"hex": "#302F2F",
+"td": null,
+"slug": "FG04001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PA12-CF10",
+"name": "Black",
+"hex": "#302E2F",
+"td": null,
+"slug": "FG04002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PA612-CF15",
+"name": "Black",
+"hex": "#302E2F",
+"td": null,
+"slug": "FG07001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PA612-CF15",
+"name": "Black",
+"hex": "#302E2F",
+"td": null,
+"slug": "FG07002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PA612-ESD",
+"name": "Black",
+"hex": "#161618",
+"td": null,
+"slug": "FG08001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PA612-ESD",
+"name": "Black",
+"hex": "#161618",
+"td": null,
+"slug": "FG08002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PET-CF17",
+"name": "Black",
+"hex": "#302E2F",
+"td": null,
+"slug": "FL01001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PET-CF17",
+"name": "Black",
+"hex": "#312F2F",
+"td": null,
+"slug": "FL01002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PET-GF15",
+"name": "Black",
+"hex": "#000000",
+"td": null,
+"slug": "FL02001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PET-GF15",
+"name": "Black",
+"hex": "#000000",
+"td": null,
+"slug": "FL02002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PET-GF15",
+"name": "White",
+"hex": "#FFFFFF",
+"td": null,
+"slug": "FL02003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PET-GF15",
+"name": "Light Grey",
+"hex": "#A9ABAF",
+"td": null,
+"slug": "FL02004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PET-GF15",
+"name": "Dark Grey",
+"hex": "#0F191F",
+"td": null,
+"slug": "FL02005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PET-GF15",
+"name": "Blue",
+"hex": "#6E9EFF",
+"td": null,
+"slug": "FL02006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PET-GF15",
+"name": "Red",
+"hex": "#CC0033",
+"td": null,
+"slug": "FL02007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PPS-CF10",
+"name": "Black",
+"hex": "#302E2F",
+"td": null,
+"slug": "FM01001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PPS-CF10",
+"name": "Black",
+"hex": "#302E2F",
+"td": null,
+"slug": "FM01002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PPS-GF20",
+"name": "Grey",
+"hex": "#75787B",
+"td": null,
+"slug": "FM02001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Fiberon PPS-GF20",
+"name": "Grey",
+"hex": "#75787B",
+"td": null,
+"slug": "FM02002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Black",
+"hex": "#030305",
+"td": null,
+"slug": "PA02001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "White",
+"hex": "#DDD7D3",
+"td": null,
+"slug": "PA02002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Grey",
+"hex": "#8B8E96",
+"td": null,
+"slug": "PA02003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Red",
+"hex": "#D90102",
+"td": null,
+"slug": "PA02004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Blue",
+"hex": "#013178",
+"td": null,
+"slug": "PA02005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Green",
+"hex": "#30A45F",
+"td": null,
+"slug": "PA02006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Yellow",
+"hex": "#F3AA01",
+"td": null,
+"slug": "PA02007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Orange",
+"hex": "#F36201",
+"td": null,
+"slug": "PA02008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Purple",
+"hex": "#6447A5",
+"td": null,
+"slug": "PA02009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Polymaker Teal",
+"hex": "#48B9C2",
+"td": null,
+"slug": "PA02010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Natural",
+"hex": "#DFD3C3",
+"td": null,
+"slug": "PA02011",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite Glow PLA",
+"name": "Glow Green",
+"hex": "#29C14C",
+"td": 23.7,
+"slug": "PA02012",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Galaxy",
+"name": "Galaxy Black",
+"hex": "#161617",
+"td": 0.1,
+"slug": "PA02013",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Galaxy",
+"name": "Galaxy Dark Blue",
+"hex": "#18192D",
+"td": 0.4,
+"slug": "PA02014",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Galaxy",
+"name": "Galaxy Dark Red",
+"hex": "#451E14",
+"td": 0.2,
+"slug": "PA02015",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Black",
+"hex": "#030305",
+"td": null,
+"slug": "PA02016",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "White",
+"hex": "#DDD7D3",
+"td": null,
+"slug": "PA02017",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Grey",
+"hex": "#8B8E96",
+"td": null,
+"slug": "PA02018",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Red",
+"hex": "#D90102",
+"td": null,
+"slug": "PA02019",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Blue",
+"hex": "#013178",
+"td": null,
+"slug": "PA02020",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Green",
+"hex": "#30A45F",
+"td": null,
+"slug": "PA02021",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Yellow",
+"hex": "#F3AA01",
+"td": null,
+"slug": "PA02022",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Orange",
+"hex": "#F36201",
+"td": null,
+"slug": "PA02023",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Purple",
+"hex": "#6447A5",
+"td": null,
+"slug": "PA02024",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Polymaker Teal",
+"hex": "#48B9C2",
+"td": null,
+"slug": "PA02025",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Natural",
+"hex": "#DFD3C3",
+"td": null,
+"slug": "PA02026",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Grey",
+"hex": "#8B8E96",
+"td": null,
+"slug": "PA02035",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "White",
+"hex": "#DDD7D3",
+"td": null,
+"slug": "PA02036",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Black",
+"hex": "#030305",
+"td": null,
+"slug": "PA02037",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "White",
+"hex": "#DDD7D3",
+"td": null,
+"slug": "PA02038",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Black",
+"hex": "#030305",
+"td": null,
+"slug": "PA02039",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Grey",
+"hex": "#8B8E96",
+"td": null,
+"slug": "PA02040",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Black",
+"hex": "#030305",
+"td": null,
+"slug": "PA02047",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Brown",
+"hex": "#4B2A17",
+"td": null,
+"slug": "PA02052",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Pink",
+"hex": "#F1A1AF",
+"td": null,
+"slug": "PA02053",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Magenta",
+"hex": "#F24574",
+"td": null,
+"slug": "PA02054",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Beige",
+"hex": "#C2AB72",
+"td": null,
+"slug": "PA02055",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Cream",
+"hex": "#EED1A8",
+"td": null,
+"slug": "PA02056",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Wine Red",
+"hex": "#D60212",
+"td": null,
+"slug": "PA02057",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Olive Green",
+"hex": "#948902",
+"td": null,
+"slug": "PA02058",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Jungle Green",
+"hex": "#4E742D",
+"td": null,
+"slug": "PA02059",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Lime Green",
+"hex": "#D5D701",
+"td": null,
+"slug": "PA02060",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Lemon Yellow",
+"hex": "#EED230",
+"td": null,
+"slug": "PA02061",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Stone Blue",
+"hex": "#487BA2",
+"td": null,
+"slug": "PA02062",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Aqua Blue",
+"hex": "#5EBDDB",
+"td": null,
+"slug": "PA02063",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Azure Blue",
+"hex": "#0061D5",
+"td": null,
+"slug": "PA02064",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Steel Grey",
+"hex": "#5D5E63",
+"td": null,
+"slug": "PA02065",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Red",
+"hex": "#D90102",
+"td": null,
+"slug": "PA02066",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Blue",
+"hex": "#013178",
+"td": null,
+"slug": "PA02067",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA - Temperature",
+"name": "Temperature Color Change Green/Lime",
+"hex": "#D6C548",
+"td": null,
+"slug": "PA02070",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Temperature Color Change Purple/Pink/Translucent",
+"hex": "#7C488D",
+"td": null,
+"slug": "PA02071",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA - UV",
+"name": "UV Shift Natural/Orange",
+"hex": "#F29349",
+"td": null,
+"slug": "PA02072",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Dark Blue",
+"hex": "#041B3D",
+"td": null,
+"slug": "PA02075",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite Glow PLA",
+"name": "Glow Blue",
+"hex": "#0177C5",
+"td": 22.5,
+"slug": "PA02077",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite Glow PLA",
+"name": "Glow Orange",
+"hex": "#FEBE5F",
+"td": null,
+"slug": "PA02078",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Grey",
+"hex": "#8B8E96",
+"td": null,
+"slug": "PA02080",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Starlight",
+"name": "Starlight Mercury",
+"hex": "#33322D",
+"td": 7.6,
+"slug": "PA02081",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Starlight",
+"name": "Starlight Jupiter",
+"hex": "#774718",
+"td": 4.7,
+"slug": "PA02082",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Starlight",
+"name": "Starlight Neptune",
+"hex": "#113148",
+"td": 2.7,
+"slug": "PA02083",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Starlight",
+"name": "Starlight Nebula",
+"hex": "#462F32",
+"td": 3.6,
+"slug": "PA02084",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Starlight",
+"name": "Starlight Comet",
+"hex": "#1F312A",
+"td": 2.6,
+"slug": "PA02085",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Starlight",
+"name": "Starlight Meteor",
+"hex": "#2F3117",
+"td": 3.9,
+"slug": "PA02086",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Starlight",
+"name": "Starlight Aurora",
+"hex": "#314530",
+"td": 4.7,
+"slug": "PA02087",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Starlight",
+"name": "Starlight Twilight",
+"hex": "#1E3445",
+"td": 3.1,
+"slug": "PA02088",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite Luminous PLA",
+"name": "Luminous Pink",
+"hex": "#FE9176",
+"td": 11.8,
+"slug": "PA02089",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite Luminous PLA",
+"name": "Luminous Orange",
+"hex": "#FEBE5F",
+"td": 11.7,
+"slug": "PA02090",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite Luminous PLA",
+"name": "Luminous Green",
+"hex": "#BFEB8C",
+"td": 12.7,
+"slug": "PA02091",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite Luminous PLA",
+"name": "Luminous Blue",
+"hex": "#5FA8C2",
+"td": 10.5,
+"slug": "PA02092",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite Luminous PLA",
+"name": "Luminous Yellow",
+"hex": "#EEDC48",
+"td": 12.4,
+"slug": "PA02093",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Olive Brown",
+"hex": "#A79565",
+"td": null,
+"slug": "PA02094",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Dark Gray Green",
+"hex": "#4C5F46",
+"td": null,
+"slug": "PA02095",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Cold White",
+"hex": "#EAECF5",
+"td": null,
+"slug": "PA02096",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Galaxy",
+"name": "Galaxy Dark Green",
+"hex": "#00272F",
+"td": null,
+"slug": "PA02097",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Dark Grey",
+"hex": "#6E8393",
+"td": null,
+"slug": "PA02098",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Galaxy Dark Grey",
+"hex": "#5B6068",
+"td": null,
+"slug": "PA02099",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Neon Pink",
+"hex": "#FF3670",
+"td": null,
+"slug": "PA02100",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Neon Green",
+"hex": "#00F263",
+"td": null,
+"slug": "PA02101",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Neon Yellow",
+"hex": "#E5DB2E",
+"td": null,
+"slug": "PA02102",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Neon Orange",
+"hex": "#FF7800",
+"td": null,
+"slug": "PA02103",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Neon Magenta",
+"hex": "#F21185",
+"td": null,
+"slug": "PA02104",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Neon Red",
+"hex": "#FE2D42",
+"td": null,
+"slug": "PA02105",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Hedgehog Makes - Galaxy",
+"name": "Hedgehog Makes - Galaxy Red",
+"hex": "#760007",
+"td": null,
+"slug": "PA02106",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Gold",
+"hex": "#BE8217",
+"td": null,
+"slug": "PA03001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Silver",
+"hex": "#979FAF",
+"td": null,
+"slug": "PA03002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Bronze",
+"hex": "#9D532A",
+"td": null,
+"slug": "PA03003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Magenta",
+"hex": "#AE2672",
+"td": null,
+"slug": "PA03004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Blue",
+"hex": "#1A72BD",
+"td": null,
+"slug": "PA03005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Lime",
+"hex": "#A4D111",
+"td": null,
+"slug": "PA03006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Purple",
+"hex": "#584099",
+"td": null,
+"slug": "PA03007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Chrome",
+"hex": "#6C7580",
+"td": null,
+"slug": "PA03009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk White",
+"hex": "#D9D8D7",
+"td": null,
+"slug": "PA03010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Green",
+"hex": "#20A181",
+"td": null,
+"slug": "PA03011",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Rose",
+"hex": "#D43A48",
+"td": null,
+"slug": "PA03012",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Pink",
+"hex": "#FFA7C4",
+"td": null,
+"slug": "PA03014",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Orange",
+"hex": "#EE611C",
+"td": null,
+"slug": "PA03015",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Yellow",
+"hex": "#ECC904",
+"td": null,
+"slug": "PA03016",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Black",
+"hex": "#363538",
+"td": null,
+"slug": "PA03017",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Teal",
+"hex": "#29B3BB",
+"td": null,
+"slug": "PA03018",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Red",
+"hex": "#D1361D",
+"td": null,
+"slug": "PA03019",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Rose Gold",
+"hex": "#BC9697",
+"td": null,
+"slug": "PA03020",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Light Blue",
+"hex": "#34B5C8",
+"td": null,
+"slug": "PA03021",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Dual Silk",
+"name": "Dual Silk Aubergine Silk Lime-Magenta",
+"hex": "#A4D111",
+"td": null,
+"slug": "PA03022",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Dual Silk",
+"name": "Dual Silk Banquet Silk Gold-Magenta",
+"hex": "#BE8217",
+"td": null,
+"slug": "PA03023",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Dual Silk",
+"name": "Dual Silk Beluga (Silver-Blue)",
+"hex": "#979FAF",
+"td": null,
+"slug": "PA03024",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Dual Silk",
+"name": "Dual Silk Caribbean Sea (Blue-Green)",
+"hex": "#1A72BD",
+"td": null,
+"slug": "PA03025",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Dual Silk",
+"name": "Dual Silk Chameleon (Yellow-Blue)",
+"hex": "#ECC904",
+"td": null,
+"slug": "PA03026",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Dual Silk",
+"name": "Dual Silk Crown (Gold-Silver)",
+"hex": "#BE8217",
+"td": null,
+"slug": "PA03027",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Dual Silk",
+"name": "Dual Silk Jadeite (Green-Chrome)",
+"hex": "#20A181",
+"td": null,
+"slug": "PA03028",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Dual Silk",
+"name": "Dual Silk Sovereign (Gold-Purple)",
+"hex": "#BE8217",
+"td": null,
+"slug": "PA03029",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Dual Silk",
+"name": "Dual Silk Sunset (Gold-Red)",
+"hex": "#BE8217",
+"td": null,
+"slug": "PA03030",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Brass",
+"hex": "#89713C",
+"td": null,
+"slug": "PA03031",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Peridot Green",
+"hex": "#687151",
+"td": null,
+"slug": "PA03032",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Dark Blue",
+"hex": "#00239C",
+"td": null,
+"slug": "PA03034",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Periwinkle",
+"hex": "#8094DD",
+"td": null,
+"slug": "PA03035",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Silk",
+"name": "Silk Gunmetal Grey",
+"hex": "#505759",
+"td": null,
+"slug": "PA03036",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Muted White",
+"hex": "#BBADA4",
+"td": 0.7,
+"slug": "PA04002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Muted Green",
+"hex": "#777E71",
+"td": 0.5,
+"slug": "PA04003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Muted Blue",
+"hex": "#5F778E",
+"td": 0.5,
+"slug": "PA04004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Muted Purple",
+"hex": "#7C5C78",
+"td": 0.6,
+"slug": "PA04005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Muted Red",
+"hex": "#D84B2E",
+"td": 1.4,
+"slug": "PA04006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Charcoal Black",
+"hex": "#2F2E30",
+"td": 0.1,
+"slug": "PA04007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Cotton White",
+"hex": "#F4EFEB",
+"td": 4.1,
+"slug": "PA04008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Fossil Grey",
+"hex": "#8A8C94",
+"td": 0.4,
+"slug": "PA04009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Lava Red",
+"hex": "#ED2F2E",
+"td": 1.9,
+"slug": "PA04010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Sapphire Blue",
+"hex": "#0163A6",
+"td": 0.5,
+"slug": "PA04011",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Arctic Teal",
+"hex": "#61BCC3",
+"td": 0.6,
+"slug": "PA04012",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Glacier Blue (Ice-Blue)",
+"hex": "#A4D0DF",
+"td": null,
+"slug": "PA04016",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Flamingo (Pink-Red)",
+"hex": "#EAADBD",
+"td": null,
+"slug": "PA04017",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Chameleon (Teal-Yellow)",
+"hex": "#61BCC3",
+"td": null,
+"slug": "PA04018",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Sunrise (Red-Yellow)",
+"hex": "#ED2F2E",
+"td": null,
+"slug": "PA04019",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Shadow Black (White-Black)",
+"hex": "#F4EFEB",
+"td": null,
+"slug": "PA04020",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Shadow Orange (Orange-Black)",
+"hex": "#F88B17",
+"td": null,
+"slug": "PA04021",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Shadow Red (Black-Red)",
+"hex": "#2F2E30",
+"td": null,
+"slug": "PA04022",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Foggy Purple (Grey-Purple)",
+"hex": "#8A8C94",
+"td": null,
+"slug": "PA04023",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Foggy Orange (Grey-Orange)",
+"hex": "#8A8C94",
+"td": null,
+"slug": "PA04024",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Camouflage (Dark Green-Brown)",
+"hex": "#5F6244",
+"td": null,
+"slug": "PA04025",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Mixed Berries (Red-Dark Blue)",
+"hex": "#ED2F2E",
+"td": null,
+"slug": "PA04026",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Lime Green",
+"hex": "#D7D602",
+"td": 2.4,
+"slug": "PA04027",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Army Purple",
+"hex": "#36364A",
+"td": 0.2,
+"slug": "PA04032",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Ash Grey",
+"hex": "#485155",
+"td": 0.1,
+"slug": "PA04033",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Matte PLA for Production",
+"name": "White",
+"hex": "#E6DDDB",
+"td": 4.1,
+"slug": "PA04034",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Electric Indigo",
+"hex": "#6858A9",
+"td": 0.3,
+"slug": "PA04039",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Pastel Periwinkle",
+"hex": "#ADB4E6",
+"td": 1.5,
+"slug": "PA04040",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA Marble",
+"name": "Marble Brick",
+"hex": "#CD7456",
+"td": 0.8,
+"slug": "PA04041",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA Marble",
+"name": "Marble Sandstone",
+"hex": "#C1BE97",
+"td": 1.7,
+"slug": "PA04042",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA Marble",
+"name": "Marble Limestone",
+"hex": "#BCBEBE",
+"td": 0.6,
+"slug": "PA04043",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Sky Blue",
+"hex": "#1AC5FC",
+"td": 1.3,
+"slug": "PA04044",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Lotus Pink",
+"hex": "#DD76C0",
+"td": 2.0,
+"slug": "PA04045",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Matte PLA for Production",
+"name": "Black",
+"hex": "#1C1C1C",
+"td": null,
+"slug": "PA04046",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA+",
+"name": "Satin Yellow",
+"hex": "#F4C131",
+"td": 3.9,
+"slug": "PA05001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA+",
+"name": "Satin Orange",
+"hex": "#FE9217",
+"td": 3.3,
+"slug": "PA05002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA+",
+"name": "Satin Purple",
+"hex": "#9272C1",
+"td": 0.9,
+"slug": "PA05003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA+",
+"name": "Satin Polymaker Teal",
+"hex": "#61BBC1",
+"td": 0.2,
+"slug": "PA05004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA+",
+"name": "Satin Black",
+"hex": "#030305",
+"td": 0.1,
+"slug": "PA05005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite CosPLA",
+"name": "Version A - Durability with extra sand-ability",
+"hex": "#A7A4A8",
+"td": null,
+"slug": "PA05006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite CosPLA",
+"name": "Version A - Durability with extra sand-ability",
+"hex": "#A7A4A8",
+"td": null,
+"slug": "PA05007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Black",
+"hex": "#161619",
+"td": null,
+"slug": "PA06001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "White",
+"hex": "#EBECED",
+"td": null,
+"slug": "PA06002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Grey",
+"hex": "#8D8E93",
+"td": null,
+"slug": "PA06003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Red",
+"hex": "#ED2F20",
+"td": null,
+"slug": "PA06004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Blue",
+"hex": "#013178",
+"td": null,
+"slug": "PA06005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Green",
+"hex": "#31A45F",
+"td": null,
+"slug": "PA06006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Yellow",
+"hex": "#F0AB01",
+"td": null,
+"slug": "PA06007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Orange",
+"hex": "#FE8E1B",
+"td": null,
+"slug": "PA06008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Purple",
+"hex": "#6647A3",
+"td": null,
+"slug": "PA06009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Polymaker Teal",
+"hex": "#4ABAC2",
+"td": null,
+"slug": "PA06010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Black",
+"hex": "#181718",
+"td": null,
+"slug": "PA06011",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "White",
+"hex": "#EFECEB",
+"td": null,
+"slug": "PA06012",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Grey",
+"hex": "#8D8E93",
+"td": null,
+"slug": "PA06013",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Red",
+"hex": "#ED2F20",
+"td": null,
+"slug": "PA06014",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Blue",
+"hex": "#013178",
+"td": null,
+"slug": "PA06015",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Green",
+"hex": "#31A45F",
+"td": null,
+"slug": "PA06016",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Yellow",
+"hex": "#F0AB01",
+"td": null,
+"slug": "PA06017",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Orange",
+"hex": "#FE8E1B",
+"td": null,
+"slug": "PA06018",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Purple",
+"hex": "#6647A3",
+"td": null,
+"slug": "PA06019",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Polymaker Teal",
+"hex": "#4ABAC2",
+"td": null,
+"slug": "PA06020",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "White",
+"hex": "#EFECEB",
+"td": null,
+"slug": "PA06023",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Black",
+"hex": "#181718",
+"td": null,
+"slug": "PA06024",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Grey",
+"hex": "#8D8E93",
+"td": null,
+"slug": "PA06025",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "White",
+"hex": "#EFECEB",
+"td": null,
+"slug": "PA06026",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Black",
+"hex": "#181718",
+"td": null,
+"slug": "PA06027",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Grey",
+"hex": "#8D8E93",
+"td": null,
+"slug": "PA06028",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Pink",
+"hex": "#F02F63",
+"td": null,
+"slug": "PA06029",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "FDE Beige",
+"hex": "#90755D",
+"td": null,
+"slug": "PA06030",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Black",
+"hex": "#161619",
+"td": null,
+"slug": "PA07001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "White",
+"hex": "#EBECED",
+"td": null,
+"slug": "PA07002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Grey",
+"hex": "#8D8E93",
+"td": null,
+"slug": "PA07003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Red",
+"hex": "#ED2F20",
+"td": null,
+"slug": "PA07004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Blue",
+"hex": "#013276",
+"td": null,
+"slug": "PA07005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Army Green",
+"hex": "#665A30",
+"td": null,
+"slug": "PA07006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Silver",
+"hex": "#8A8D95",
+"td": null,
+"slug": "PA07007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Green",
+"hex": "#31A45F",
+"td": null,
+"slug": "PA07008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Yellow",
+"hex": "#F0AB01",
+"td": null,
+"slug": "PA07009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Orange",
+"hex": "#FE8E1B",
+"td": null,
+"slug": "PA07010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Purple",
+"hex": "#6547A5",
+"td": null,
+"slug": "PA07011",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Polymaker Teal",
+"hex": "#5FC7CF",
+"td": null,
+"slug": "PA07012",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Black",
+"hex": "#030305",
+"td": null,
+"slug": "PA07013",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "White",
+"hex": "#DDD7D3",
+"td": null,
+"slug": "PA07014",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Grey",
+"hex": "#8B8E96",
+"td": null,
+"slug": "PA07015",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Pink",
+"hex": "#EE92AA",
+"td": null,
+"slug": "PA07026",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Army Beige",
+"hex": "#C28D5E",
+"td": null,
+"slug": "PA07027",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Light Blue",
+"hex": "#A8D4E8",
+"td": null,
+"slug": "PA07028",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Light Green",
+"hex": "#C0DDA3",
+"td": null,
+"slug": "PA07029",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Light Yellow",
+"hex": "#F4DA78",
+"td": null,
+"slug": "PA07030",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Dark Purple",
+"hex": "#2C1C30",
+"td": null,
+"slug": "PA07031",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Black",
+"hex": "#161619",
+"td": null,
+"slug": "PA07032",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Brown",
+"hex": "#634232",
+"td": null,
+"slug": "PA07033",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Magenta",
+"hex": "#EF2F64",
+"td": null,
+"slug": "PA07034",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Light Red",
+"hex": "#DC605A",
+"td": null,
+"slug": "PA07035",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Black",
+"hex": "#161619",
+"td": null,
+"slug": "PA07036",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Gold",
+"hex": "#A66301",
+"td": null,
+"slug": "PA07037",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Bronze",
+"hex": "#AE6840",
+"td": null,
+"slug": "PA07038",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Metallic Blue",
+"hex": "#2D3449",
+"td": null,
+"slug": "PA07039",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Blue-Green",
+"hex": "#022B33",
+"td": null,
+"slug": "PA07042",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro - 3D Print General",
+"name": "3D Print General Flat Dark Earth",
+"hex": "#90785E",
+"td": null,
+"slug": "PA07043",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro - LM Show",
+"name": "LM Sparkle Green",
+"hex": "#434D43",
+"td": null,
+"slug": "PA07044",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite CosPLA",
+"name": "Version B - Sand-ability with extra durability",
+"hex": "#BCBABB",
+"td": null,
+"slug": "PA07045",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite CosPLA",
+"name": "Version B - Sand-ability with extra durability",
+"hex": "#BCBABB",
+"td": null,
+"slug": "PA07046",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Metallic Red",
+"hex": "#8D352C",
+"td": null,
+"slug": "PA07047",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "White",
+"hex": "#EBECED",
+"td": null,
+"slug": "PA07048",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Grey",
+"hex": "#8D8E93",
+"td": null,
+"slug": "PA07049",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "White",
+"hex": "#EBECED",
+"td": null,
+"slug": "PA07050",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Grey",
+"hex": "#8D8E93",
+"td": null,
+"slug": "PA07051",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Metallic Magenta",
+"hex": "#743063",
+"td": null,
+"slug": "PA07052",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Cold White",
+"hex": "#D6D5DC",
+"td": null,
+"slug": "PA07053",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Dark Grey",
+"hex": "#545859",
+"td": null,
+"slug": "PA07056",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Metallic Chrome",
+"hex": "#505A5D",
+"td": null,
+"slug": "PA07057",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA Pro",
+"name": "Metallic Black",
+"hex": "#0C0E0C",
+"td": null,
+"slug": "PA07058",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite LW-PLA",
+"name": "Black",
+"hex": "#2F2E30",
+"td": null,
+"slug": "PA08001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite LW-PLA",
+"name": "White",
+"hex": "#EDD7BF",
+"td": null,
+"slug": "PA08002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite LW-PLA",
+"name": "Grey",
+"hex": "#94918D",
+"td": null,
+"slug": "PA08003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite LW-PLA",
+"name": "Wood",
+"hex": "#A8754B",
+"td": null,
+"slug": "PA08004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Wood PLA",
+"name": "Wood",
+"hex": "#A8754B",
+"td": null,
+"slug": "PA08005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Wood PLA",
+"name": "Wood",
+"hex": "#A8754B",
+"td": null,
+"slug": "PA08006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite LW-PLA",
+"name": "Bright Orange",
+"hex": "#F07806",
+"td": null,
+"slug": "PA08007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite LW-PLA",
+"name": "Bright Green",
+"hex": "#BDD901",
+"td": null,
+"slug": "PA08008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite LW-PLA",
+"name": "Bright Yellow",
+"hex": "#F6BD01",
+"td": null,
+"slug": "PA08009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite LW-PLA",
+"name": "Bright Red",
+"hex": "#D6001C",
+"td": null,
+"slug": "PA08010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA-CF",
+"name": "Black",
+"hex": "#302F31",
+"td": null,
+"slug": "PA10001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Draft PLA",
+"name": "Black*10",
+"hex": "#16161A",
+"td": null,
+"slug": "PA11003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySonic PLA",
+"name": "White",
+"hex": "#E2DEDB",
+"td": null,
+"slug": "PA12001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySonic PLA",
+"name": "Black",
+"hex": "#0C0E0C",
+"td": null,
+"slug": "PA12002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySonic PLA",
+"name": "Grey",
+"hex": "#73767D",
+"td": null,
+"slug": "PA12003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySonic PLA",
+"name": "Blue",
+"hex": "#00307E",
+"td": null,
+"slug": "PA12004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySonic PLA",
+"name": "Red",
+"hex": "#E62216",
+"td": null,
+"slug": "PA12005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySonic PLA",
+"name": "Yellow",
+"hex": "#F4C032",
+"td": null,
+"slug": "PA12006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySonic PLA",
+"name": "Orange",
+"hex": "#F97429",
+"td": null,
+"slug": "PA12007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySonic PLA",
+"name": "Purple",
+"hex": "#6C5BB1",
+"td": null,
+"slug": "PA12008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySonic PLA",
+"name": "Polymaker Teal",
+"hex": "#50DAE4",
+"td": null,
+"slug": "PA12009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySonic PLA",
+"name": "Green",
+"hex": "#2D9E59",
+"td": null,
+"slug": "PA12010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "White",
+"hex": "#E2DEDB",
+"td": null,
+"slug": "PA13001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "Black",
+"hex": "#0C0E0C",
+"td": null,
+"slug": "PA13002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "Grey",
+"hex": "#959FA1",
+"td": null,
+"slug": "PA13003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "Blue",
+"hex": "#003287",
+"td": null,
+"slug": "PA13004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "Red",
+"hex": "#E20010",
+"td": null,
+"slug": "PA13005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "Yellow",
+"hex": "#F4C032",
+"td": null,
+"slug": "PA13006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "Orange",
+"hex": "#F97429",
+"td": null,
+"slug": "PA13007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "Purple",
+"hex": "#6C5BB1",
+"td": null,
+"slug": "PA13008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "Polymaker Teal",
+"hex": "#50DAE4",
+"td": null,
+"slug": "PA13009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "Green",
+"hex": "#2D9E59",
+"td": null,
+"slug": "PA13010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker HT-PLA",
+"name": "Black",
+"hex": "#070707",
+"td": null,
+"slug": "PA17001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker HT-PLA",
+"name": "White",
+"hex": "#F3F3F1",
+"td": null,
+"slug": "PA17002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker HT-PLA",
+"name": "Grey",
+"hex": "#6C7477",
+"td": null,
+"slug": "PA17003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker HT-PLA",
+"name": "Blue",
+"hex": "#0F5EA0",
+"td": null,
+"slug": "PA17004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker HT-PLA",
+"name": "Red",
+"hex": "#AC0200",
+"td": null,
+"slug": "PA17005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker HT-PLA",
+"name": "Green",
+"hex": "#05AF47",
+"td": null,
+"slug": "PA17006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker HT-PLA",
+"name": "Teal",
+"hex": "#5FCCB7",
+"td": null,
+"slug": "PA17007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker HT-PLA",
+"name": "Yellow",
+"hex": "#F0C940",
+"td": null,
+"slug": "PA17008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker HT-PLA",
+"name": "Orange",
+"hex": "#DC6E38",
+"td": null,
+"slug": "PA17009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker HT-PLA",
+"name": "Brown",
+"hex": "#4D2D1C",
+"td": null,
+"slug": "PA17010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker HT-PLA-GF",
+"name": "Black",
+"hex": "#18191B",
+"td": null,
+"slug": "PA18001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker HT-PLA-GF",
+"name": "White",
+"hex": "#EFF0EB",
+"td": null,
+"slug": "PA18002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker HT-PLA-GF",
+"name": "Grey",
+"hex": "#91999F",
+"td": null,
+"slug": "PA18003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker HT-PLA-GF",
+"name": "Blue",
+"hex": "#084989",
+"td": null,
+"slug": "PA18004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker HT-PLA-GF",
+"name": "Army Green",
+"hex": "#61583C",
+"td": null,
+"slug": "PA18005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker HT-PLA-GF",
+"name": "Power Tool Yellow",
+"hex": "#F6B649",
+"td": null,
+"slug": "PA18006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker HT-PLA-GF",
+"name": "Power Tool Red",
+"hex": "#CA4140",
+"td": null,
+"slug": "PA18007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker HT-PLA-GF",
+"name": "Power Tool Green",
+"hex": "#CECF45",
+"td": null,
+"slug": "PA18008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker HT-PLA-GF",
+"name": "Power Tool Teal",
+"hex": "#215966",
+"td": null,
+"slug": "PA18009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Black",
+"hex": "#161618",
+"td": null,
+"slug": "PB01001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "White",
+"hex": "#EEEBEA",
+"td": null,
+"slug": "PB01002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Grey",
+"hex": "#8C8D93",
+"td": null,
+"slug": "PB01003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Red",
+"hex": "#D92B1C",
+"td": null,
+"slug": "PB01004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Green",
+"hex": "#007A44",
+"td": null,
+"slug": "PB01005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Yellow",
+"hex": "#EEA800",
+"td": null,
+"slug": "PB01006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Blue",
+"hex": "#013178",
+"td": null,
+"slug": "PB01007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Purple",
+"hex": "#6347A5",
+"td": null,
+"slug": "PB01008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Orange",
+"hex": "#F37715",
+"td": null,
+"slug": "PB01009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Polymaker Teal",
+"hex": "#0091A5",
+"td": null,
+"slug": "PB01010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Clear",
+"hex": "#DBD5D6",
+"td": null,
+"slug": "PB01011",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Silver",
+"hex": "#5F5E5F",
+"td": null,
+"slug": "PB01012",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Gold",
+"hex": "#A85D00",
+"td": null,
+"slug": "PB01013",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Black",
+"hex": "#161618",
+"td": null,
+"slug": "PB01014",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "White",
+"hex": "#EEEBEA",
+"td": null,
+"slug": "PB01015",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Grey",
+"hex": "#8C8D93",
+"td": null,
+"slug": "PB01016",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Red",
+"hex": "#BE0017",
+"td": null,
+"slug": "PB01017",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Green",
+"hex": "#37AD68",
+"td": null,
+"slug": "PB01018",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Yellow",
+"hex": "#EEA800",
+"td": null,
+"slug": "PB01019",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Blue",
+"hex": "#004B87",
+"td": null,
+"slug": "PB01020",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Purple",
+"hex": "#292036",
+"td": null,
+"slug": "PB01021",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Orange",
+"hex": "#F37715",
+"td": null,
+"slug": "PB01022",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Polymaker Teal",
+"hex": "#0091A5",
+"td": null,
+"slug": "PB01023",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Clear",
+"hex": "#DBD5D6",
+"td": null,
+"slug": "PB01024",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Silver",
+"hex": "#5F5E5F",
+"td": null,
+"slug": "PB01025",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Translucent Red",
+"hex": "#BE0017",
+"td": null,
+"slug": "PB01031",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Translucent Blue",
+"hex": "#01062F",
+"td": null,
+"slug": "PB01032",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Translucent Green",
+"hex": "#005F2F",
+"td": null,
+"slug": "PB01033",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Dark Blue",
+"hex": "#151C2F",
+"td": null,
+"slug": "PB01034",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Dark Green",
+"hex": "#2C342D",
+"td": null,
+"slug": "PB01035",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Black*2",
+"hex": "#161618",
+"td": null,
+"slug": "PB01038",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Magenta",
+"hex": "#C1015B",
+"td": null,
+"slug": "PB01039",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Pink",
+"hex": "#EE94A5",
+"td": null,
+"slug": "PB01040",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Lime",
+"hex": "#D8DB00",
+"td": null,
+"slug": "PB01041",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Electric Blue",
+"hex": "#0076C1",
+"td": null,
+"slug": "PB01042",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Black",
+"hex": "#161618",
+"td": null,
+"slug": "PB01043",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Clear",
+"hex": "#DBD5D6",
+"td": null,
+"slug": "PB01044",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Black",
+"hex": "#161618",
+"td": null,
+"slug": "PM70988",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "White",
+"hex": "#EEEBEA",
+"td": null,
+"slug": "PB01049",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Grey",
+"hex": "#8C8D93",
+"td": null,
+"slug": "PB01050",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Clear",
+"hex": "#DBD5D6",
+"td": null,
+"slug": "PB01051",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "White",
+"hex": "#EEEBEA",
+"td": null,
+"slug": "PB01052",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Grey",
+"hex": "#8C8D93",
+"td": null,
+"slug": "PB01053",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Dark Grey",
+"hex": "#6C6D71",
+"td": null,
+"slug": "PB01056",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Dark Purple",
+"hex": "#2E1A47",
+"td": null,
+"slug": "PB01057",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PETG",
+"name": "Black",
+"hex": "#181718",
+"td": null,
+"slug": "PB02001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PETG",
+"name": "White",
+"hex": "#EFECEB",
+"td": null,
+"slug": "PB02002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PETG",
+"name": "Black",
+"hex": "#181718",
+"td": null,
+"slug": "PB02003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PETG",
+"name": "White",
+"hex": "#EFECEB",
+"td": null,
+"slug": "PB02004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PETG-ESD",
+"name": "Black",
+"hex": "#312F2F",
+"td": null,
+"slug": "PB03001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PC",
+"name": "Transparent",
+"hex": "#DAD5D4",
+"td": null,
+"slug": "PC01001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PC",
+"name": "Transparent",
+"hex": "#E8D9C3",
+"td": null,
+"slug": "PC01002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PC",
+"name": "Transparent",
+"hex": "#DAD5D4",
+"td": null,
+"slug": "PC01003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PC",
+"name": "Transparent",
+"hex": "#E8D9C3",
+"td": null,
+"slug": "PC01004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC",
+"name": "Black",
+"hex": "#151518",
+"td": null,
+"slug": "PC02001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC",
+"name": "White",
+"hex": "#DCD7D5",
+"td": null,
+"slug": "PC02002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC",
+"name": "Black",
+"hex": "#181617",
+"td": null,
+"slug": "PC02003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC",
+"name": "White",
+"hex": "#DDD7D3",
+"td": null,
+"slug": "PC02004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC",
+"name": "Grey",
+"hex": "#A5A5AB",
+"td": null,
+"slug": "PC02005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC",
+"name": "White",
+"hex": "#DDD7D3",
+"td": null,
+"slug": "PC02006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC",
+"name": "Black",
+"hex": "#181617",
+"td": null,
+"slug": "PC02007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC",
+"name": "White",
+"hex": "#DDD7D3",
+"td": null,
+"slug": "PC02008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC",
+"name": "Black",
+"hex": "#181617",
+"td": null,
+"slug": "PC02009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC",
+"name": "Red",
+"hex": "#DA2A1E",
+"td": null,
+"slug": "PC02010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC",
+"name": "Blue",
+"hex": "#005DAB",
+"td": null,
+"slug": "PC02011",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC-FR",
+"name": "Black",
+"hex": "#151619",
+"td": null,
+"slug": "PC03001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC-FR",
+"name": "White",
+"hex": "#DDD7D3",
+"td": null,
+"slug": "PC03002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC-FR",
+"name": "Black",
+"hex": "#181617",
+"td": null,
+"slug": "PC03003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC-FR",
+"name": "White",
+"hex": "#DDD7D3",
+"td": null,
+"slug": "PC03004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PC-ABS",
+"name": "Black",
+"hex": "#181617",
+"td": null,
+"slug": "PC04001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PC-ABS",
+"name": "White",
+"hex": "#DDD6D4",
+"td": null,
+"slug": "PC04002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PC-ABS",
+"name": "Black",
+"hex": "#181617",
+"td": null,
+"slug": "PC04003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PC-ABS",
+"name": "White",
+"hex": "#161619",
+"td": null,
+"slug": "PC04004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PC-PBT",
+"name": "Black",
+"hex": "#161619",
+"td": null,
+"slug": "PC05001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PC-PBT",
+"name": "Natural",
+"hex": "#EADAC2",
+"td": null,
+"slug": "PC05002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PC-PBT",
+"name": "Black",
+"hex": "#161619",
+"td": null,
+"slug": "PC05003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PC-PBT",
+"name": "Natural",
+"hex": "#E9DFD3",
+"td": null,
+"slug": "PC05004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "Black",
+"hex": "#16161A",
+"td": null,
+"slug": "PD01001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "White",
+"hex": "#F0EBE8",
+"td": null,
+"slug": "PD01002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "Red",
+"hex": "#F3442B",
+"td": null,
+"slug": "PD01003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "Yellow",
+"hex": "#EDA900",
+"td": null,
+"slug": "PD01004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "Blue",
+"hex": "#338CC7",
+"td": null,
+"slug": "PD01005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "Orange",
+"hex": "#F57517",
+"td": null,
+"slug": "PD01006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "Black",
+"hex": "#16161A",
+"td": null,
+"slug": "PD01007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "White",
+"hex": "#F0EBE8",
+"td": null,
+"slug": "PD01008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "Red",
+"hex": "#F3442B",
+"td": null,
+"slug": "PD01009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "Yellow",
+"hex": "#EDA900",
+"td": null,
+"slug": "PD01010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "Blue",
+"hex": "#338CC7",
+"td": null,
+"slug": "PD01011",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "Orange",
+"hex": "#F57517",
+"td": null,
+"slug": "PD01012",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "Polymaker Teal",
+"hex": "#5FB5AC",
+"td": null,
+"slug": "PD01015",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "Grey",
+"hex": "#80837C",
+"td": null,
+"slug": "PD01016",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU90",
+"name": "Black",
+"hex": "#16161A",
+"td": null,
+"slug": "PD02001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU90",
+"name": "White",
+"hex": "#F0EBE8",
+"td": null,
+"slug": "PD02002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU90",
+"name": "Grey",
+"hex": "#80837C",
+"td": null,
+"slug": "PD02003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU90",
+"name": "Clear",
+"hex": "#DBD5D6",
+"td": null,
+"slug": "PD02004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU90",
+"name": "Polymaker Teal",
+"hex": "#01ACBA",
+"td": null,
+"slug": "PD02005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU90",
+"name": "Black",
+"hex": "#16161A",
+"td": null,
+"slug": "PD02006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU90",
+"name": "White",
+"hex": "#F0EBE8",
+"td": null,
+"slug": "PD02007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU90",
+"name": "Grey",
+"hex": "#80837C",
+"td": null,
+"slug": "PD02008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU90",
+"name": "Clear",
+"hex": "#DBD5D6",
+"td": null,
+"slug": "PD02009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU90",
+"name": "Polymaker Teal",
+"hex": "#01ACBA",
+"td": null,
+"slug": "PD02010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95-HF",
+"name": "Black",
+"hex": "#16161A",
+"td": null,
+"slug": "PD03001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95-HF",
+"name": "White",
+"hex": "#F0EBE8",
+"td": null,
+"slug": "PD03002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95-HF",
+"name": "Clear",
+"hex": "#DBD5D6",
+"td": null,
+"slug": "PD03003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95-HF",
+"name": "Black",
+"hex": "#16161A",
+"td": null,
+"slug": "PD03004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95-HF",
+"name": "White",
+"hex": "#F0EBE8",
+"td": null,
+"slug": "PD03005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95-HF",
+"name": "Clear",
+"hex": "#DBD5D6",
+"td": null,
+"slug": "PD03006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySupport",
+"name": "Pearl White",
+"hex": "#F6F1EC",
+"td": null,
+"slug": "PD04001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySupport",
+"name": "Pearl White",
+"hex": "#F6F1EC",
+"td": null,
+"slug": "PD04002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Black",
+"hex": "#16161A",
+"td": null,
+"slug": "PE01001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "White",
+"hex": "#F0EBE8",
+"td": null,
+"slug": "PE01002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Grey",
+"hex": "#8C8D93",
+"td": null,
+"slug": "PE01003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Red",
+"hex": "#F3442B",
+"td": null,
+"slug": "PE01004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Green",
+"hex": "#479161",
+"td": null,
+"slug": "PE01005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Yellow",
+"hex": "#EDA900",
+"td": null,
+"slug": "PE01006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Blue",
+"hex": "#003276",
+"td": null,
+"slug": "PE01007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Purple",
+"hex": "#6545A5",
+"td": null,
+"slug": "PE01008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Orange",
+"hex": "#F57517",
+"td": null,
+"slug": "PE01009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Teal",
+"hex": "#01ACBA",
+"td": null,
+"slug": "PE01010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Black",
+"hex": "#16161A",
+"td": null,
+"slug": "PE01011",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "White",
+"hex": "#F0EBE8",
+"td": null,
+"slug": "PE01012",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Grey",
+"hex": "#8C8D93",
+"td": null,
+"slug": "PE01013",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Red",
+"hex": "#F3442B",
+"td": null,
+"slug": "PE01014",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Green",
+"hex": "#479161",
+"td": null,
+"slug": "PE01015",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Yellow",
+"hex": "#EDA900",
+"td": null,
+"slug": "PE01016",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Blue",
+"hex": "#003276",
+"td": null,
+"slug": "PE01017",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Purple",
+"hex": "#6545A5",
+"td": null,
+"slug": "PE01018",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Orange",
+"hex": "#F57517",
+"td": null,
+"slug": "PE01019",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Teal",
+"hex": "#01ACBA",
+"td": null,
+"slug": "PE01020",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Grey",
+"hex": "#8C8D93",
+"td": null,
+"slug": "PE01024",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Dark Grey",
+"hex": "#474648",
+"td": null,
+"slug": "PE01028",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Pink",
+"hex": "#FFA7C4",
+"td": null,
+"slug": "PE01029",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Lime",
+"hex": "#C4D100",
+"td": null,
+"slug": "PE01030",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Light Blue",
+"hex": "#8EDBEB",
+"td": null,
+"slug": "PE01031",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Gold",
+"hex": "#BD6200",
+"td": null,
+"slug": "PE01032",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Black",
+"hex": "#16161A",
+"td": null,
+"slug": "PE01033",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Galaxy Orange",
+"hex": "#F57517",
+"td": null,
+"slug": "PE01035",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Galaxy Purple",
+"hex": "#6545A5",
+"td": null,
+"slug": "PE01036",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Galaxy Dark Grey",
+"hex": "#474648",
+"td": null,
+"slug": "PE01037",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Galaxy Teal",
+"hex": "#2DCCD3",
+"td": null,
+"slug": "PE01038",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Grey",
+"hex": "#8C8D93",
+"td": null,
+"slug": "PE01039",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Black",
+"hex": "#16161A",
+"td": null,
+"slug": "PE01040",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "White",
+"hex": "#F0EBE8",
+"td": null,
+"slug": "PE01043",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "White",
+"hex": "#F0EBE8",
+"td": null,
+"slug": "PE01045",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Black*2",
+"hex": "#16161A",
+"td": null,
+"slug": "PE01047",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Neon Magenta",
+"hex": "#F6162E",
+"td": null,
+"slug": "PE01048",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Neon Orange",
+"hex": "#FE602B",
+"td": null,
+"slug": "PE01049",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Neon Yellow",
+"hex": "#FFC001",
+"td": null,
+"slug": "PE01050",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Neon Green",
+"hex": "#77F0A2",
+"td": null,
+"slug": "PE01051",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Metallic Blue",
+"hex": "#0D2441",
+"td": null,
+"slug": "PE01052",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Metallic Green",
+"hex": "#3D441E",
+"td": null,
+"slug": "PE01053",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Dark Purple",
+"hex": "#46394E",
+"td": null,
+"slug": "PE01054",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Galaxy Black",
+"hex": "#212721",
+"td": null,
+"slug": "PE01055",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Natural",
+"hex": "#F7F5ED",
+"td": null,
+"slug": "PE01056",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Black",
+"hex": "#17161A",
+"td": null,
+"slug": "PF01001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "White",
+"hex": "#DBD7D6",
+"td": null,
+"slug": "PF01002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Grey",
+"hex": "#8D8E92",
+"td": null,
+"slug": "PF01003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Red",
+"hex": "#D82B1C",
+"td": null,
+"slug": "PF01004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Blue",
+"hex": "#003576",
+"td": null,
+"slug": "PF01005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Natural",
+"hex": "#DFD3C3",
+"td": null,
+"slug": "PF01006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Orange",
+"hex": "#F37716",
+"td": null,
+"slug": "PF01007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Purple",
+"hex": "#5F4793",
+"td": null,
+"slug": "PF01008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Army Green",
+"hex": "#5C5E31",
+"td": null,
+"slug": "PF01009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "Black",
+"hex": "#17161A",
+"td": null,
+"slug": "PF01010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "White",
+"hex": "#DBD7D6",
+"td": null,
+"slug": "PF01011",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "Grey",
+"hex": "#8D8E92",
+"td": null,
+"slug": "PF01012",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "Red",
+"hex": "#D82B1C",
+"td": null,
+"slug": "PF01013",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "Blue",
+"hex": "#003576",
+"td": null,
+"slug": "PF01014",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "Natural",
+"hex": "#DFD3C3",
+"td": null,
+"slug": "PF01015",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "Orange",
+"hex": "#F37716",
+"td": null,
+"slug": "PF01016",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "Purple",
+"hex": "#5F4793",
+"td": null,
+"slug": "PF01017",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "Army Green",
+"hex": "#4E5E28",
+"td": null,
+"slug": "PF01018",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Black",
+"hex": "#17161A",
+"td": null,
+"slug": "PF01020",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "White",
+"hex": "#DBD7D6",
+"td": null,
+"slug": "PF01021",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Natural",
+"hex": "#DFD3C3",
+"td": null,
+"slug": "PF01022",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Grey",
+"hex": "#8D8E92",
+"td": null,
+"slug": "PF01023",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "Black",
+"hex": "#17161A",
+"td": null,
+"slug": "PF01024",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "White",
+"hex": "#DBD7D6",
+"td": null,
+"slug": "PF01025",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "Natural",
+"hex": "#DFD3C3",
+"td": null,
+"slug": "PF01026",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Black*2",
+"hex": "#17161A",
+"td": null,
+"slug": "PF01028",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Polymaker Teal",
+"hex": "#0094A4",
+"td": null,
+"slug": "PF01029",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Green",
+"hex": "#2E784D",
+"td": null,
+"slug": "PF01030",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Yellow",
+"hex": "#EEC000",
+"td": null,
+"slug": "PF01031",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Army Brown",
+"hex": "#624234",
+"td": null,
+"slug": "PF01032",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Blue",
+"hex": "#003576",
+"td": null,
+"slug": "PF01033",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Galaxy Blue",
+"hex": "#012C61",
+"td": null,
+"slug": "PF01034",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Galaxy Red",
+"hex": "#BF1A11",
+"td": null,
+"slug": "PF01035",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Galaxy Green",
+"hex": "#2E764C",
+"td": null,
+"slug": "PF01036",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Dark Grey",
+"hex": "#48474A",
+"td": null,
+"slug": "PF01037",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "White",
+"hex": "#DBD7D6",
+"td": null,
+"slug": "PF01038",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Grey",
+"hex": "#8D8E92",
+"td": null,
+"slug": "PF01039",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Pop Blue",
+"hex": "#008DC3",
+"td": null,
+"slug": "PF01040",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Pop Pink",
+"hex": "#D83076",
+"td": null,
+"slug": "PF01041",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Pop Green",
+"hex": "#77D730",
+"td": null,
+"slug": "PF01042",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Jet Black",
+"hex": "#161618",
+"td": null,
+"slug": "PF01044",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Olive Brown",
+"hex": "#A79565",
+"td": null,
+"slug": "PF01045",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Dark Gray Green",
+"hex": "#4C5F46",
+"td": null,
+"slug": "PF01046",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Dark Purple",
+"hex": "#46394E",
+"td": null,
+"slug": "PF01047",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Galaxy Black",
+"hex": "#212721",
+"td": null,
+"slug": "PF01048",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Jet Black",
+"hex": "#161618",
+"td": null,
+"slug": "PF01049",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide PA6-GF",
+"name": "Grey",
+"hex": "#615D5C",
+"td": null,
+"slug": "PG02001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide PA6-GF",
+"name": "Grey",
+"hex": "#615D5C",
+"td": null,
+"slug": "PG02002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide PA6-GF",
+"name": "Grey",
+"hex": "#615D5C",
+"td": null,
+"slug": "PG02003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide PA6-GF",
+"name": "Grey",
+"hex": "#615D5C",
+"td": null,
+"slug": "PG02004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide PA6-CF",
+"name": "Black",
+"hex": "#312F2F",
+"td": null,
+"slug": "PG03001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide PA6-CF",
+"name": "Black",
+"hex": "#312F2F",
+"td": null,
+"slug": "PG03002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide PA6-CF",
+"name": "Black",
+"hex": "#312F2F",
+"td": null,
+"slug": "PG03003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide PA6-CF",
+"name": "Black",
+"hex": "#312F2F",
+"td": null,
+"slug": "PG03004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide PA12-CF",
+"name": "Black",
+"hex": "#312F2F",
+"td": null,
+"slug": "PG04001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide PA12-CF",
+"name": "Black",
+"hex": "#312F2F",
+"td": null,
+"slug": "PG04002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide CoPA",
+"name": "Black",
+"hex": "#161618",
+"td": null,
+"slug": "PG05001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide CoPA",
+"name": "Black",
+"hex": "#312F2F",
+"td": null,
+"slug": "PG05002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide CoPA",
+"name": "Natural",
+"hex": "#E8D795",
+"td": null,
+"slug": "PG05003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide CoPA",
+"name": "Natural",
+"hex": "#E8D795",
+"td": null,
+"slug": "PG05004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide PA612-CF",
+"name": "Black",
+"hex": "#312F2F",
+"td": null,
+"slug": "PG07001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide PA612-CF",
+"name": "Black",
+"hex": "#312F2F",
+"td": null,
+"slug": "PG07002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyDissolve S1",
+"name": "Natural",
+"hex": "#E9DFD3",
+"td": null,
+"slug": "PH01001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyDissolve S1",
+"name": "Natural",
+"hex": "#E9DFD3",
+"td": null,
+"slug": "PH01002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Black",
+"hex": "#161619",
+"td": null,
+"slug": "PJ01001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "White",
+"hex": "#F4EEE8",
+"td": null,
+"slug": "PJ01002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Slate Grey",
+"hex": "#7DA1AA",
+"td": null,
+"slug": "PJ01003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Coral Red",
+"hex": "#F04B2A",
+"td": null,
+"slug": "PJ01004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Electric Blue",
+"hex": "#007ABC",
+"td": null,
+"slug": "PJ01005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Green",
+"hex": "#4CA743",
+"td": null,
+"slug": "PJ01006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Yellow",
+"hex": "#F5BD00",
+"td": null,
+"slug": "PJ01007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Orange",
+"hex": "#F5741B",
+"td": null,
+"slug": "PJ01008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Pink",
+"hex": "#F3A196",
+"td": null,
+"slug": "PJ01009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Polymaker Teal",
+"hex": "#77D3DD",
+"td": null,
+"slug": "PJ01010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Transparent",
+"hex": "#E8D9C3",
+"td": null,
+"slug": "PJ01011",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Beige",
+"hex": "#EBD591",
+"td": null,
+"slug": "PJ01012",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Black",
+"hex": "#161619",
+"td": null,
+"slug": "PJ01013",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "White",
+"hex": "#F4EEE8",
+"td": null,
+"slug": "PJ01014",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Slate Grey",
+"hex": "#7DA1AA",
+"td": null,
+"slug": "PJ01015",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Coral Red",
+"hex": "#F04B2A",
+"td": null,
+"slug": "PJ01016",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Electric Blue",
+"hex": "#007ABC",
+"td": null,
+"slug": "PJ01017",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Green",
+"hex": "#4CA743",
+"td": null,
+"slug": "PJ01018",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Yellow",
+"hex": "#F5BD00",
+"td": null,
+"slug": "PJ01019",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Orange",
+"hex": "#F5741B",
+"td": null,
+"slug": "PJ01020",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Pink",
+"hex": "#F3A196",
+"td": null,
+"slug": "PJ01021",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Polymaker Teal",
+"hex": "#77D3DD",
+"td": null,
+"slug": "PJ01022",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Transparent",
+"hex": "#E8D9C3",
+"td": null,
+"slug": "PJ01023",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Beige",
+"hex": "#EBD591",
+"td": null,
+"slug": "PJ01024",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyCast",
+"name": "Natural",
+"hex": "#E9DFD3",
+"td": null,
+"slug": "PJ03001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyCast",
+"name": "Natural",
+"hex": "#E9DFD3",
+"td": null,
+"slug": "PJ03002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyCast",
+"name": "Natural",
+"hex": "#E9DFD3",
+"td": null,
+"slug": "PJ03003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyCast",
+"name": "Natural",
+"hex": "#E9DFD3",
+"td": null,
+"slug": "PJ03004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Green",
+"hex": "#479161",
+"td": null,
+"slug": "PM70065",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Green",
+"hex": "#479161",
+"td": null,
+"slug": "PM70066",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Green",
+"hex": "#007A44",
+"td": null,
+"slug": "PM70067",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Green",
+"hex": "#007A44",
+"td": null,
+"slug": "PM70068",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Orange",
+"hex": "#F57517",
+"td": null,
+"slug": "PM70070",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "White",
+"hex": "#EFECEB",
+"td": null,
+"slug": "PM70093",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "White",
+"hex": "#EFECEB",
+"td": null,
+"slug": "PM70095",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Black",
+"hex": "#181718",
+"td": null,
+"slug": "PM70096",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Polymaker Teal",
+"hex": "#4ABAC2",
+"td": null,
+"slug": "PM70097",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Polymaker Teal",
+"hex": "#4ABAC2",
+"td": null,
+"slug": "PM70098",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Grey",
+"hex": "#8D8E93",
+"td": null,
+"slug": "PM70099",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Grey",
+"hex": "#8D8E93",
+"td": null,
+"slug": "PM70100",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Orange",
+"hex": "#F37715",
+"td": null,
+"slug": "PM70101",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "White",
+"hex": "#F0EBE8",
+"td": null,
+"slug": "PM70106",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "Black",
+"hex": "#16161A",
+"td": null,
+"slug": "PM70107",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "Orange",
+"hex": "#F57517",
+"td": null,
+"slug": "PM70108",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "Yellow",
+"hex": "#EDA900",
+"td": null,
+"slug": "PM70109",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "White",
+"hex": "#F0EBE8",
+"td": null,
+"slug": "PM70110",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "Black",
+"hex": "#16161A",
+"td": null,
+"slug": "PM70111",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "Orange",
+"hex": "#F57517",
+"td": null,
+"slug": "PM70112",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "Yellow",
+"hex": "#EDA900",
+"td": null,
+"slug": "PM70113",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Polymaker Teal",
+"hex": "#0094A4",
+"td": null,
+"slug": "PM70123",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Polymaker Teal",
+"hex": "#0094A4",
+"td": null,
+"slug": "PM70124",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Purple",
+"hex": "#6545A5",
+"td": null,
+"slug": "PM70131",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Wood PLA",
+"name": "Wood",
+"hex": "#A8754B",
+"td": null,
+"slug": "PM70132",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Orange",
+"hex": "#FE8E1B",
+"td": null,
+"slug": "PM70154",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Yellow",
+"hex": "#F0AB01",
+"td": null,
+"slug": "PM70155",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Blue",
+"hex": "#013178",
+"td": null,
+"slug": "PM70156",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Orange",
+"hex": "#FE8E1B",
+"td": null,
+"slug": "PM70158",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "White",
+"hex": "#EFECEB",
+"td": null,
+"slug": "PM70161",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Black",
+"hex": "#181718",
+"td": null,
+"slug": "PM70163",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PC",
+"name": "Transparent",
+"hex": "#DAD5D4",
+"td": null,
+"slug": "PM70168",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PC",
+"name": "Transparent",
+"hex": "#DAD5D2",
+"td": null,
+"slug": "PM70169",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Purple",
+"hex": "#6347A5",
+"td": null,
+"slug": "PM70173",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Purple",
+"hex": "#6347A5",
+"td": null,
+"slug": "PM70174",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Yellow",
+"hex": "#EDA900",
+"td": null,
+"slug": "PM70176",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Yellow",
+"hex": "#EEA800",
+"td": null,
+"slug": "PM70177",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Yellow",
+"hex": "#F3AA01",
+"td": null,
+"slug": "PM70178",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyDissolve S1",
+"name": "Natural",
+"hex": "#E9DFD3",
+"td": null,
+"slug": "PM70181",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PETG",
+"name": "Black",
+"hex": "#181718",
+"td": null,
+"slug": "PM70184",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PETG",
+"name": "Black",
+"hex": "#181718",
+"td": null,
+"slug": "PM70185",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PETG",
+"name": "White",
+"hex": "#EFECEB",
+"td": null,
+"slug": "PM70186",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PETG",
+"name": "White",
+"hex": "#EFECEB",
+"td": null,
+"slug": "PM70187",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySupport",
+"name": "Pearl White",
+"hex": "#F6F1EC",
+"td": null,
+"slug": "PM70188",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySupport",
+"name": "Pearl White",
+"hex": "#F6F1EC",
+"td": null,
+"slug": "PM70189",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PC",
+"name": "Transparent",
+"hex": "#DAD5D4",
+"td": null,
+"slug": "PM70190",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PC",
+"name": "Transparent",
+"hex": "#DAD5D1",
+"td": null,
+"slug": "PM70191",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Orange",
+"hex": "#F5741B",
+"td": null,
+"slug": "PM70192",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "Black",
+"hex": "#17161A",
+"td": null,
+"slug": "PM70195",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Orange",
+"hex": "#F5741B",
+"td": null,
+"slug": "PM70196",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "White",
+"hex": "#DBD7D6",
+"td": null,
+"slug": "PM70197",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "Black",
+"hex": "#17161A",
+"td": null,
+"slug": "PM70198",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "White",
+"hex": "#DBD7D6",
+"td": null,
+"slug": "PM70199",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Natural",
+"hex": "#DFD3C2",
+"td": null,
+"slug": "PM70200",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Natural",
+"hex": "#DFD3C3",
+"td": null,
+"slug": "PM70201",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Grey",
+"hex": "#8B8E96",
+"td": null,
+"slug": "PM70234",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide PA6-GF",
+"name": "Grey",
+"hex": "#615D5C",
+"td": null,
+"slug": "PM70242",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide PA6-GF",
+"name": "Grey",
+"hex": "#615D5C",
+"td": null,
+"slug": "PM70243",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide PA6-CF",
+"name": "Black",
+"hex": "#312F2F",
+"td": null,
+"slug": "PM70244",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide PA6-CF",
+"name": "Black",
+"hex": "#312F2F",
+"td": null,
+"slug": "PM70245",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyDissolve S2",
+"name": "Natural",
+"hex": "#E9DFD3",
+"td": null,
+"slug": "PM70248",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyDissolve S2",
+"name": "Natural",
+"hex": "#E9DFD3",
+"td": null,
+"slug": "PM70249",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC-FR",
+"name": "White",
+"hex": "#DDD7D3",
+"td": null,
+"slug": "PM70250",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC-FR",
+"name": "White",
+"hex": "#DDD7D4",
+"td": null,
+"slug": "PM70251",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC-FR",
+"name": "Black",
+"hex": "#181617",
+"td": null,
+"slug": "PM70252",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC-FR",
+"name": "Black",
+"hex": "#181617",
+"td": null,
+"slug": "PM70253",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMaker PC-ABS",
+"name": "White",
+"hex": "#DDD7D3",
+"td": null,
+"slug": "PM70254",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMaker PC-ABS",
+"name": "White",
+"hex": "#161619",
+"td": null,
+"slug": "PM70255",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMaker PC-ABS",
+"name": "Black",
+"hex": "#181617",
+"td": null,
+"slug": "PM70256",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMaker PC-ABS",
+"name": "Black",
+"hex": "#181617",
+"td": null,
+"slug": "PM70257",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PC-PBT",
+"name": "Natural",
+"hex": "#EADAC2",
+"td": null,
+"slug": "PM70258",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PC-PBT",
+"name": "Natural",
+"hex": "#E9DFD3",
+"td": null,
+"slug": "PM70259",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PC-PBT",
+"name": "Black",
+"hex": "#181617",
+"td": null,
+"slug": "PM70260",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PC-PBT",
+"name": "Black",
+"hex": "#151518",
+"td": null,
+"slug": "PM70261",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "Red",
+"hex": "#F3442B",
+"td": null,
+"slug": "PM70273",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "Red",
+"hex": "#F3442B",
+"td": null,
+"slug": "PM70274",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "Blue",
+"hex": "#003276",
+"td": null,
+"slug": "PM70275",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95",
+"name": "Blue",
+"hex": "#003276",
+"td": null,
+"slug": "PM70276",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "Black",
+"hex": "#17161A",
+"td": null,
+"slug": "PM70279",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "White",
+"hex": "#DBD7D6",
+"td": null,
+"slug": "PM70280",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PLA",
+"name": "Grey",
+"hex": "#8D8E93",
+"td": null,
+"slug": "PM70281",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "Natural",
+"hex": "#DFD3C3",
+"td": null,
+"slug": "PM70290",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU90",
+"name": "Black",
+"hex": "#16161A",
+"td": null,
+"slug": "PM70291",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU90",
+"name": "Black",
+"hex": "#16161A",
+"td": null,
+"slug": "PM70292",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU90",
+"name": "White",
+"hex": "#F0EBE8",
+"td": null,
+"slug": "PM70293",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU90",
+"name": "White",
+"hex": "#F0EBE8",
+"td": null,
+"slug": "PM70294",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95-HF",
+"name": "Black",
+"hex": "#16161A",
+"td": null,
+"slug": "PM70295",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95-HF",
+"name": "Black",
+"hex": "#16161A",
+"td": null,
+"slug": "PM70296",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95-HF",
+"name": "White",
+"hex": "#F0EBE8",
+"td": null,
+"slug": "PM70297",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95-HF",
+"name": "White",
+"hex": "#F0EBE8",
+"td": null,
+"slug": "PM70298",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC",
+"name": "White",
+"hex": "#DDD7D3",
+"td": null,
+"slug": "PM70490",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC",
+"name": "White",
+"hex": "#DDD7D4",
+"td": null,
+"slug": "PM70491",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC",
+"name": "Black",
+"hex": "#181617",
+"td": null,
+"slug": "PM70494",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC",
+"name": "Black",
+"hex": "#181618",
+"td": null,
+"slug": "PM70495",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC",
+"name": "White",
+"hex": "#DDD7D3",
+"td": null,
+"slug": "PM70498",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMax PC",
+"name": "White",
+"hex": "#DDD7D4",
+"td": null,
+"slug": "PM70499",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "White",
+"hex": "#F4EEE8",
+"td": null,
+"slug": "PM70502",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Pink",
+"hex": "#F3A196",
+"td": null,
+"slug": "PM70504",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Pink",
+"hex": "#F3A196",
+"td": null,
+"slug": "PM70505",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Coral Red",
+"hex": "#F04B2A",
+"td": null,
+"slug": "PM70507",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Polymaker Teal",
+"hex": "#77D3DD",
+"td": null,
+"slug": "PM70508",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Polymaker Teal",
+"hex": "#77D3DD",
+"td": null,
+"slug": "PM70509",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Yellow",
+"hex": "#F5BD00",
+"td": null,
+"slug": "PM70510",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Green",
+"hex": "#4CA743",
+"td": null,
+"slug": "PM70512",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Green",
+"hex": "#4CA743",
+"td": null,
+"slug": "PM70513",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Electric Blue",
+"hex": "#007ABC",
+"td": null,
+"slug": "PM70514",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Electric Blue",
+"hex": "#007ABC",
+"td": null,
+"slug": "PM70515",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Beige",
+"hex": "#EBD591",
+"td": null,
+"slug": "PM70518",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Beige",
+"hex": "#EBD591",
+"td": null,
+"slug": "PM70519",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Slate Grey",
+"hex": "#7DA1AA",
+"td": null,
+"slug": "PM70520",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Slate Grey",
+"hex": "#94B9C2",
+"td": null,
+"slug": "PM70521",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Black",
+"hex": "#161619",
+"td": null,
+"slug": "PM70522",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Black",
+"hex": "#161619",
+"td": null,
+"slug": "PM70523",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "White",
+"hex": "#DDD7D3",
+"td": null,
+"slug": "PM70527",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Blue",
+"hex": "#013178",
+"td": null,
+"slug": "PM70531",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Red",
+"hex": "#D90102",
+"td": null,
+"slug": "PM70533",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Orange",
+"hex": "#F36201",
+"td": null,
+"slug": "PM70535",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Yellow",
+"hex": "#F3AA01",
+"td": null,
+"slug": "PM70537",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Grey",
+"hex": "#8B8E96",
+"td": null,
+"slug": "PM70539",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Polymaker Teal",
+"hex": "#48B9C2",
+"td": null,
+"slug": "PM70541",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Purple",
+"hex": "#6447A5",
+"td": null,
+"slug": "PM70543",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Green",
+"hex": "#30A45F",
+"td": null,
+"slug": "PM70545",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Transparent",
+"hex": "#E8D9C3",
+"td": null,
+"slug": "PM70555",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "White",
+"hex": "#DDD7D3",
+"td": null,
+"slug": "PM70593",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Black",
+"hex": "#030305",
+"td": null,
+"slug": "PM70595",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Black",
+"hex": "#181718",
+"td": null,
+"slug": "PM70596",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Black",
+"hex": "#16161A",
+"td": null,
+"slug": "PM70628",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "White",
+"hex": "#F0EBE8",
+"td": null,
+"slug": "PM70629",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "White",
+"hex": "#F0EBE8",
+"td": null,
+"slug": "PM70630",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Black",
+"hex": "#161618",
+"td": null,
+"slug": "PM70631",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Black",
+"hex": "#161618",
+"td": null,
+"slug": "PM70632",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "White",
+"hex": "#EEEBEA",
+"td": null,
+"slug": "PM70633",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "White",
+"hex": "#EEEBEA",
+"td": null,
+"slug": "PM70634",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Transparent",
+"hex": "#DAD5D2",
+"td": null,
+"slug": "PM70636",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Red",
+"hex": "#F3442B",
+"td": null,
+"slug": "PM70637",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Red",
+"hex": "#F3442B",
+"td": null,
+"slug": "PM70638",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Blue",
+"hex": "#003276",
+"td": null,
+"slug": "PM70639",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Blue",
+"hex": "#003276",
+"td": null,
+"slug": "PM70640",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Grey",
+"hex": "#8C8D93",
+"td": null,
+"slug": "PM70641",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Grey",
+"hex": "#8C8D93",
+"td": null,
+"slug": "PM70642",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Red",
+"hex": "#D92B1C",
+"td": null,
+"slug": "PM70643",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Red",
+"hex": "#D92B1C",
+"td": null,
+"slug": "PM70644",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Blue",
+"hex": "#013178",
+"td": null,
+"slug": "PM70645",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Blue",
+"hex": "#013179",
+"td": null,
+"slug": "PM70646",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Grey",
+"hex": "#8C8D93",
+"td": null,
+"slug": "PM70647",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Grey",
+"hex": "#8C8D94",
+"td": null,
+"slug": "PM70648",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide CoPA",
+"name": "Natural",
+"hex": "#E8D795",
+"td": null,
+"slug": "PM70800",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide CoPA",
+"name": "Black",
+"hex": "#312F2F",
+"td": null,
+"slug": "PM70808",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide CoPA",
+"name": "Black",
+"hex": "#312F2F",
+"td": null,
+"slug": "PM70809",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide CoPA",
+"name": "Natural",
+"hex": "#E8D795",
+"td": null,
+"slug": "PM70811",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyCast",
+"name": "Natural",
+"hex": "#E9DFD3",
+"td": null,
+"slug": "PM70812",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyCast",
+"name": "Natural",
+"hex": "#E9DFD3",
+"td": null,
+"slug": "PM70813",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyCast",
+"name": "Natural",
+"hex": "#E9DFD3",
+"td": null,
+"slug": "PM70814",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyCast",
+"name": "Natural",
+"hex": "#E9DFD3",
+"td": null,
+"slug": "PM70815",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Charcoal Black",
+"hex": "#2F2E30",
+"td": 0.1,
+"slug": "PM70820",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Charcoal Black",
+"hex": "#2F2E30",
+"td": 0.1,
+"slug": "PM70821",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Cotton White",
+"hex": "#F4EFEB",
+"td": 4.1,
+"slug": "PM70822",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Cotton White",
+"hex": "#F4EFEB",
+"td": 4.1,
+"slug": "PM70823",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Fossil Grey",
+"hex": "#8A8C94",
+"td": 0.4,
+"slug": "PM70824",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Fossil Grey",
+"hex": "#8A8C94",
+"td": 0.4,
+"slug": "PM70825",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Lava Red",
+"hex": "#ED2F2E",
+"td": 1.9,
+"slug": "PM70826",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Lava Red",
+"hex": "#ED2F2E",
+"td": 1.9,
+"slug": "PM70827",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Sapphire Blue",
+"hex": "#0163A6",
+"td": 0.5,
+"slug": "PM70828",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Sapphire Blue",
+"hex": "#0163A6",
+"td": 0.5,
+"slug": "PM70829",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU90",
+"name": "Grey",
+"hex": "#80837C",
+"td": null,
+"slug": "PM70830",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU90",
+"name": "Grey",
+"hex": "#80837C",
+"td": null,
+"slug": "PM70831",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU90",
+"name": "Polymaker Teal",
+"hex": "#5FB5AC",
+"td": null,
+"slug": "PM70832",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU90",
+"name": "Polymaker Teal",
+"hex": "#5FB5AC",
+"td": null,
+"slug": "PM70833",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "Natural",
+"hex": "#DFD3C3",
+"td": null,
+"slug": "PM70834",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "Black",
+"hex": "#17161A",
+"td": null,
+"slug": "PM70835",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "White",
+"hex": "#DBD7D6",
+"td": null,
+"slug": "PM70836",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "Natural",
+"hex": "#DFD3C3",
+"td": null,
+"slug": "PM70837",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide PA6-CF",
+"name": "Black",
+"hex": "#312F2F",
+"td": null,
+"slug": "PM70838",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide PA6-CF",
+"name": "Black",
+"hex": "#312F2F",
+"td": null,
+"slug": "PM70839",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide PA6-GF",
+"name": "Grey",
+"hex": "#615D5C",
+"td": null,
+"slug": "PM70840",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Arctic Teal",
+"hex": "#61BCC3",
+"td": 0.6,
+"slug": "PM70844",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Arctic Teal",
+"hex": "#61BCC3",
+"td": 0.6,
+"slug": "PM70845",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Forest Green",
+"hex": "#60AD70",
+"td": 0.3,
+"slug": "PM70846",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Forest Green",
+"hex": "#60AD70",
+"td": 0.3,
+"slug": "PM70847",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Sunrise Orange",
+"hex": "#F88B17",
+"td": 2.9,
+"slug": "PM70848",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Sunrise Orange",
+"hex": "#F88B17",
+"td": 2.9,
+"slug": "PM70849",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Savannah Yellow",
+"hex": "#F3C432",
+"td": 3.5,
+"slug": "PM70850",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Savannah Yellow",
+"hex": "#F3C432",
+"td": 3.5,
+"slug": "PM70851",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Lavender Purple",
+"hex": "#9572BF",
+"td": 0.6,
+"slug": "PM70852",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Lavender Purple",
+"hex": "#9572BF",
+"td": 0.6,
+"slug": "PM70853",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide PA12-CF",
+"name": "Black",
+"hex": "#312F2F",
+"td": null,
+"slug": "PM70854",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyMide PA12-CF",
+"name": "Black",
+"hex": "#312F2F",
+"td": null,
+"slug": "PM70855",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "Blue",
+"hex": "#003576",
+"td": null,
+"slug": "PM70858",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "Blue",
+"hex": "#003576",
+"td": null,
+"slug": "PM70859",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "Red",
+"hex": "#D82B1C",
+"td": null,
+"slug": "PM70860",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Pastel Peach",
+"hex": "#F6BF8B",
+"td": 3.3,
+"slug": "PM70863",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Pastel Peach",
+"hex": "#F6BF8B",
+"td": 3.3,
+"slug": "PM70864",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Pastel Banana",
+"hex": "#F7D475",
+"td": 3.6,
+"slug": "PM70865",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Pastel Banana",
+"hex": "#F7D475",
+"td": 3.6,
+"slug": "PM70866",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Pastel Candy",
+"hex": "#F0D6D9",
+"td": 2.9,
+"slug": "PM70867",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Pastel Candy",
+"hex": "#F0D6D9",
+"td": 2.9,
+"slug": "PM70868",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Pastel Mint",
+"hex": "#D2DEBB",
+"td": 2.9,
+"slug": "PM70869",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Pastel Mint",
+"hex": "#D2DEBB",
+"td": 2.9,
+"slug": "PM70870",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Silk Blue",
+"hex": "#1A72BD",
+"td": null,
+"slug": "PM70880",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Silk Lime",
+"hex": "#A4D111",
+"td": null,
+"slug": "PM70881",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite LW-PLA",
+"name": "Wood",
+"hex": "#A8754B",
+"td": null,
+"slug": "PM70883",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Silver",
+"hex": "#5F5E5F",
+"td": null,
+"slug": "PM70886",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Charcoal Black",
+"hex": "#2F2E30",
+"td": 0.1,
+"slug": "PM70889",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Fossil Grey",
+"hex": "#8A8C94",
+"td": null,
+"slug": "PM70890",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Charcoal Black",
+"hex": "#2F2E30",
+"td": 0.1,
+"slug": "PM70891",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Charcoal Black",
+"hex": "#2F2E30",
+"td": 0.1,
+"slug": "PM70892",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Black",
+"hex": "#030305",
+"td": null,
+"slug": "PM70896",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU90",
+"name": "Clear",
+"hex": "#DBD5D6",
+"td": null,
+"slug": "PM70901",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU90",
+"name": "Clear",
+"hex": "#DBD5D6",
+"td": null,
+"slug": "PM70902",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95-HF",
+"name": "Clear",
+"hex": "#DBD5D6",
+"td": null,
+"slug": "PM70903",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyFlex TPU95-HF",
+"name": "Clear",
+"hex": "#DBD5D6",
+"td": null,
+"slug": "PM70904",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Earth Brown",
+"hex": "#7C594A",
+"td": 0.2,
+"slug": "PM70907",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Sakura Pink",
+"hex": "#EAADBD",
+"td": 2.3,
+"slug": "PM70908",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Pastel Peanut",
+"hex": "#BF9573",
+"td": 0.7,
+"slug": "PM70909",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Pastel Ice",
+"hex": "#A4D0DF",
+"td": 0.1,
+"slug": "PM70910",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "Grey",
+"hex": "#8D8E92",
+"td": null,
+"slug": "PM70927",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA Marble",
+"name": "Marble White",
+"hex": "#D7D4DA",
+"td": 1.9,
+"slug": "PM70941",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA Marble",
+"name": "Marble Slate Grey",
+"hex": "#94B9C2",
+"td": 0.7,
+"slug": "PM70942",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Pastel Watermelon",
+"hex": "#EE474B",
+"td": 2.4,
+"slug": "PM70943",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA+",
+"name": "Satin Black",
+"hex": "#030305",
+"td": 0.1,
+"slug": "PM70945",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA+",
+"name": "Satin White",
+"hex": "#F5F0EC",
+"td": 3.8,
+"slug": "PM70946",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA+",
+"name": "Satin Grey",
+"hex": "#797E89",
+"td": 0.1,
+"slug": "PM70947",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA+",
+"name": "Satin Blue",
+"hex": "#0064B9",
+"td": 0.3,
+"slug": "PM70949",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA+",
+"name": "Satin Green",
+"hex": "#5EAB71",
+"td": 0.5,
+"slug": "PM70950",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Army Red",
+"hex": "#BF312E",
+"td": 0.3,
+"slug": "PM70955",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Army Blue",
+"hex": "#2E4462",
+"td": 0.1,
+"slug": "PM70956",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Army Dark Green",
+"hex": "#5F6244",
+"td": 0.1,
+"slug": "PM70957",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Army Light Green",
+"hex": "#AB8C02",
+"td": 0.8,
+"slug": "PM70958",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Army Brown",
+"hex": "#795A4D",
+"td": 0.1,
+"slug": "PM70959",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Wood Brown",
+"hex": "#AB7449",
+"td": 0.2,
+"slug": "PM70976",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA+",
+"name": "Satin Red",
+"hex": "#DA1521",
+"td": 2.2,
+"slug": "PM70977",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyTerra PLA",
+"name": "Matte Army Beige",
+"hex": "#DBBAA5",
+"td": 0.7,
+"slug": "PM70980",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Red",
+"hex": "#D90102",
+"td": null,
+"slug": "PM70983",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "Blue",
+"hex": "#013178",
+"td": null,
+"slug": "PM70984",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PLA",
+"name": "White",
+"hex": "#DDD7D3",
+"td": null,
+"slug": "PM70985",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Black",
+"hex": "#161618",
+"td": null,
+"slug": "PM70986",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite PETG",
+"name": "Clear",
+"hex": "#DBD5D6",
+"td": null,
+"slug": "PM70987",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ABS",
+"name": "Black",
+"hex": "#16161A",
+"td": null,
+"slug": "PM70989",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolyLite ASA",
+"name": "Blue",
+"hex": "#003576",
+"td": null,
+"slug": "PM70990",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker ASA",
+"name": "Black",
+"hex": "#17161A",
+"td": null,
+"slug": "PM70991",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySmooth",
+"name": "Snow White",
+"hex": "#F5F0EC",
+"td": null,
+"slug": "PM76938",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "PolySupport for PA12",
+"name": "Grass Green",
+"hex": "#ACE063",
+"td": null,
+"slug": "PW01001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PETG",
+"name": "Black",
+"hex": "#070908",
+"td": null,
+"slug": "PB05001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PETG",
+"name": "White",
+"hex": "#F8FAF8",
+"td": null,
+"slug": "PB05002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PETG",
+"name": "Grey",
+"hex": "#A7AEB2",
+"td": null,
+"slug": "PB05003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PETG",
+"name": "Red",
+"hex": "#C23320",
+"td": null,
+"slug": "PB05004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PETG",
+"name": "Orange",
+"hex": "#DC7C40",
+"td": null,
+"slug": "PB05005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PETG",
+"name": "Blue",
+"hex": "#1B3B99",
+"td": null,
+"slug": "PB05006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PETG",
+"name": "Yellow",
+"hex": "#FBE95C",
+"td": null,
+"slug": "PB05007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PETG",
+"name": "Dark Grey",
+"hex": "#363D40",
+"td": null,
+"slug": "PB05008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PETG",
+"name": "Teal",
+"hex": "#74CABF",
+"td": null,
+"slug": "PB05009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PETG",
+"name": "Silver",
+"hex": "#707478",
+"td": null,
+"slug": "PB05010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PETG",
+"name": "Green",
+"hex": "#38B837",
+"td": null,
+"slug": "PB05011",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PETG",
+"name": "Electric Blue",
+"hex": "#3E8CE4",
+"td": null,
+"slug": "PB05012",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PETG",
+"name": "Purple",
+"hex": "#6947B8",
+"td": null,
+"slug": "PB05013",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PETG",
+"name": "Dark Blue",
+"hex": "#081B36",
+"td": null,
+"slug": "PB05014",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PETG",
+"name": "Lime",
+"hex": "#F8FF6B",
+"td": null,
+"slug": "PB05015",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PETG",
+"name": "Dark Green",
+"hex": "#223622",
+"td": null,
+"slug": "PB05016",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PETG",
+"name": "Magenta",
+"hex": "#DC5D8C",
+"td": null,
+"slug": "PB05017",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PETG",
+"name": "Pink",
+"hex": "#F5BEE9",
+"td": null,
+"slug": "PB05018",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PETG",
+"name": "Dark Purple",
+"hex": "#352A3B",
+"td": null,
+"slug": "PB05019",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Black",
+"hex": "#080A0D",
+"td": 0.1,
+"slug": "CA19029",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "White",
+"hex": "#EBF7FF",
+"td": 3.2,
+"slug": "CA19030",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Grey",
+"hex": "#8C9099",
+"td": 0.4,
+"slug": "CA19031",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Red",
+"hex": "#E72F1D",
+"td": 1.9,
+"slug": "CA19032",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Blue",
+"hex": "#003776",
+"td": 0.3,
+"slug": "CA19033",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Green",
+"hex": "#06924D",
+"td": 0.4,
+"slug": "CA19034",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Orange",
+"hex": "#F67405",
+"td": 3.3,
+"slug": "CA19035",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Yellow",
+"hex": "#FFE800",
+"td": 4.3,
+"slug": "CA19036",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Steel Grey",
+"hex": "#616469",
+"td": 0.4,
+"slug": "CA19037",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Brown",
+"hex": "#55331A",
+"td": 0.1,
+"slug": "CA19038",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Polymaker Teal",
+"hex": "#4CC0C7",
+"td": 0.6,
+"slug": "CA19039",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Cold White",
+"hex": "#D9DFE5",
+"td": 0.3,
+"slug": "CA19040",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Silk Gold",
+"hex": "#C49449",
+"td": 2.2,
+"slug": "CA03039",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Silk Silver",
+"hex": "#BCC2C8",
+"td": 2.4,
+"slug": "CA03040",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Silk Bronze",
+"hex": "#AF6B4C",
+"td": 0.7,
+"slug": "CA03041",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Starlight Neptune",
+"hex": "#113148",
+"td": 2.7,
+"slug": "CA02048",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Starlight Twilight",
+"hex": "#1E3445",
+"td": 3.1,
+"slug": "CA02049",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Starlight Nebula",
+"hex": "#462F32",
+"td": 3.6,
+"slug": "CA02050",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Starlight Comet",
+"hex": "#1F312A",
+"td": 2.6,
+"slug": "CA02051",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Matte Charcoal Black",
+"hex": "#2F2E30",
+"td": 0.1,
+"slug": "CA04068",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Matte Cotton White",
+"hex": "#F4EFEB",
+"td": 4.1,
+"slug": "CA04069",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Matte Fossil Grey",
+"hex": "#8A8C94",
+"td": 0.4,
+"slug": "CA04070",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Matte Army Dark Green",
+"hex": "#5F6244",
+"td": 0.1,
+"slug": "CA04071",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Matte Sapphire Blue",
+"hex": "#0163A6",
+"td": 0.5,
+"slug": "CA04072",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Matte Lava Red",
+"hex": "#ED2F2E",
+"td": 1.9,
+"slug": "CA04073",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Matte Earth Brown",
+"hex": "#7C594A",
+"td": 0.2,
+"slug": "CA04074",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Matte Savannah Yellow",
+"hex": "#F3C432",
+"td": 3.5,
+"slug": "CA04075",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Matte Pastel Peanut",
+"hex": "#BF9573",
+"td": 0.7,
+"slug": "CA04076",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Matte Wood Brown",
+"hex": "#AB7449",
+"td": 0.2,
+"slug": "CA04077",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Matte Forest Green",
+"hex": "#60AD70",
+"td": 0.3,
+"slug": "CA04078",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Matte Arctic Teal",
+"hex": "#61BCC3",
+"td": 0.6,
+"slug": "CA04079",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Matte Sunrise Orange",
+"hex": "#F88B17",
+"td": 2.9,
+"slug": "CA04080",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Matte Sakura Pink",
+"hex": "#EAADBD",
+"td": 2.3,
+"slug": "CA04081",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Matte Army Blue",
+"hex": "#2E4462",
+"td": 0.1,
+"slug": "CA04082",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Matte Army Red",
+"hex": "#BF312E",
+"td": 0.3,
+"slug": "CA04083",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Matte Army Beige",
+"hex": "#DBBAA5",
+"td": 0.7,
+"slug": "CA04084",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Matte Lavender Purple",
+"hex": "#9572BF",
+"td": 0.6,
+"slug": "CA04085",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma PLA Refill",
+"name": "Marble White",
+"hex": "#D7D4DA",
+"td": 1.9,
+"slug": "CA04087",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PETG",
+"name": "Army Brown",
+"hex": "#1F1813",
+"td": null,
+"slug": "PB05020",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "Army Beige",
+"hex": "#D0B082",
+"td": null,
+"slug": "PA13011",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "Army Green",
+"hex": "#757330",
+"td": null,
+"slug": "PA13012",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "Blue-Green",
+"hex": "#113B41",
+"td": null,
+"slug": "PA13013",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "Brown",
+"hex": "#7E5B45",
+"td": null,
+"slug": "PA13014",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "Cold White",
+"hex": "#D9DAE0",
+"td": null,
+"slug": "PA13015",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "Dark Grey",
+"hex": "#707674",
+"td": null,
+"slug": "PA13016",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "Dark Purple",
+"hex": "#564C6D",
+"td": null,
+"slug": "PA13017",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "Light Blue",
+"hex": "#B2DEEF",
+"td": null,
+"slug": "PA13018",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "Light Green",
+"hex": "#AEDE9C",
+"td": null,
+"slug": "PA13019",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "Light Red",
+"hex": "#EF6063",
+"td": null,
+"slug": "PA13020",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "Light Yellow",
+"hex": "#EEE96F",
+"td": null,
+"slug": "PA13021",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "Magenta",
+"hex": "#FB3D7C",
+"td": null,
+"slug": "PA13022",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Polymaker PLA Pro",
+"name": "Pink",
+"hex": "#F2BDD0",
+"td": null,
+"slug": "PA13023",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Dark Grey",
+"hex": "#485259",
+"td": 0.2,
+"slug": "PC1001037",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Dark Olive Drab",
+"hex": "#575B54",
+"td": 0.1,
+"slug": "PC1001036",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Tan",
+"hex": "#A79E82",
+"td": 0.7,
+"slug": "PC1001035",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Azure Blue",
+"hex": "#0066D9",
+"td": 1.5,
+"slug": "PC1001034",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Magenta",
+"hex": "#F24574",
+"td": 1.4,
+"slug": "PC1001033",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Lime Green",
+"hex": "#D5D701",
+"td": 2.3,
+"slug": "PC1001032",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Cream",
+"hex": "#EED1A8",
+"td": 1.5,
+"slug": "PC1001031",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Lemon Yellow",
+"hex": "#EED230",
+"td": 3.3,
+"slug": "PC1001030",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Stone Blue",
+"hex": "#487BA2",
+"td": 0.3,
+"slug": "PC1001029",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Aqua Blue",
+"hex": "#5EBDDB",
+"td": 1.5,
+"slug": "PC1001028",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Beige",
+"hex": "#C2AB72",
+"td": 0.5,
+"slug": "PC1001027",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Olive Green",
+"hex": "#948902",
+"td": 0.1,
+"slug": "PC1001026",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Jungle Green",
+"hex": "#4E742D",
+"td": 0.1,
+"slug": "PC1001025",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Wine Red",
+"hex": "#D60212",
+"td": 1.0,
+"slug": "PC1001024",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Purple",
+"hex": "#6C47B2",
+"td": 0.1,
+"slug": "PC1001023",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Pink",
+"hex": "#F1A1AF",
+"td": 1.8,
+"slug": "PC1001022",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Pastel Beige",
+"hex": "#E4D0B0",
+"td": 1.6,
+"slug": "PC1002033",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Pastel Coral",
+"hex": "#F09A7E",
+"td": 2.3,
+"slug": "PC1002032",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Muted Terracotta",
+"hex": "#C06443",
+"td": 0.8,
+"slug": "PC1002031",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Muted Mauve",
+"hex": "#A36D82",
+"td": 0.9,
+"slug": "PC1002030",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Muted Teal",
+"hex": "#5D989E",
+"td": 0.4,
+"slug": "PC1002029",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Muted Moss",
+"hex": "#92864F",
+"td": 0.3,
+"slug": "PC1002028",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Emerald Green",
+"hex": "#22624F",
+"td": 0.1,
+"slug": "PC1002027",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Wine Burgundy",
+"hex": "#753E4C",
+"td": 0.1,
+"slug": "PC1002026",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Raspberry Blue",
+"hex": "#5472D0",
+"td": 0.5,
+"slug": "PC1002025",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Seafoam Green",
+"hex": "#7DD4BE",
+"td": 1.1,
+"slug": "PC1002024",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Grass Green",
+"hex": "#32BC46",
+"td": 0.6,
+"slug": "PC1002023",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Electric Magenta",
+"hex": "#D33A6D",
+"td": 2.5,
+"slug": "PC1002022",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Sunshine Yellow",
+"hex": "#F9DA07",
+"td": 2.3,
+"slug": "PC1002021",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Pastel Periwinkle",
+"hex": "#ADB4E6",
+"td": 1.5,
+"slug": "PC1002020",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Pastel Watermelon",
+"hex": "#EE474B",
+"td": 2.4,
+"slug": "PC1002019",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Pastel Peach",
+"hex": "#F6BF8B",
+"td": 3.3,
+"slug": "PC1002018",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Pastel Mint",
+"hex": "#D2DEBB",
+"td": 2.9,
+"slug": "PC1002017",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Pastel Ice",
+"hex": "#A4D0DF",
+"td": 1.8,
+"slug": "PC1002016",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Pastel Candy",
+"hex": "#F0D6D9",
+"td": 2.9,
+"slug": "PC1002015",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Pastel Banana",
+"hex": "#F7D475",
+"td": 3.6,
+"slug": "PC1002014",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Muted White",
+"hex": "#BBADA4",
+"td": 0.7,
+"slug": "PC1002013",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Muted Red",
+"hex": "#D84B2E",
+"td": 1.4,
+"slug": "PC1002012",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Muted Purple",
+"hex": "#7C5C78",
+"td": 0.6,
+"slug": "PC1002011",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Muted Green",
+"hex": "#777E71",
+"td": 0.5,
+"slug": "PC1002010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Muted Blue",
+"hex": "#5F778E",
+"td": 0.5,
+"slug": "PC1002009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Lime Green",
+"hex": "#D7D602",
+"td": 2.4,
+"slug": "PC1002008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Electric Indigo",
+"hex": "#6858A9",
+"td": 0.3,
+"slug": "PC1002007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Ash Grey",
+"hex": "#485155",
+"td": 0.1,
+"slug": "PC1002006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Army Purple",
+"hex": "#36364A",
+"td": 0.2,
+"slug": "PC1002005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Army Light Green",
+"hex": "#AB8C02",
+"td": 0.8,
+"slug": "PC1002004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Army Brown",
+"hex": "#795A4D",
+"td": 0.1,
+"slug": "PC1002003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Lotus Pink",
+"hex": "#DD76C0",
+"td": 2.0,
+"slug": "PC1002002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Matte Sky Blue",
+"hex": "#1AC5FC",
+"td": 1.3,
+"slug": "PC1002001",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Silk Yellow",
+"hex": "#EEC810",
+"td": 3.6,
+"slug": "PC1001021",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Silk White",
+"hex": "#DFE4E4",
+"td": 4.2,
+"slug": "PC1001020",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Silk Teal",
+"hex": "#66C2B6",
+"td": 1.8,
+"slug": "PC1001019",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Silk Rose Gold",
+"hex": "#CBB0B1",
+"td": 2.2,
+"slug": "PC1001018",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Silk Rose",
+"hex": "#CF6076",
+"td": 2.5,
+"slug": "PC1001017",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Silk Red",
+"hex": "#C1443F",
+"td": 1.3,
+"slug": "PC1001016",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Silk Purple",
+"hex": "#786BB0",
+"td": 1.2,
+"slug": "PC1001015",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Silk Quartz Pink",
+"hex": "#DBBBBB",
+"td": 3.5,
+"slug": "PC1001014",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Silk Periwinkle",
+"hex": "#768EC7",
+"td": 1.3,
+"slug": "PC1001013",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Silk Peridot Green",
+"hex": "#7F865B",
+"td": 0.1,
+"slug": "PC1001012",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Silk Orange",
+"hex": "#EB6232",
+"td": 3.0,
+"slug": "PC1001011",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Silk Magenta",
+"hex": "#AA538E",
+"td": 2.1,
+"slug": "PC1001010",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Silk Lime",
+"hex": "#C4CF4C",
+"td": 2.9,
+"slug": "PC1001009",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Silk Light Blue",
+"hex": "#4CC1CB",
+"td": 1.9,
+"slug": "PC1001008",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Silk Gunmetal Grey",
+"hex": "#676B6A",
+"td": 0.5,
+"slug": "PC1001007",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Silk Green",
+"hex": "#55B687",
+"td": 1.0,
+"slug": "PC1001006",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Silk Dark Blue",
+"hex": "#23599A",
+"td": 0.6,
+"slug": "PC1001005",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Silk Chrome",
+"hex": "#85898B",
+"td": 0.3,
+"slug": "PC1001004",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Silk Brass",
+"hex": "#968162",
+"td": 0.8,
+"slug": "PC1001003",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Silk Blue",
+"hex": "#4999C9",
+"td": 1.3,
+"slug": "PC1001002",
+"source": "polymaker"
+},
+{
+"maker": "Polymaker",
+"type": "Panchroma™ PLA",
+"name": "Silk Black",
+"hex": "#363538",
+"td": 0.1,
+"slug": "PC1001001",
+"source": "polymaker"
+}
+]
+}

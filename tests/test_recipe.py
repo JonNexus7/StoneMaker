@@ -81,3 +81,16 @@ def test_filament_matching_warns_on_opacity():
     assert m["dark"]["pick"]["name"] == "Galaxy black"
     assert m["core"]["pick"]["name"] == "White"
     assert m["accent"]["warning"] and "opaque" in m["accent"]["warning"]
+
+
+def test_assign_tools_follows_what_is_loaded():
+    from stonemaker.recipe import assign_tools
+    nero = load_preset("marble/nero-marquina").filaments
+    jade_tools = [dict(f) for f in load_preset("jade/icy").filaments.values()]     # jade, natural, white, emerald
+    stone_tools = [{"name": "Natural", "color": "#E8E6D0", "td": 21}, {"name": "Black", "color": "#151515", "td": 0.5},
+                   {"name": "Grey", "color": "#9199A4", "td": 11.5}, {"name": "White", "color": "#FFFFFF", "td": 3.7}]
+    a = assign_tools(nero, stone_tools)
+    assert {r: t for r, (t, w) in a.items()} == {"dark": 2, "clear": 1, "accent": 3, "core": 4}
+    assert not any(w for _, w in a.values())
+    b = assign_tools(nero, jade_tools)               # stone look on a jade setup: black has no match
+    assert b["dark"][1]

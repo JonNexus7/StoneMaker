@@ -90,6 +90,25 @@ def cmd_match(args):
     return 0
 
 
+def cmd_filaments(args):
+    from . import filamentdb
+    if args.action == "update":
+        filamentdb.fetch(args.out)
+        return 0
+    doc = filamentdb.load()
+    if not doc:
+        print("No filament library yet: run 'stonemaker filaments update' (needs internet).")
+        return 1
+    hits = filamentdb.search(doc, " ".join(args.text or []), with_td=not args.all, limit=args.limit)
+    for h in hits:
+        td = "TD %4.1f" % h["td"] if h.get("td") is not None else "TD  ?  "
+        print("%s  %s  %s" % (h["hex"], td, filamentdb.label(h)))
+    print("%d shown. %s" % (len(hits), "; ".join(doc["credits"])))
+    if not doc.get("fetched"):
+        print("FilamentColors.xyz isn't downloaded yet: run 'stonemaker filaments update' (needs internet).")
+    return 0
+
+
 def build_parser():
     ap = argparse.ArgumentParser(prog="stonemaker", description="Layered-filament jade, marble and granite looks for multi-tool printers.")
     ap.add_argument("--version", action="version", version="StoneMaker " + __version__)
@@ -130,6 +149,14 @@ def build_parser():
     p.add_argument("code")
     p.add_argument("-o", "--out", required=True)
     p.set_defaults(func=cmd_unshare)
+
+    p = sub.add_parser("filaments", help="search the filament library, or update it from FilamentColors.xyz")
+    p.add_argument("action", choices=["search", "update"])
+    p.add_argument("text", nargs="*", help="words to search for, e.g. polymaker translucent")
+    p.add_argument("--all", action="store_true", help="also show filaments without a TD value")
+    p.add_argument("--limit", type=int, default=40)
+    p.add_argument("--out", help="update: where to save (default: your StoneMaker data folder)")
+    p.set_defaults(func=cmd_filaments)
 
     p = sub.add_parser("match", help="suggest which of your filaments to use for each role of a recipe")
     source(p)

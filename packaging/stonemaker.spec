@@ -8,7 +8,9 @@ root = SPECPATH + "/.."
 import glob
 import os
 
-datas = [(p, "stonemaker/presets/" + os.path.basename(os.path.dirname(p))) for p in glob.glob(root + "/stonemaker/presets/*/*.json")]
+datas = [(p, "stonemaker/presets/" + os.path.basename(os.path.dirname(p)))
+         for p in glob.glob(root + "/stonemaker/presets/*/*.json") + glob.glob(root + "/stonemaker/presets/*/*.jpg")]
+datas += [(p, "stonemaker/data") for p in glob.glob(root + "/stonemaker/data/*.json")]   # filament library snapshot
 datas += [(root + "/stonemaker/gui/icon.png", "stonemaker/gui"), (root + "/stonemaker/gui/icon.ico", "stonemaker/gui")]
 datas += collect_data_files("trimesh") + collect_data_files("pyvista")
 hidden = ["stonemaker.engines.jade", "stonemaker.engines.marble", "stonemaker.engines.granite", "stonemaker.preview",
