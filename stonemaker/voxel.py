@@ -5,7 +5,6 @@ import manifold3d as mf
 import numpy as np
 import trimesh
 from scipy import ndimage
-from skimage.draw import polygon as fill_poly
 
 
 def to_manifold(V, F):
@@ -43,6 +42,43 @@ class Grid:
         return np.array([self.xs[0], self.ys[0], self.zs[0]])
 
 
+def rasterize(polys, xs, ys):
+    """Even-odd fill of closed polygons onto the grid of pixel centres xs x ys, vectorised.
+
+    For each row, every edge crossing it toggles the pixels to its right; a running count along x then gives
+    inside (odd) and outside (even). Holes and nested islands come out right without knowing which is which.
+    """
+    nx, ny = len(xs), len(ys)
+    h = xs[1] - xs[0]
+    out = np.zeros((nx + 1, ny), np.int32)
+    segs = []
+    for poly in polys:
+        p = np.asarray(poly, float)
+        if len(p) >= 3:
+            segs.append(np.concatenate([p, np.roll(p, -1, axis=0)], axis=1))
+    if not segs:
+        return np.zeros((nx, ny), bool)
+    e = np.concatenate(segs)                                    # x0 y0 x1 y1
+    y0, y1 = e[:, 1], e[:, 3]
+    ylo, yhi = np.minimum(y0, y1), np.maximum(y0, y1)
+    j0 = np.ceil((ylo - ys[0]) / h).astype(np.int64)            # first row centre at or above the low end
+    j1 = np.ceil((yhi - ys[0]) / h).astype(np.int64)            # rows j0 .. j1-1 are crossed (half-open)
+    j0, j1 = np.clip(j0, 0, ny), np.clip(j1, 0, ny)
+    n = j1 - j0
+    keep = n > 0
+    e, j0, n = e[keep], j0[keep], n[keep]
+    if len(e) == 0:
+        return np.zeros((nx, ny), bool)
+    rep = np.repeat(np.arange(len(e)), n)
+    j = j0[rep] + (np.arange(rep.size) - np.repeat(np.cumsum(n) - n, n))
+    y = ys[j]
+    x0, yy0, x1, yy1 = e[rep, 0], e[rep, 1], e[rep, 2], e[rep, 3]
+    x = x0 + (y - yy0) * (x1 - x0) / (yy1 - yy0)
+    i = np.clip(np.ceil((x - xs[0]) / h).astype(np.int64), 0, nx)   # first pixel centre right of the crossing
+    np.add.at(out, (i, j), 1)
+    return (np.cumsum(out[:nx], axis=0) & 1).astype(bool)
+
+
 def voxelize(model, h=0.12, bed_is_surface=True, nearest=True, log=print):
     """Slice the solid layer by layer (exact even-odd fill), then measure depth with a z-chunked EDT.
 
@@ -61,12 +97,7 @@ def voxelize(model, h=0.12, bed_is_surface=True, nearest=True, log=print):
             continue
         if z >= hi[2]:
             break
-        layer = np.zeros((len(xs), len(ys)), bool)
-        for poly in model.slice(float(z)).to_polygons():
-            p = np.asarray(poly)
-            rr, cc = fill_poly((p[:, 0] - xs[0]) / h, (p[:, 1] - ys[0]) / h, shape=layer.shape)
-            layer[rr, cc] ^= True
-        inside[:, :, k] = layer
+        inside[:, :, k] = rasterize(model.slice(float(z)).to_polygons(), xs, ys)
     log("voxels %s, inside %.0f mm3 (mesh %.0f)" % (inside.shape, inside.sum() * h ** 3, model.volume()))
 
     # only depth up to a few mm matters (deeper is all core), so chunk along z to bound memory

@@ -82,7 +82,7 @@ stonemaker make bust.stl -p marble/nero-marquina --scale 65 -o bust.3mf
 
 Open the 3MF in Snapmaker Orca, OrcaSlicer or Bambu Studio. Each part is already assigned to its tool. Your own printer, filament and process profiles are used for everything else.
 
-A 26 mm test dome takes about 30 seconds. Big models take minutes and several GB of memory. If you run out, use a coarser grid, for example `--voxel 0.14`.
+A 26 mm test dome takes about 30 seconds. Big models take several minutes: an 80 mm tall dragon takes about 6 minutes and needs about 6 GB of memory. If you run out, use a coarser grid, for example `--voxel 0.14`.
 
 ## Presets
 
@@ -154,6 +154,7 @@ What worked on a Snapmaker U1 in Snapmaker Orca:
 - Spiral z-hop of 0.2 mm on all surfaces, and 0.8 mm retraction.
 - Give the prime tower an opaque white wall when white is on most layers, and never mix PLA and PETG on it. Place it beside the model.
 - Supports from the build plate only are usually enough.
+- StoneMaker places every model at the bed centre. If you load several onto one plate, press **Arrange** (A) before slicing.
 - Some fine hairs between parts are normal with this many tool changes. A quick pass with a hot-air gun removes them.
 - Judge colours on a white or neutral background, under daylight-balanced light (about 6000 K).
 

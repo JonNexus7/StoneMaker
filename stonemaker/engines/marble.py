@@ -13,7 +13,6 @@ import numpy as np
 
 from ..noise import hash_noise as vn, hash_turb
 from ..parts import by_precedence
-from ..voxel import points
 
 ROLES = ["dark", "clear", "core", "accent"]
 NEEDS_NEAREST = False
@@ -48,14 +47,12 @@ def _rel(P, net, p):
     return rel
 
 
-def generate(model, grid, p, log=print):
-    t = grid.t
-    near = grid.inside & (t < p["depth"])
-    P = points(grid, near)
-    tn = t[near] + grid.h / 2          # voxel-centre depth: the convention the stone presets were tuned with
+CHUNK = 2_000_000          # points worked on at once: keeps memory flat however big the model is
+
+
+def _layers(P, tn, p):
     body = p["body"]
-    fill = CODE[body["fill"]]
-    m = np.full(len(P), fill, np.int8)
+    m = np.full(len(P), CODE[body["fill"]], np.int8)
     z = 0.0
     for role, th in body["stack"]:
         m[(tn >= z) & (tn < z + th)] = CODE[role]
@@ -78,11 +75,26 @@ def generate(model, grid, p, log=print):
             g = fe["thick"][0] + (fe["thick"][1] - fe["thick"][0]) * prof ** fe.get("gamma", 0.8)
             m[vz & (tn >= sk) & (tn < sk + g)] = CODE[fe["role"]]
         taken |= rel < 1
-    surf = (tn >= 0.3) & (tn < 0.45)
-    log("just under the skin: " + ", ".join("%s %.0f%%" % (r, 100 * np.mean(m[surf] == CODE[r])) for r in ROLES if r != "clear"))
+    return m
+
+
+def generate(model, grid, p, log=print):
+    fill = CODE[p["body"]["fill"]]
     mat = np.zeros(grid.inside.shape, np.int8)
     mat[grid.inside] = fill
-    mat[near] = m
+    flat = np.flatnonzero(grid.inside & (grid.t < p["depth"]))
+    counts = np.zeros(5)
+    for c0 in range(0, len(flat), CHUNK):
+        idx = flat[c0:c0 + CHUNK]
+        ii = np.unravel_index(idx, grid.inside.shape)
+        P = np.stack([grid.xs[ii[0]], grid.ys[ii[1]], grid.zs[ii[2]]], 1)
+        tn = grid.t.ravel()[idx] + grid.h / 2      # voxel-centre depth: the convention the stone presets were tuned with
+        m = _layers(P, tn, p)
+        surf = (tn >= 0.3) & (tn < 0.45)
+        counts += np.bincount(m[surf], minlength=5)[:5]
+        mat.ravel()[idx] = m
+    tot = max(counts.sum(), 1)
+    log("just under the skin: " + ", ".join("%s %.0f%%" % (r, 100 * counts[CODE[r]] / tot) for r in ROLES if r != "clear"))
     return mat
 
 
