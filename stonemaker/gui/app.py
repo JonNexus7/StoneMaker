@@ -863,7 +863,10 @@ class MainWindow(QMainWindow):
         self.log_view.appendPlainText(msg)
 
     def _worker_log(self, tag, msg):
-        if tag in ("make", "display"):
+        if tag == "make" and self.making:
+            el = int(time.time() - self.make_t0)
+            self.log("[%d:%02d] %s" % (el // 60, el % 60, msg))
+        elif tag in ("make", "display"):
             self.log(msg)
         if tag == "make" and msg.startswith("Step "):
             self.make_step = msg

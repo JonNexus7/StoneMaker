@@ -78,11 +78,24 @@ def _layers(P, tn, p):
     return m
 
 
+def needed_depth(p):
+    """The deepest any layer in this recipe reaches; below it everything is the body fill."""
+    d = sum(th for _, th in p["body"]["stack"])
+    for f in p["features"]:
+        for zone in f.get("zones", []):
+            d = max([d] + [b for _, _, b in zone["layers"]])
+        fe = f.get("feather")
+        if fe:
+            d = max(d, max(fe["skin"]) + max(fe["thick"]))
+    return d
+
+
 def generate(model, grid, p, log=print):
     fill = CODE[p["body"]["fill"]]
+    depth = min(p["depth"], needed_depth(p) + grid.h)
     mat = np.zeros(grid.inside.shape, np.int8)
     mat[grid.inside] = fill
-    flat = np.flatnonzero(grid.inside & (grid.t < p["depth"]))
+    flat = np.flatnonzero(grid.inside & (grid.t < depth))
     counts = np.zeros(5)
     for c0 in range(0, len(flat), CHUNK):
         idx = flat[c0:c0 + CHUNK]

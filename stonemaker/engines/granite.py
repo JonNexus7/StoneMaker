@@ -64,7 +64,8 @@ def generate(model, grid, p, log=print):
     # ... then the voxels near the surface are labelled a chunk at a time
     mat = np.zeros(grid.inside.shape, np.int8)
     mat[grid.inside] = CODE["core"]
-    flat = np.flatnonzero(grid.inside & (grid.t < p["depth"]))
+    deepest = max([z1 for layers in p["layers"].values() for _, _, z1 in layers] + [0.0])
+    flat = np.flatnonzero(grid.inside & (grid.t < min(p["depth"], deepest + grid.h)))   # deeper is all core
     counts = np.zeros(4)
     for c0 in range(0, len(flat), CHUNK):
         idx = flat[c0:c0 + CHUNK]
