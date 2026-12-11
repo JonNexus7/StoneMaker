@@ -128,7 +128,8 @@ stonemaker match -c "SM1:eNpF..." -l my-filaments.json
 What worked on a Snapmaker U1 in Snapmaker Orca:
 
 - **Dry every filament first.** Wet filament strings badly through tool changes.
-- After opening the 3MF, press **Sync** so the filaments match the tools loaded on the printer. Then check the temperatures (translucent PLA about 215 °C, white 210 °C, black 220 °C).
+- After opening the 3MF, press **Sync** so the filaments match the tools loaded on the printer, and check that each tool has the right filament profile.
+- **Print translucent filaments a little hotter than opaque ones**, roughly 10 °C above what you'd use for the opaque white. Hotter layers fuse more completely, with fewer trapped air gaps, so the translucent parts come out clearer and show more depth. The best temperatures still depend on your filament and printer.
 - **Tool changes:** a 20 s preheat with standby at −60 °C removed the pause at each change.
 - Spiral z-hop of 0.2 mm on all surfaces, and 0.8 mm retraction.
 - Give the prime tower an opaque white wall when white is on most layers, and never mix PLA and PETG on it. Place it beside the model.
