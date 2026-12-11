@@ -31,15 +31,38 @@ You can use it to:
 
 It is a classical algorithm (noise fields, distance transforms and mesh booleans), not machine learning, so the same recipe always gives the same result.
 
-> **Status: early.** This first version is a command-line tool. A desktop app with sliders and bias painting is next. Every preset marked *tested* has been printed on a Snapmaker U1.
+> **Status: early.** There's a desktop app with sliders and a preview, and a command-line tool. Bias painting comes next. Every preset marked *tested* has been printed on a Snapmaker U1.
 
-## Install
+## The app
 
-Python 3.10 or newer:
+![The StoneMaker app](docs/images/app-screenshot.jpg)
+
+Open a model (or click **Test dome**), pick a preset, and adjust it with the sliders. Hover over any setting to see what it does. The preview updates a second or two after each change. It's approximate: it shows the pattern, its scale, and roughly how deep and how white each area will look. Set your own filaments in the **Filaments** box: colour, name, tool slot and TD. When you like it, click **Make 3MF**.
+
+**Save recipe**, **Open recipe**, **Copy share code** and **Paste share code** save and share your settings (see [Recipes](#recipes-save-and-share-your-settings)).
+
+**Windows:** download `StoneMaker-windows.zip` from the [Releases](https://github.com/JonNexus7/StoneMaker/releases) page, extract it, and run `StoneMaker.exe` inside the folder. Windows may warn that the app is from an unknown publisher, because it isn't code-signed: click **More info → Run anyway**. The folder also has `stonemaker-cli.exe`, the command-line tool.
+
+**From Python** (Windows, Mac or Linux): `pip install "stonemaker[gui] @ git+https://github.com/JonNexus7/StoneMaker"`, then run `stonemaker-gui`.
+
+## Install the command-line tool
+
+Python 3.10 to 3.14. (Python 3.15 is too new for now: one of the libraries StoneMaker uses has no ready-made 3.15 package yet.)
 
 ```bash
 pip install git+https://github.com/JonNexus7/StoneMaker
 ```
+
+**On Windows**, install Python 3.14 from python.org (tick "Add python.exe to PATH"). Then download this repository with **Code → Download ZIP**, extract it, open a terminal in the extracted folder and run:
+
+```
+py -3.14 -m pip install .
+py -3.14 -m stonemaker presets
+```
+
+Use `py -3.14 -m stonemaker` wherever this README says `stonemaker`. If Windows offers to change "App execution aliases" when you install Python, accept and switch on the Python entries.
+
+A preset that doesn't use a role (for example, Icy has no dark-green veins) makes a file with fewer than four parts. StoneMaker says which part it left out.
 
 ## Quick start
 
@@ -117,7 +140,8 @@ stonemaker match -c "SM1:eNpF..." -l my-filaments.json
 What worked on a Snapmaker U1 in Snapmaker Orca:
 
 - **Dry every filament first.** Wet filament strings badly through tool changes.
-- After opening the 3MF, press **Sync** so the filaments match the tools loaded on the printer. Then check the temperatures (translucent PLA about 215 °C, white 210 °C, black 220 °C).
+- After opening the 3MF, press **Sync** so the filaments match the tools loaded on the printer, and check that each tool has the right filament profile.
+- **Print translucent filaments a little hotter than opaque ones**, roughly 10 °C above what you'd use for the opaque white. Hotter layers fuse more completely, with fewer trapped air gaps, so the translucent parts come out clearer and show more depth. The best temperatures still depend on your filament and printer.
 - **Tool changes:** a 20 s preheat with standby at −60 °C removed the pause at each change.
 - Spiral z-hop of 0.2 mm on all surfaces, and 0.8 mm retraction.
 - Give the prime tower an opaque white wall when white is on most layers, and never mix PLA and PETG on it. Place it beside the model.
@@ -136,7 +160,8 @@ Code layout: `stonemaker/engines/` (jade, marble, granite), `recipe.py` (recipe 
 
 ## Roadmap
 
-- Desktop app: preset browser, sliders, a live preview, and bias painting (whiter / greener with opacity, gradient, vein and keep-clear brushes)
+- Bias painting in the app: whiter / greener with opacity, gradient, vein and keep-clear brushes
+- Mac and Linux app downloads
 - Filament lookup from FilamentColors.xyz, and calibration from a printed swatch photo
 - More granites (Bianco Sardo, Impala, coarse, salt-and-pepper), and the next round of Calacatta
 - A slicer plugin

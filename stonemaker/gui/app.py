@@ -1,0 +1,793 @@
+"""StoneMaker desktop app: pick a look, tune it with sliders, preview it on your model, make the 3MF."""
+import copy
+import os
+import sys
+import tempfile
+import traceback
+from pathlib import Path
+
+import numpy as np
+from PySide6.QtCore import QObject, QRunnable, QSettings, Qt, QThreadPool, QTimer, QUrl, Signal
+from PySide6.QtGui import QAction, QColor, QDesktopServices, QFont, QGuiApplication, QIcon, QKeySequence
+from PySide6.QtWidgets import (
+    QApplication, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog,
+    QFormLayout, QGridLayout, QGroupBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit, QMainWindow,
+    QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSlider, QSpinBox,
+    QSplitter, QToolBar, QVBoxLayout, QWidget,
+)
+
+from .. import __version__, engines
+from ..presets import list_presets
+from ..recipe import Recipe, RecipeError
+
+APP = "StoneMaker"
+KOFI = "https://ko-fi.com/jons618960"
+REPO = "https://github.com/JonNexus7/StoneMaker"
+
+# Friendly names for the settings people touch most; anything else falls back to its key.
+LABELS = {
+    "nat_share": "Waxy white share", "nat_skin": "Clear over white", "min_w": "Narrowest white patch",
+    "min_patch": "Smallest white patch", "feather": "Feather toward white", "dither": "Speckled edge width",
+    "flat_deg": "Flat-top angle", "size_mm": "Cloud size", "size_frac": "Cloud size (share of model)",
+    "grad": "Whiter low, greener high", "veinw": "Soft veining", "core_min": "Core no shallower than",
+    "core_role": "Deep core material", "bed_skin": "Layer the bottom face", "vmode": "Accent style",
+    "vshare": "Accent share", "vskin": "Skin over accent", "vskin_max": "Wandering skin over accent (max)",
+    "vmin": "Accent thinnest", "vmax": "Accent thickest", "vminarea": "Smallest accent piece",
+    "vnear": "Accent keeps clear of white", "vedge": "Accent edge softening", "vwid": "Main vein width",
+    "vwid2": "Second vein width", "vlambda": "Main vein spacing", "vlambda2": "Second vein spacing",
+    "vturb": "Vein turbulence", "vsec": "Second veins present", "seed": "Pattern seed",
+    "pattern_scale": "Pattern size", "width_scale": "Vein width", "turb_scale": "Vein turbulence",
+    "depth": "Layering depth", "grain": "Crystal size", "flake": "Flake size", "flake_share": "Black flake share",
+    "chalky": "Chalky feldspar share", "glassy": "Glassy feldspar share", "cluster": "Clumping",
+}
+CHOICES = {"vmode": ["ridge", "spots", "all", "sheet", "marble"], "core_role": ["core", "clear"]}
+ADVANCED = {"depth_u", "depth_mm", "body", "features", "layers"}      # edited as text
+SECTIONS = {"nat_share": "Waxy-white patches", "flat_deg": "Jade depth and clouds", "core_min": "Core",
+            "vmode": "Accent (veins, moss)", "vwid": "Sheet and marble accent styles", "seed": "Pattern",
+            "pattern_scale": "Veins", "grain": "Crystals"}
+ROLE_HELP = {
+    "skin": "Translucent jade-green filament: the skin over everything",
+    "clear": "Natural (uncoloured) filament: clear layers and waxy-white patches",
+    "core": "Opaque white filament: the core",
+    "accent": "Darker translucent filament: veins and moss (jade) or grey layers (stone)",
+    "dark": "Black filament: dark body or vein spines",
+    "flake": "Black filament: biotite flakes",
+}
+
+
+# ------------------------------------------------------------------ background work
+class _Signals(QObject):
+    done = Signal(object)
+    failed = Signal(str)
+    log = Signal(str)
+
+
+class Job(QRunnable):
+    def __init__(self, fn, *args, **kw):
+        super().__init__()
+        self.fn, self.args, self.kw = fn, args, kw
+        self.sig = _Signals()
+
+    def run(self):
+        try:
+            res = self.fn(*self.args, log=self.sig.log.emit, **self.kw)
+        except (RecipeError, ValueError, OSError, MemoryError) as e:
+            self.sig.failed.emit(str(e) or e.__class__.__name__)
+            return
+        except Exception:
+            self.sig.failed.emit(traceback.format_exc(limit=6))
+            return
+        self.sig.done.emit(res)
+
+
+def _preview_job(model_path, recipe, scale, display, log):
+    from ..preview import make_preview
+    return make_preview(model_path, recipe, scale, log=log, display=display)
+
+
+def _display_job(model_path, scale, log):
+    from ..preview import display_mesh
+    from ..voxel import load_model
+    load_model(model_path, scale)                 # fails early with a clear message if the mesh is not a solid
+    return display_mesh(model_path, scale)
+
+
+def _make_job(model_path, recipe, out, scale, voxel, bed, log):
+    from ..pipeline import make
+    return make(model_path, recipe, out, scale=scale, voxel=voxel, bed_center=bed, log=log)
+
+
+def _test_dome():
+    import manifold3d as mf
+    import trimesh
+    p = Path(tempfile.gettempdir()) / "stonemaker-test-dome.stl"
+    if not p.exists():
+        R = 13.0
+        dome = mf.Manifold.sphere(1.0, 160).scale([R, R, R]) ^ mf.Manifold.cube([4 * R, 4 * R, 2 * R]).translate([-2 * R, -2 * R, 0])
+        m = dome.to_mesh()
+        trimesh.Trimesh(np.asarray(m.vert_properties)[:, :3], np.asarray(m.tri_verts)).export(p)
+    return str(p)
+
+
+# ------------------------------------------------------------------ widgets
+class NumberRow(QWidget):
+    """Slider plus spin box for one numeric setting; optional on/off box for settings that can be unset."""
+    changed = Signal()
+
+    def __init__(self, key, spec, value):
+        super().__init__()
+        dflt, lo, hi, unit, _ = spec
+        self.key, self.lo, self.hi = key, lo, hi
+        self.is_int = isinstance(dflt, int) and not isinstance(dflt, bool)
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        self.toggle = None
+        if dflt is None:
+            self.toggle = QCheckBox()
+            self.toggle.setToolTip("Off: not used")
+            self.toggle.setChecked(value is not None)
+            self.toggle.toggled.connect(self._toggled)
+            lay.addWidget(self.toggle)
+        self.slider = QSlider(Qt.Horizontal)
+        self.slider.setRange(0, 1000)
+        self.spin = QSpinBox() if self.is_int else QDoubleSpinBox()
+        self.spin.setRange(lo, hi)
+        if not self.is_int:
+            self.spin.setDecimals(2)
+            self.spin.setSingleStep(self._step())
+        if unit:
+            self.spin.setSuffix(" " + unit)
+        self.spin.setFixedWidth(92)
+        if not self.is_int:
+            lay.addWidget(self.slider, 1)
+        else:
+            lay.addStretch(1)
+        lay.addWidget(self.spin)
+        self.set_value(value)
+        self.slider.valueChanged.connect(self._from_slider)
+        self.spin.valueChanged.connect(self._from_spin)
+
+    def _step(self):
+        span = self.hi - self.lo
+        return 0.01 if span <= 2 else (0.05 if span <= 10 else 0.5)
+
+    def _toggled(self, on):
+        self.slider.setEnabled(on)
+        self.spin.setEnabled(on)
+        self.changed.emit()
+
+    def set_value(self, v):
+        on = v is not None
+        if self.toggle:
+            self.toggle.setChecked(on)
+            self.slider.setEnabled(on)
+            self.spin.setEnabled(on)
+        if v is None:
+            v = self.lo
+        self.spin.blockSignals(True)
+        self.slider.blockSignals(True)
+        self.spin.setValue(v)
+        self.slider.setValue(int(round(1000 * (v - self.lo) / max(self.hi - self.lo, 1e-9))))
+        self.spin.blockSignals(False)
+        self.slider.blockSignals(False)
+
+    def _from_slider(self, i):
+        v = self.lo + (self.hi - self.lo) * i / 1000
+        self.spin.blockSignals(True)
+        self.spin.setValue(v)
+        self.spin.blockSignals(False)
+        self.changed.emit()
+
+    def _from_spin(self, v):
+        self.slider.blockSignals(True)
+        self.slider.setValue(int(round(1000 * (v - self.lo) / max(self.hi - self.lo, 1e-9))))
+        self.slider.blockSignals(False)
+        self.changed.emit()
+
+    def value(self):
+        if self.toggle and not self.toggle.isChecked():
+            return None
+        v = self.spin.value()
+        return int(v) if self.is_int else round(float(v), 3)
+
+
+class ColorButton(QPushButton):
+    changed = Signal(str)
+
+    def __init__(self, hexc):
+        super().__init__()
+        self.setFixedSize(34, 24)
+        self.set_color(hexc)
+        self.clicked.connect(self._pick)
+
+    def set_color(self, hexc):
+        self.hexc = hexc or "#808080"
+        self.setStyleSheet("background:%s; border:1px solid #777; border-radius:3px;" % self.hexc)
+
+    def _pick(self):
+        c = QColorDialog.getColor(QColor(self.hexc), self, "Filament colour")
+        if c.isValid():
+            self.set_color(c.name().upper())
+            self.changed.emit(self.hexc)
+
+
+class TextDialog(QDialog):
+    def __init__(self, parent, title, text, hint="", readonly=False):
+        super().__init__(parent)
+        self.setWindowTitle(title)
+        self.resize(560, 420)
+        lay = QVBoxLayout(self)
+        if hint:
+            lab = QLabel(hint)
+            lab.setWordWrap(True)
+            lay.addWidget(lab)
+        self.edit = QPlainTextEdit(text)
+        self.edit.setFont(QFont("Consolas" if sys.platform == "win32" else "Monospace", 10))
+        self.edit.setReadOnly(readonly)
+        lay.addWidget(self.edit)
+        bb = QDialogButtonBox(QDialogButtonBox.Close if readonly else QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        bb.accepted.connect(self.accept)
+        bb.rejected.connect(self.reject)
+        lay.addWidget(bb)
+
+
+# ------------------------------------------------------------------ main window
+class MainWindow(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("%s %s" % (APP, __version__))
+        self.resize(1400, 900)
+        self.settings = QSettings(APP, APP)
+        self.pool = QThreadPool.globalInstance()
+        self.presets = list_presets()
+        self.recipe = None
+        self.model_path = None
+        self.display = None
+        self.preview_busy = False
+        self.preview_dirty = False
+        self.making = False
+        self.first_view = True
+        self.param_rows = {}
+
+        self.timer = QTimer(self)
+        self.timer.setSingleShot(True)
+        self.timer.setInterval(600)
+        self.timer.timeout.connect(self.start_preview)
+
+        self._build_toolbar()
+        self._build_body()
+        self.statusBar().showMessage("Open a model, or try the test dome.")
+        self.load_preset(self.settings.value("preset", "jade/icy"))
+
+    # ---------- layout
+    def _build_toolbar(self):
+        tb = QToolBar("Main")
+        tb.setMovable(False)
+        tb.setToolButtonStyle(Qt.ToolButtonTextOnly)
+        self.addToolBar(tb)
+
+        def act(text, slot, key=None, tip=None):
+            a = QAction(text, self)
+            a.triggered.connect(slot)
+            if key:
+                a.setShortcut(QKeySequence(key))
+            if tip:
+                a.setToolTip(tip)
+            tb.addAction(a)
+            return a
+
+        act("Open model…", self.open_model, "Ctrl+O", "Open an STL, OBJ, 3MF or PLY of one closed solid")
+        act("Test dome", self.use_test_dome, tip="Load a 26 mm dome to try looks quickly")
+        tb.addSeparator()
+        act("Open recipe…", self.open_recipe, tip="Load a saved .stone.json recipe")
+        act("Save recipe…", self.save_recipe, "Ctrl+S", "Save these settings and filaments as a recipe file")
+        act("Copy share code", self.copy_code, tip="Copy a one-line code anyone can paste into StoneMaker")
+        act("Paste share code…", self.paste_code, tip="Load settings from a share code someone posted")
+        tb.addSeparator()
+        self.make_action = act("Make 3MF…", self.make_3mf, "Ctrl+M", "Build the full-quality multi-part 3MF")
+        spacer = QWidget()
+        spacer.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        tb.addWidget(spacer)
+        act("About", self.about)
+
+    def _build_body(self):
+        split = QSplitter()
+        # left: controls
+        self.side = QWidget()
+        side_lay = QVBoxLayout(self.side)
+        side_lay.setContentsMargins(8, 8, 8, 8)
+
+        look = QGroupBox("Look")
+        f = QFormLayout(look)
+        self.preset_box = QComboBox()
+        for name, path in self.presets.items():
+            r = Recipe.load(path)
+            label = "%s  (%s)" % (r.name, name.split("/")[0]) + ("  draft" if r.status == "draft" else "")
+            self.preset_box.addItem(label, name)
+        self.preset_box.activated.connect(lambda i: self.load_preset(self.preset_box.itemData(i)))
+        f.addRow("Preset", self.preset_box)
+        self.name_edit = QLineEdit()
+        self.name_edit.textEdited.connect(self._name_changed)
+        f.addRow("Name", self.name_edit)
+        self.notes = QLabel()
+        self.notes.setWordWrap(True)
+        self.notes.setStyleSheet("color:#555;")
+        f.addRow(self.notes)
+        side_lay.addWidget(look)
+
+        self.fil_box = QGroupBox("Filaments")
+        self.fil_grid = QGridLayout(self.fil_box)
+        side_lay.addWidget(self.fil_box)
+
+        self.set_box = QGroupBox("Settings")
+        self.set_form = QFormLayout(self.set_box)
+        self.set_form.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
+        side_lay.addWidget(self.set_box)
+
+        pr = QGroupBox("Model")
+        pf = QFormLayout(pr)
+        self.model_label = QLabel("No model yet")
+        self.model_label.setWordWrap(True)
+        pf.addRow(self.model_label)
+        self.scale_spin = QDoubleSpinBox()
+        self.scale_spin.setRange(1, 1000)
+        self.scale_spin.setValue(100)
+        self.scale_spin.setSuffix(" %")
+        self.scale_spin.editingFinished.connect(self._scale_changed)
+        pf.addRow("Scale", self.scale_spin)
+        self.size_label = QLabel("")
+        pf.addRow("Size", self.size_label)
+        self.voxel_spin = QDoubleSpinBox()
+        self.voxel_spin.setRange(0.0, 0.3)
+        self.voxel_spin.setSingleStep(0.01)
+        self.voxel_spin.setDecimals(2)
+        self.voxel_spin.setSpecialValueText("Automatic")
+        self.voxel_spin.setSuffix(" mm")
+        self.voxel_spin.setToolTip("Grid size for Make 3MF. Automatic is 0.1 mm (0.12 mm for big jade models). "
+                                   "Larger is faster and uses less memory but loses fine detail.")
+        pf.addRow("Detail (Make 3MF)", self.voxel_spin)
+        self.bed_edit = QLineEdit(self.settings.value("bed", "135,135"))
+        self.bed_edit.setToolTip("x,y of the bed centre in mm, where the model is placed (135,135 for a 270 mm bed)")
+        pf.addRow("Bed centre", self.bed_edit)
+        side_lay.addWidget(pr)
+        side_lay.addStretch(1)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(self.side)
+        scroll.setMinimumWidth(430)
+        split.addWidget(scroll)
+
+        # right: 3D view and log
+        right = QSplitter(Qt.Vertical)
+        view_holder = QWidget()
+        vl = QVBoxLayout(view_holder)
+        vl.setContentsMargins(0, 0, 0, 0)
+        from pyvistaqt import QtInteractor
+        self.plotter = QtInteractor(view_holder)
+        self.plotter.set_background("#ececec")
+        vl.addWidget(self.plotter.interactor)
+        self.hint = QLabel("Preview is approximate: it shows pattern, scale and roughly how deep and how white areas "
+                           "look. Judge final colours on a test print.")
+        self.hint.setWordWrap(True)
+        self.hint.setStyleSheet("color:#666; padding:4px;")
+        vl.addWidget(self.hint)
+        right.addWidget(view_holder)
+        self.log_view = QPlainTextEdit()
+        self.log_view.setReadOnly(True)
+        self.log_view.setMaximumBlockCount(2000)
+        self.log_view.setFont(QFont("Consolas" if sys.platform == "win32" else "Monospace", 9))
+        right.addWidget(self.log_view)
+        right.setSizes([700, 160])
+        split.addWidget(right)
+        split.setSizes([460, 940])
+        self.setCentralWidget(split)
+
+        self.progress = QProgressBar()
+        self.progress.setMaximumWidth(220)
+        self.progress.setRange(0, 0)
+        self.progress.hide()
+        self.statusBar().addPermanentWidget(self.progress)
+        self._show_empty()
+
+    def _show_empty(self):
+        self.plotter.clear()
+        self.plotter.add_text("Open a model (STL, OBJ, 3MF, PLY)\nor click Test dome", position="upper_left",
+                              font_size=12, color="#555555")
+        self.plotter.render()
+
+    # ---------- recipe <-> widgets
+    def set_recipe(self, recipe):
+        self.recipe = recipe
+        self.name_edit.setText(recipe.name)
+        self.notes.setText(recipe.notes or "")
+        self._build_filaments()
+        self._build_settings()
+        self.request_preview()
+
+    def load_preset(self, name):
+        if name not in self.presets:
+            name = next(iter(self.presets))
+        i = self.preset_box.findData(name)
+        self.preset_box.setCurrentIndex(i)
+        self.settings.setValue("preset", name)
+        self.set_recipe(Recipe.load(self.presets[name]))
+
+    def _name_changed(self, text):
+        self.recipe.name = text
+
+    def _touched(self):
+        if self.recipe.status != "custom":
+            self.recipe.status = "custom"
+            self.preset_box.setToolTip("Changed from the preset")
+
+    def _build_filaments(self):
+        while self.fil_grid.count():
+            w = self.fil_grid.takeAt(0).widget()
+            if w:
+                w.deleteLater()
+        for c, h in enumerate(["Role", "", "Filament", "Slot", "TD"]):
+            lab = QLabel("<b>%s</b>" % h)
+            self.fil_grid.addWidget(lab, 0, c)
+        for row, role in enumerate(self.recipe.roles, 1):
+            f = self.recipe.filaments[role]
+            lab = QLabel(role.capitalize())
+            lab.setToolTip(ROLE_HELP.get(role, ""))
+            col = ColorButton(f.get("color"))
+            name = QLineEdit(f.get("name") or "")
+            slot = QSpinBox()
+            slot.setRange(1, 16)
+            slot.setValue(f.get("slot", row))
+            slot.setToolTip("Tool / filament slot this role prints with")
+            td = QDoubleSpinBox()
+            td.setRange(0, 100)
+            td.setDecimals(1)
+            td.setSpecialValueText("?")
+            td.setValue(f.get("td") or 0)
+            td.setToolTip("Transmission distance (HueForge TD). Low = opaque, high = clear. ? = unknown.")
+            col.changed.connect(lambda v, r=role: self._fil_set(r, "color", v, preview=True))
+            name.textEdited.connect(lambda v, r=role: self._fil_set(r, "name", v))
+            slot.valueChanged.connect(lambda v, r=role: self._fil_set(r, "slot", int(v)))
+            td.valueChanged.connect(lambda v, r=role: self._fil_set(r, "td", float(v) or None, preview=True))
+            for c, w in enumerate([lab, col, name, slot, td]):
+                self.fil_grid.addWidget(w, row, c)
+        self.fil_grid.setColumnStretch(2, 1)
+
+    def _fil_set(self, role, key, value, preview=False):
+        self.recipe.filaments[role][key] = value
+        self._touched()
+        if preview:
+            self.request_preview()
+
+    def _build_settings(self):
+        while self.set_form.rowCount():
+            self.set_form.removeRow(0)
+        self.param_rows = {}
+        spec = engines.get(self.recipe.engine).PARAMS
+        for key, s in spec.items():
+            if key in ADVANCED:
+                continue
+            if key in SECTIONS:
+                head = QLabel(SECTIONS[key])
+                head.setStyleSheet("font-weight:600; color:#333; margin-top:8px;")
+                self.set_form.addRow(head)
+            label = QLabel(LABELS.get(key, key.replace("_", " ").capitalize()))
+            label.setToolTip(s[4])
+            v = self.recipe.params[key]
+            if key in CHOICES:
+                w = QComboBox()
+                w.addItems(CHOICES[key])
+                w.setCurrentText(str(v))
+                w.currentTextChanged.connect(lambda t, k=key: self._param_set(k, t))
+            elif isinstance(s[0], bool):
+                w = QCheckBox()
+                w.setChecked(bool(v))
+                w.toggled.connect(lambda b, k=key: self._param_set(k, bool(b)))
+            else:
+                w = NumberRow(key, s, v)
+                w.changed.connect(lambda k=key, ww=w: self._param_set(k, ww.value()))
+            w.setToolTip(s[4])
+            self.param_rows[key] = w
+            self.set_form.addRow(label, w)
+        adv = [k for k in spec if k in ADVANCED]
+        if adv:
+            b = QPushButton("Advanced layers…")
+            b.setToolTip("Edit the layer structure (%s) as text" % ", ".join(adv))
+            b.clicked.connect(self.edit_advanced)
+            self.set_form.addRow(b)
+        reset = QPushButton("Reset to preset")
+        reset.clicked.connect(lambda: self.load_preset(self.preset_box.currentData()))
+        self.set_form.addRow(reset)
+
+    def _param_set(self, key, value):
+        self.recipe.params[key] = value
+        self._touched()
+        self.request_preview()
+
+    def edit_advanced(self):
+        import json
+        spec = engines.get(self.recipe.engine).PARAMS
+        keys = [k for k in spec if k in ADVANCED]
+        text = json.dumps({k: self.recipe.params[k] for k in keys}, indent=2)
+        dlg = TextDialog(self, "Advanced layers", text,
+                         "Layer structure as JSON. Roles: %s. Depths are in mm from the surface." % ", ".join(self.recipe.roles))
+        if dlg.exec() != QDialog.Accepted:
+            return
+        try:
+            new = json.loads(dlg.edit.toPlainText())
+            params = copy.deepcopy(self.recipe.params)
+            params.update({k: v for k, v in new.items() if k in keys})
+            Recipe(self.recipe.engine, params, self.recipe.filaments)          # validates
+        except (ValueError, RecipeError) as e:
+            QMessageBox.warning(self, APP, "Those layers aren't valid:\n%s" % e)
+            return
+        self.recipe.params = params
+        self._touched()
+        self.request_preview()
+
+    # ---------- model
+    def open_model(self):
+        d = self.settings.value("model_dir", str(Path.home()))
+        path, _ = QFileDialog.getOpenFileName(self, "Open model", d, "3D models (*.stl *.obj *.3mf *.ply);;All files (*)")
+        if path:
+            self.settings.setValue("model_dir", str(Path(path).parent))
+            self.set_model(path)
+
+    def use_test_dome(self):
+        self.set_model(_test_dome(), "Test dome (26 mm)")
+
+    def set_model(self, path, label=None):
+        self.model_path = path
+        self.model_label.setText(label or Path(path).name)
+        self.first_view = True
+        self.load_display()
+
+    def _scale_changed(self):
+        if self.model_path:
+            self.load_display()
+
+    def load_display(self):
+        self.display = None
+        self.busy("Loading model…")
+        job = Job(_display_job, self.model_path, self.scale_spin.value() / 100)
+        job.sig.done.connect(self._display_ready)
+        job.sig.failed.connect(self._model_failed)
+        job.sig.log.connect(self.log)
+        self.pool.start(job)
+
+    def _display_ready(self, tm):
+        self.display = tm
+        ext = np.ptp(np.asarray(tm.vertices), axis=0)
+        self.size_label.setText("%.1f × %.1f × %.1f mm" % tuple(ext))
+        self.idle()
+        self.show_mesh(np.asarray(tm.vertices), np.asarray(tm.faces), None)
+        self.request_preview(now=True)
+
+    def _model_failed(self, msg):
+        self.idle()
+        self.model_path = None
+        self.model_label.setText("No model yet")
+        self._show_empty()
+        QMessageBox.warning(self, APP, "That model can't be used:\n\n%s\n\nStoneMaker needs one closed, watertight solid. "
+                            "Repair it (for example in your slicer or Meshmixer) and try again." % msg.splitlines()[-1])
+
+    # ---------- preview
+    def request_preview(self, now=False):
+        if not self.model_path or self.display is None:
+            return
+        if now:
+            self.timer.stop()
+            self.start_preview()
+        else:
+            self.timer.start()
+
+    def start_preview(self):
+        if self.preview_busy:
+            self.preview_dirty = True
+            return
+        if not self.model_path or self.display is None:
+            return
+        self.preview_busy = True
+        self.preview_dirty = False
+        self.busy("Updating preview…")
+        rec = Recipe(self.recipe.engine, copy.deepcopy(self.recipe.params), copy.deepcopy(self.recipe.filaments))
+        job = Job(_preview_job, self.model_path, rec, self.scale_spin.value() / 100, self.display)
+        job.sig.done.connect(self._preview_ready)
+        job.sig.failed.connect(self._preview_failed)
+        self.pool.start(job)
+
+    def _preview_ready(self, p):
+        self.preview_busy = False
+        self.show_mesh(p.vertices, p.faces, p.colors)
+        self.idle("Preview updated (grid %.2f mm)." % p.voxel)
+        if self.preview_dirty:
+            self.start_preview()
+
+    def _preview_failed(self, msg):
+        self.preview_busy = False
+        self.idle()
+        self.log("Preview failed:\n" + msg)
+        self.statusBar().showMessage("Preview failed; see the log below.")
+
+    def show_mesh(self, V, F, colors):
+        import pyvista as pv
+        mesh = pv.PolyData(V, np.hstack([np.full((len(F), 1), 3), F]).ravel())
+        cam = None if self.first_view else self.plotter.camera_position
+        self.plotter.clear()
+        if colors is None:
+            self.plotter.add_mesh(mesh, color="#d9d9d9", smooth_shading=True)
+        else:
+            mesh["rgb"] = colors
+            self.plotter.add_mesh(mesh, scalars="rgb", rgb=True, smooth_shading=True, specular=0.35, specular_power=20)
+        if cam is None:
+            self.plotter.view_isometric()
+            self.plotter.reset_camera()
+            self.first_view = False
+        else:
+            self.plotter.camera_position = cam
+        self.plotter.render()
+
+    # ---------- recipes
+    def open_recipe(self):
+        d = self.settings.value("recipe_dir", str(Path.home()))
+        path, _ = QFileDialog.getOpenFileName(self, "Open recipe", d, "StoneMaker recipes (*.stone.json *.json)")
+        if not path:
+            return
+        try:
+            r = Recipe.load(path)
+        except RecipeError as e:
+            QMessageBox.warning(self, APP, str(e))
+            return
+        self.settings.setValue("recipe_dir", str(Path(path).parent))
+        self.set_recipe(r)
+        self.statusBar().showMessage("Loaded recipe %s" % r.name)
+
+    def save_recipe(self):
+        d = self.settings.value("recipe_dir", str(Path.home()))
+        safe = "".join(ch for ch in self.recipe.name if ch.isalnum() or ch in " -_").strip() or "recipe"
+        path, _ = QFileDialog.getSaveFileName(self, "Save recipe", str(Path(d) / (safe + ".stone.json")),
+                                              "StoneMaker recipes (*.stone.json)")
+        if not path:
+            return
+        try:
+            Recipe.from_dict(self.recipe.to_dict())
+            self.recipe.save(path)
+        except (RecipeError, OSError) as e:
+            QMessageBox.warning(self, APP, str(e))
+            return
+        self.settings.setValue("recipe_dir", str(Path(path).parent))
+        self.statusBar().showMessage("Saved %s" % path)
+
+    def copy_code(self):
+        try:
+            code = Recipe.from_dict(self.recipe.to_dict()).share_code()
+        except RecipeError as e:
+            QMessageBox.warning(self, APP, str(e))
+            return
+        QGuiApplication.clipboard().setText(code)
+        self.statusBar().showMessage("Share code copied (%d characters). Paste it anywhere." % len(code))
+
+    def paste_code(self):
+        clip = QGuiApplication.clipboard().text().strip()
+        text, ok = QInputDialog.getMultiLineText(self, "Paste share code", "Share code (starts with SM1:)",
+                                                 clip if clip.startswith("SM1:") else "")
+        if not ok or not text.strip():
+            return
+        try:
+            r = Recipe.from_share_code(text)
+        except RecipeError as e:
+            QMessageBox.warning(self, APP, str(e))
+            return
+        self.set_recipe(r)
+        fil = "\n".join("  %s: %s (slot %s)" % (role, f.get("name"), f.get("slot")) for role, f in r.filaments.items())
+        QMessageBox.information(self, APP, "Loaded \"%s\"%s.\n\nIt was made with these filaments:\n%s\n\n"
+                                "Change them to yours in the Filaments box if they differ."
+                                % (r.name, (" by " + r.author) if r.author else "", fil))
+
+    # ---------- make
+    def make_3mf(self):
+        if self.making:
+            return
+        if not self.model_path:
+            QMessageBox.information(self, APP, "Open a model first.")
+            return
+        try:
+            bed = tuple(float(x) for x in self.bed_edit.text().split(","))
+            assert len(bed) == 2
+        except (ValueError, AssertionError):
+            QMessageBox.warning(self, APP, "Bed centre should look like 135,135")
+            return
+        self.settings.setValue("bed", self.bed_edit.text())
+        d = self.settings.value("out_dir", str(Path(self.model_path).parent))
+        stem = Path(self.model_path).stem
+        safe = "".join(ch for ch in "%s - %s" % (stem, self.recipe.name) if ch.isalnum() or ch in " -_").strip()
+        out, _ = QFileDialog.getSaveFileName(self, "Save 3MF", str(Path(d) / (safe + ".3mf")), "3MF (*.3mf)")
+        if not out:
+            return
+        self.settings.setValue("out_dir", str(Path(out).parent))
+        self.making = True
+        self.make_action.setEnabled(False)
+        self.busy("Making 3MF… this takes from half a minute to several minutes")
+        rec = Recipe(self.recipe.engine, copy.deepcopy(self.recipe.params), copy.deepcopy(self.recipe.filaments), self.recipe.name)
+        job = Job(_make_job, self.model_path, rec, out, self.scale_spin.value() / 100, self.voxel_spin.value() or None, bed)
+        job.sig.log.connect(self.log)
+        job.sig.done.connect(self._made)
+        job.sig.failed.connect(self._make_failed)
+        self.pool.start(job)
+
+    def _made(self, out):
+        self.making = False
+        self.make_action.setEnabled(True)
+        self.idle("Saved %s" % out)
+        box = QMessageBox(self)
+        box.setWindowTitle(APP)
+        box.setText("Saved:\n%s\n\nOpen it in your slicer, press Sync so filaments match the loaded tools, "
+                    "and check each part is on its tool." % out)
+        show = box.addButton("Show in folder", QMessageBox.ActionRole)
+        box.addButton(QMessageBox.Ok)
+        box.exec()
+        if box.clickedButton() is show:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(out).parent)))
+
+    def _make_failed(self, msg):
+        self.making = False
+        self.make_action.setEnabled(True)
+        self.idle()
+        self.log("Make 3MF failed:\n" + msg)
+        hint = ""
+        if "Memory" in msg:
+            hint = "\n\nThe computer ran out of memory. Try a larger Detail value (for example 0.14 mm) or a smaller scale."
+        QMessageBox.warning(self, APP, "Making the 3MF failed:\n\n%s%s" % (msg.strip().splitlines()[-1], hint))
+
+    # ---------- misc
+    def log(self, msg):
+        self.log_view.appendPlainText(msg)
+
+    def busy(self, msg):
+        self.statusBar().showMessage(msg)
+        self.progress.show()
+
+    def idle(self, msg=None):
+        if not (self.preview_busy or self.making):
+            self.progress.hide()
+        if msg:
+            self.statusBar().showMessage(msg)
+
+    def about(self):
+        box = QMessageBox(self)
+        box.setWindowTitle("About " + APP)
+        box.setTextFormat(Qt.RichText)
+        box.setText("<b>StoneMaker %s</b><br>Layered-filament jade, marble and granite looks for multi-tool printers."
+                    "<br><br>Free and open source under GPL-3.0.<br><a href='%s'>%s</a><br><br>"
+                    "If it's useful to you, you can <a href='%s'>support it on Ko-fi</a>." % (__version__, REPO, REPO, KOFI))
+        box.exec()
+
+    def closeEvent(self, e):
+        if self.making and QMessageBox.question(self, APP, "A 3MF is still being made. Quit anyway?") != QMessageBox.Yes:
+            e.ignore()
+            return
+        self.plotter.close()
+        super().closeEvent(e)
+
+
+def main():
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("StoneMaker.App")
+        except Exception:
+            pass
+    app = QApplication(sys.argv)
+    app.setApplicationName(APP)
+    icon = Path(__file__).with_name("icon.png")
+    if icon.exists():
+        app.setWindowIcon(QIcon(str(icon)))
+    w = MainWindow()
+    w.show()
+    if len(sys.argv) > 1 and os.path.exists(sys.argv[1]):
+        w.set_model(sys.argv[1])
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

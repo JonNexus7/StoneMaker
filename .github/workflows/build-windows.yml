@@ -1,0 +1,34 @@
+name: build-windows
+# Builds the Windows app. It runs on pull requests that change the app (download the zip from the run's
+# Artifacts), by hand from the Actions tab ("Run workflow"), and on tags like v0.2.0, which also attach
+# the zip to a GitHub release.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["stonemaker/**", "packaging/**", "pyproject.toml", ".github/workflows/build-windows.yml"]
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install .[gui] pyinstaller
+      - run: pyinstaller --noconfirm packaging/stonemaker.spec
+      - name: Check the command line works when bundled
+        run: dist\StoneMaker\stonemaker-cli.exe presets
+      - run: Compress-Archive -Path dist\StoneMaker -DestinationPath StoneMaker-windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StoneMaker-windows
+          path: StoneMaker-windows.zip
+          retention-days: 30
+      - if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: StoneMaker-windows.zip

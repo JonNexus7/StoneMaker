@@ -45,7 +45,10 @@ def make(model_path, recipe, out_path, scale=1.0, voxel=None, bed_center=(135.0,
         V, F = to_arrays(built[code], min_body=0.05 if code == 2 else 0.5) if code in built else ([], [])
         f = recipe.filaments[role]
         label = "%s - %s (slot %d)" % (role.capitalize(), f.get("name") or role, f["slot"])
-        log("%-40s %8d faces" % (label, len(F)))
+        if len(F):
+            log("%-40s %8d faces" % (label, len(F)))
+        else:
+            log("%-40s not used by this recipe, left out of the file" % label)
         parts.append({"name": label, "slot": f["slot"], "V": V, "F": F,
                       "infill": "15%" if code == fill else "100%", "pattern": "lightning" if code == fill else None})
     size = write_3mf(out_path, parts, title or "%s (StoneMaker)" % recipe.name, bed_center)
