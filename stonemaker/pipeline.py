@@ -1,4 +1,5 @@
 """Model in, layered multi-part 3MF out."""
+import os
 import time
 
 from . import engines
@@ -55,6 +56,8 @@ def make(model_path, recipe, out_path, scale=1.0, voxel=None, bed_center=(135.0,
         parts.append({"name": label, "slot": f["slot"], "V": V, "F": F,
                       "infill": "15%" if code == fill else "100%", "pattern": "lightning" if code == fill else None})
     log("Step 4 of 4: writing the 3MF")
-    size = write_3mf(out_path, parts, title or "%s (StoneMaker)" % recipe.name, bed_center)
+    tmp = str(out_path) + ".part"          # write beside it, then swap in, so a stopped run never leaves half a file
+    size = write_3mf(tmp, parts, title or "%s (StoneMaker)" % recipe.name, bed_center)
+    os.replace(tmp, out_path)
     log("wrote %s, size %.1f x %.1f x %.1f mm" % ((out_path,) + tuple(size)))
     return out_path

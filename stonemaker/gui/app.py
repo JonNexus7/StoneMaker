@@ -107,9 +107,11 @@ class Workers:
             if cb:
                 cb(res)
 
-    def shutdown(self):
-        self.timer.stop()
-        for ex in self.pools.values():
+    def cancel(self, pool):
+        """Stop whatever runs in this pool now: its worker process is ended and a fresh one starts next time."""
+        ex = self.pools.pop(pool, None)
+        self.pending = [item for item in self.pending if item[1] != pool]
+        if ex is not None:
             procs = list(getattr(ex, "_processes", {}).values())
             ex.shutdown(wait=False, cancel_futures=True)
             for p in procs:
@@ -117,6 +119,11 @@ class Workers:
                     p.terminate()
                 except Exception:
                     pass
+
+    def shutdown(self):
+        self.timer.stop()
+        for name in list(self.pools):
+            self.cancel(name)
 
 
 def _esc(t):
@@ -412,7 +419,19 @@ class MainWindow(QMainWindow):
             "QPushButton:hover{background:#34A065;} QPushButton:pressed{background:#267349;}"
             "QPushButton:disabled{background:#9DBFAA;color:#EEF5F0;}")
         self.make_button.clicked.connect(self.make_3mf)
-        bl.addWidget(self.make_button)
+        self.cancel_button = QPushButton("Cancel")
+        self.cancel_button.setMinimumHeight(48)
+        self.cancel_button.setFixedWidth(110)
+        self.cancel_button.setToolTip("Stop making the 3MF. Nothing is saved.")
+        self.cancel_button.setStyleSheet(
+            "QPushButton{background:white;color:#a33;font-size:15px;font-weight:600;border:2px solid #c44;border-radius:6px;}"
+            "QPushButton:hover{background:#fbeaea;}")
+        self.cancel_button.clicked.connect(self.cancel_make)
+        self.cancel_button.hide()
+        row = QHBoxLayout()
+        row.addWidget(self.make_button, 1)
+        row.addWidget(self.cancel_button)
+        bl.addLayout(row)
         self.make_status = QLabel()
         self.make_status.setWordWrap(True)
         self.make_status.setTextFormat(Qt.RichText)
@@ -790,6 +809,7 @@ class MainWindow(QMainWindow):
         self.make_timer = QTimer(self)
         self.make_timer.timeout.connect(self._make_tick)
         self.make_timer.start(1000)
+        self.cancel_button.show()
         self._make_tick()
         self.busy("Making 3MF… this takes from half a minute to several minutes")
         rec = Recipe(self.recipe.engine, copy.deepcopy(self.recipe.params), copy.deepcopy(self.recipe.filaments), self.recipe.name)
@@ -803,25 +823,40 @@ class MainWindow(QMainWindow):
         self.make_status.setText("<b style='color:#1f6f43'>✓ Saved %s</b> in %d:%02d. <a href='folder'>Show in folder</a><br>"
                                  "<span style='color:#666'>Open it in your slicer, press Sync, and check each part is on its tool.</span>"
                                  % (_esc(Path(out).name), el // 60, el % 60))
-        self.make_action.setEnabled(True)
-        self.make_button.setEnabled(True)
-        self.make_button.setText("5   Make 3MF…")
-        self.make_timer.stop()
+        self._make_reset()
         self.idle("Saved %s" % out)
 
     def _make_failed(self, msg):
         self.making = False
         self.make_status.setText("<b style='color:#a33'>Making the 3MF failed.</b> See the log on the right.")
-        self.make_action.setEnabled(True)
-        self.make_button.setEnabled(True)
-        self.make_button.setText("5   Make 3MF…")
-        self.make_timer.stop()
+        self._make_reset()
         self.idle()
         self.log("Make 3MF failed:\n" + msg)
         hint = ""
         if "Memory" in msg:
             hint = "\n\nThe computer ran out of memory. Try a larger Detail value (for example 0.14 mm) or a smaller scale."
         QMessageBox.warning(self, APP, "Making the 3MF failed:\n\n%s%s" % (msg.strip().splitlines()[-1], hint))
+
+    def _make_reset(self):
+        self.make_action.setEnabled(True)
+        self.make_button.setEnabled(True)
+        self.make_button.setText("5   Make 3MF…")
+        self.cancel_button.hide()
+        self.make_timer.stop()
+
+    def cancel_make(self):
+        if not self.making:
+            return
+        self.workers.cancel("make")
+        self.making = False
+        try:
+            Path(self.make_out + ".part").unlink(missing_ok=True)       # the half-written file, if it got that far
+        except OSError:
+            pass
+        self.log("Make 3MF cancelled.")
+        self.make_status.setText("<b>Cancelled.</b> Nothing was saved.")
+        self._make_reset()
+        self.idle("Make 3MF cancelled")
 
     # ---------- misc
     def log(self, msg):
