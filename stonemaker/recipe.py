@@ -24,19 +24,19 @@ MAX_CODE_BYTES = 64 * 1024          # decoded size limit for share codes from st
 DEFAULT_FILAMENTS = {
     "jade": {
         "skin":   {"slot": 1, "name": "Jade translucent PLA", "color": "#7CC4A4", "td": None},
-        "clear":  {"slot": 2, "name": "Natural PLA", "color": "#E1E7E5", "td": None},
+        "clear":  {"slot": 2, "name": "Translucent natural PLA", "color": "#E8E6D0", "td": 21.0},
         "core":   {"slot": 3, "name": "Opaque white PLA", "color": "#FFFFFF", "td": 3.7},
         "accent": {"slot": 4, "name": "Translucent dark green PLA", "color": "#008729", "td": None},
     },
     "marble": {
         "dark":   {"slot": 1, "name": "Black PLA", "color": "#1A1A1A", "td": None},
-        "clear":  {"slot": 2, "name": "Natural PLA", "color": "#E1E7E5", "td": None},
+        "clear":  {"slot": 2, "name": "Translucent natural PLA", "color": "#E8E6D0", "td": 21.0},
         "core":   {"slot": 3, "name": "Opaque white PLA", "color": "#FFFFFF", "td": 3.7},
         "accent": {"slot": 4, "name": "Translucent grey PLA", "color": "#9199A4", "td": 11.5},
     },
     "granite": {
         "flake":  {"slot": 1, "name": "Black PLA", "color": "#1A1A1A", "td": None},
-        "clear":  {"slot": 2, "name": "Natural PLA", "color": "#E1E7E5", "td": None},
+        "clear":  {"slot": 2, "name": "Translucent natural PLA", "color": "#E8E6D0", "td": 21.0},
         "core":   {"slot": 3, "name": "Opaque white PLA", "color": "#FFFFFF", "td": 3.7},
         "accent": {"slot": 4, "name": "Translucent grey PLA", "color": "#9199A4", "td": 11.5},
     },
