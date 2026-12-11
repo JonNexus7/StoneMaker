@@ -73,7 +73,7 @@ def test_bad_filaments_are_rejected():
 
 def test_filament_matching_warns_on_opacity():
     r = load_preset("marble/bardiglio")
-    lib = [{"name": "Opaque grey", "color": "#8A8A8A", "td": 1.5},
+    lib = [{"name": "Opaque grey", "color": "#9098A2", "td": 1.5},
            {"name": "Galaxy black", "color": "#151515", "td": 0.8},
            {"name": "Natural", "color": "#E0E5E3", "td": 25},
            {"name": "White", "color": "#FAFAFA", "td": 3.5}]

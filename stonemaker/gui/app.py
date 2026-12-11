@@ -38,7 +38,7 @@ LABELS = {
     "vturb": "Vein turbulence", "vsec": "Second veins present", "seed": "Pattern seed",
     "pattern_scale": "Pattern size", "width_scale": "Vein width", "turb_scale": "Vein turbulence",
     "depth": "Layering depth", "grain": "Crystal size", "flake": "Flake size", "flake_share": "Black flake share",
-    "chalky": "Chalky feldspar share", "glassy": "Glassy feldspar share", "cluster": "Clumping",
+    "chalky": "Chalky feldspar share", "halo": "Grey halo around veins", "min_piece": "Smallest vein piece", "glassy": "Glassy feldspar share", "cluster": "Clumping",
 }
 CHOICES = {"vmode": ["ridge", "spots", "all", "sheet", "marble"], "core_role": ["core", "clear"]}
 ADVANCED = {"depth_u", "depth_mm", "body", "features", "layers"}      # edited as text

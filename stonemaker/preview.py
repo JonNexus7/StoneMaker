@@ -19,6 +19,7 @@ from .voxel import load_model, voxelize
 # TD guesses for roles a recipe gives no TD for (mm): opaque things stop light fast, natural barely
 DEFAULT_TD = {"skin": 12.0, "clear": 100.0, "core": 3.5, "accent": 6.0, "dark": 1.0, "flake": 1.0}
 REFLECT = 0.12           # front-lit colour saturates at roughly this share of the TD
+CLEAR_TD = 15.0          # at or above this TD a filament counts as clear
 MAX_DEPTH = 3.5          # mm looked into; anything deeper counts as the last material seen
 
 
@@ -72,7 +73,9 @@ def surface_colors(grid, mat, recipe, V, N):
         f = recipe.filaments[role]
         col[code] = _srgb_to_lin(_hex(f.get("color") or "#808080"))
         td = f.get("td") or DEFAULT_TD.get(role, 5.0)
-        kk[code] = np.log(10) / (td * REFLECT)
+        # clear filaments (natural, TD around 20) pass light without much scattering: the natural-over-black
+        # swatch stayed black from the top, so they don't get the front-lit speed-up that tinted ones do
+        kk[code] = np.log(10) / (td * (1.0 if td >= CLEAR_TD else REFLECT))
     step = grid.h / 2
     depths = np.arange(step / 2, MAX_DEPTH, step)
     out = np.zeros((len(V), 3))

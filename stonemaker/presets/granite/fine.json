@@ -15,9 +15,9 @@
     },
     "clear": {
       "slot": 2,
-      "name": "Natural PLA",
-      "color": "#E1E7E5",
-      "td": null
+      "name": "Translucent natural PLA",
+      "color": "#E8E6D0",
+      "td": 21.0
     },
     "core": {
       "slot": 3,
@@ -28,7 +28,7 @@
     "accent": {
       "slot": 4,
       "name": "Translucent grey PLA",
-      "color": "#8C8C8C",
+      "color": "#9199A4",
       "td": 11.5
     }
   },
