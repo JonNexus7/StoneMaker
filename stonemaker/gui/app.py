@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import time
+import traceback
 from pathlib import Path
 
 import numpy as np
@@ -1361,7 +1362,27 @@ def use_light_theme(app):
     app.setPalette(p)
 
 
+def selftest():
+    """Import everything the app loads lazily, so a bundled build that is missing a module fails here (exit 1)."""
+    import importlib
+    for m in ("stonemaker.gui.viewcube", "stonemaker.gui.worker", "stonemaker.preview", "stonemaker.pipeline",
+              "stonemaker.filamentdb", "pyvista", "pyvistaqt", "manifold3d", "skimage.measure", "scipy.ndimage",
+              "trimesh", "vtkmodules.vtkRenderingOpenGL2"):
+        importlib.import_module(m)
+    from ..presets import list_presets
+    from ..recipe import Recipe
+    for p in list_presets().values():
+        Recipe.load(p)
+    return 0
+
+
 def main():
+    if "--selftest" in sys.argv:
+        try:
+            return selftest()
+        except Exception:
+            traceback.print_exc()
+            return 1
     if sys.platform == "win32":
         try:
             import ctypes
