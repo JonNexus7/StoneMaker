@@ -32,13 +32,13 @@ DEFAULT_FILAMENTS = {
         "dark":   {"slot": 1, "name": "Black PLA", "color": "#1A1A1A", "td": None},
         "clear":  {"slot": 2, "name": "Natural PLA", "color": "#E1E7E5", "td": None},
         "core":   {"slot": 3, "name": "Opaque white PLA", "color": "#FFFFFF", "td": 3.7},
-        "accent": {"slot": 4, "name": "Translucent grey PLA", "color": "#8C8C8C", "td": 11.5},
+        "accent": {"slot": 4, "name": "Translucent grey PLA", "color": "#9199A4", "td": 11.5},
     },
     "granite": {
         "flake":  {"slot": 1, "name": "Black PLA", "color": "#1A1A1A", "td": None},
         "clear":  {"slot": 2, "name": "Natural PLA", "color": "#E1E7E5", "td": None},
         "core":   {"slot": 3, "name": "Opaque white PLA", "color": "#FFFFFF", "td": 3.7},
-        "accent": {"slot": 4, "name": "Translucent grey PLA", "color": "#8C8C8C", "td": 11.5},
+        "accent": {"slot": 4, "name": "Translucent grey PLA", "color": "#9199A4", "td": 11.5},
     },
 }
 
