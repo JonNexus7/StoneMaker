@@ -40,7 +40,7 @@ It is a classical algorithm (noise fields, distance transforms and mesh booleans
 
 ![The StoneMaker app](docs/images/app-screenshot.jpg)
 
-Open a model (or click **Use test dome**), pick a preset (**Browse looks…** shows a photo of each one printed on a test dome), and adjust it with the sliders. Hover over any setting to see what it does. The preview updates a second or two after each change. It's approximate: it shows the pattern, its scale, and roughly how deep and how white each area will look. In the **Filaments** box, enter what's loaded on each tool of your printer: colour, name and TD, or pick it from the filament library with **Library…**. StoneMaker remembers this list between sessions and keeps it when you switch presets. For each look it picks the best tool for every role and flags (⚠) any role whose filament differs a lot from what the look was designed with. You can change any role's tool by hand. When you like it, click **Make 3MF**.
+Open a model (or click **Use test dome**), pick a preset (**Browse looks…** shows a photo of each one printed on a test dome), and adjust it with the sliders. Hover over any setting to see what it does. The preview updates a second or two after each change. It's approximate: it shows the pattern, its scale, and roughly how deep and how white each area will look. In the **Filaments** box, enter what's loaded on each tool of your printer: colour, name and TD, or pick it from the filament library with **Library…** (about 3,000 filaments from FilamentColors.xyz and Polymaker, around 1,100 with TD). StoneMaker remembers this list between sessions and keeps it when you switch presets. For each look it picks the best tool for every role and flags (⚠) any role whose filament differs a lot from what the look was designed with. You can change any role's tool by hand. When you like it, click **Make 3MF**.
 
 The 3D view has **Fit**, **Iso**, **Front**, **Side** and **Top** buttons, a clickable orientation cube in the corner, and a floor with a 10 mm grid.
 
@@ -179,7 +179,8 @@ Code layout: `stonemaker/engines/` (jade, marble, granite), `recipe.py` (recipe 
 
 ## Credits
 
-Filament colours and TD values in the filament library come from [FilamentColors.xyz](https://filamentcolors.xyz), licensed CC BY 4.0. The library ships as a snapshot taken when the app was built; **Download latest** in the library window fetches the current list.
+- Filament colours and TD values in the filament library come from [FilamentColors.xyz](https://filamentcolors.xyz), licensed CC BY 4.0. The library ships as a snapshot taken when the app was built; **Download latest** in the library window fetches the current list.
+- Polymaker filament colours and TD values are courtesy of [Polymaker](https://wiki.polymaker.com/polymaker-products/more-about-our-products/hex-codes-and-transmission-distances), included with their permission. For Polymaker filaments they take priority over community measurements. See [docs/data-permissions.md](docs/data-permissions.md).
 
 ## Licence
 

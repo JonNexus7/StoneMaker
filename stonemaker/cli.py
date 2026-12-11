@@ -103,7 +103,9 @@ def cmd_filaments(args):
     for h in hits:
         td = "TD %4.1f" % h["td"] if h.get("td") is not None else "TD  ?  "
         print("%s  %s  %s" % (h["hex"], td, filamentdb.label(h)))
-    print("%d shown. %s, fetched %s" % (len(hits), filamentdb.CREDIT, doc.get("fetched", "?")))
+    print("%d shown. %s" % (len(hits), "; ".join(doc["credits"])))
+    if not doc.get("fetched"):
+        print("FilamentColors.xyz isn't downloaded yet: run 'stonemaker filaments update' (needs internet).")
     return 0
 
 

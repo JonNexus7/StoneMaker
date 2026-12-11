@@ -1,6 +1,8 @@
-"""Filament library: colours and TD values from FilamentColors.xyz.
+"""Filament library: colours and TD values from FilamentColors.xyz and from Polymaker.
 
 Data: FilamentColors.xyz (https://filamentcolors.xyz), licensed CC BY 4.0. Credit it wherever the data is shown.
+Polymaker's own table of hex codes and TD values is included with Polymaker's permission (docs/data-permissions.md);
+for Polymaker filaments it takes priority over community measurements.
 
 StoneMaker ships a snapshot taken when the app was built (stonemaker/data/filamentcolors.json, if the build
 could reach the site) and can download a fresh copy into the user's data folder. The newer of the two is used.
@@ -20,6 +22,9 @@ API = "https://filamentcolors.xyz/api/swatch/?page={}"
 SITE = "https://filamentcolors.xyz"
 CREDIT = "Filament data: FilamentColors.xyz (CC BY 4.0)"
 BUNDLED = Path(__file__).parent / "data" / "filamentcolors.json"
+POLYMAKER = Path(__file__).parent / "data" / "polymaker.json"
+POLYMAKER_CREDIT = "Polymaker filament colours and TD values courtesy of Polymaker"
+POLYMAKER_URL = "https://wiki.polymaker.com/polymaker-products/more-about-our-products/hex-codes-and-transmission-distances"
 
 
 def user_dir():
@@ -83,19 +88,47 @@ def fetch(out=None, log=print, delay=0.25, opener=None):
     return out
 
 
+def _read(p):
+    try:
+        doc = json.loads(Path(p).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return doc if isinstance(doc, dict) and isinstance(doc.get("swatches"), list) else None
+
+
+def _norm(t):
+    return "".join(ch for ch in (t or "").lower() if ch.isalnum())
+
+
 def load():
-    """The newest library available: {'fetched', 'swatches', 'credit'} or None if there is none."""
-    best = None
+    """Everything available: Polymaker's table plus the newest FilamentColors.xyz copy.
+
+    Returns {'fetched' (FilamentColors date or None), 'swatches', 'credits'} or None if there is nothing at all.
+    A FilamentColors swatch for a Polymaker filament that Polymaker's table also lists is dropped, so the official
+    values win."""
+    fc = None
     for p in (user_db(), BUNDLED):
-        try:
-            doc = json.loads(Path(p).read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        if not isinstance(doc, dict) or not isinstance(doc.get("swatches"), list):
-            continue
-        if best is None or doc.get("fetched", "") > best.get("fetched", ""):
-            best = doc
-    return best
+        doc = _read(p)
+        if doc and (fc is None or doc.get("fetched", "") > fc.get("fetched", "")):
+            fc = doc
+    pm = _read(POLYMAKER)
+    if not fc and not pm:
+        return None
+    swatches, credits = [], []
+    names = set()
+    if pm:
+        for sw in pm["swatches"]:
+            swatches.append(dict(sw, source="polymaker"))
+            names.add(_norm(sw.get("name")))
+        credits.append(POLYMAKER_CREDIT)
+    if fc:
+        for sw in fc["swatches"]:
+            if pm and "polymaker" in (sw.get("maker") or "").lower() and _norm(sw.get("name")) in names:
+                continue
+            swatches.append(dict(sw, source="filamentcolors"))
+        credits.append(CREDIT)
+    swatches.sort(key=lambda r: ((r.get("maker") or "").lower(), (r.get("type") or "").lower(), (r.get("name") or "").lower()))
+    return {"fetched": fc.get("fetched") if fc else None, "swatches": swatches, "credits": credits}
 
 
 def label(s):

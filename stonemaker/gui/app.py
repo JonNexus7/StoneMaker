@@ -335,8 +335,8 @@ class LibraryDialog(QDialog):
         top.addWidget(self.with_td)
         lay.addLayout(top)
         from PySide6.QtWidgets import QAbstractItemView, QHeaderView, QTableWidget
-        self.table = QTableWidget(0, 5)
-        self.table.setHorizontalHeaderLabels(["", "Maker", "Filament", "Colour", "TD"])
+        self.table = QTableWidget(0, 6)
+        self.table.setHorizontalHeaderLabels(["", "Maker", "Filament", "Colour", "TD", "Source"])
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -347,6 +347,7 @@ class LibraryDialog(QDialog):
         for c in (1, 2, 3):
             hh.setSectionResizeMode(c, QHeaderView.Stretch)
         hh.setSectionResizeMode(4, QHeaderView.ResizeToContents)
+        hh.setSectionResizeMode(5, QHeaderView.ResizeToContents)
         self.table.doubleClicked.connect(self.accept_choice)
         lay.addWidget(self.table, 1)
         bottom = QHBoxLayout()
@@ -373,7 +374,7 @@ class LibraryDialog(QDialog):
         from PySide6.QtWidgets import QTableWidgetItem
         if not self.doc:
             self.table.setRowCount(0)
-            self.status.setText("No filament library yet. Click <b>Download latest</b> to fetch it from "
+            self.status.setText("No filament library found. Click <b>Download latest</b> to fetch it from "
                                 "<a href='https://filamentcolors.xyz'>FilamentColors.xyz</a> (needs internet).")
             return
         hits = self.db.search(self.doc, self.search.text(), with_td=self.with_td.isChecked())
@@ -388,9 +389,12 @@ class LibraryDialog(QDialog):
             self.table.setItem(r, 2, QTableWidgetItem(sw.get("type", "")))
             self.table.setItem(r, 3, QTableWidgetItem(sw.get("name", "")))
             self.table.setItem(r, 4, QTableWidgetItem("" if sw.get("td") is None else "%.1f" % sw["td"]))
+            self.table.setItem(r, 5, QTableWidgetItem("Polymaker" if sw.get("source") == "polymaker" else "FilamentColors"))
         more = "" if len(hits) <= len(shown) else " (first %d shown; type more to narrow)" % len(shown)
-        self.status.setText("%d matches%s. Data: <a href='https://filamentcolors.xyz'>FilamentColors.xyz</a> "
-                            "(CC BY 4.0), updated %s." % (len(hits), more, self.doc.get("fetched", "?")))
+        fc = ("<a href='https://filamentcolors.xyz'>FilamentColors.xyz</a> (CC BY 4.0, updated %s)" % self.doc["fetched"]
+              if self.doc.get("fetched") else "FilamentColors.xyz not downloaded yet")
+        self.status.setText("%d matches%s. Data: %s; Polymaker filaments courtesy of "
+                            "<a href='%s'>Polymaker</a>." % (len(hits), more, fc, self.db.POLYMAKER_URL))
 
     def accept_choice(self, *_):
         r = self.table.currentRow()
