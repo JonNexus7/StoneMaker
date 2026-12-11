@@ -236,10 +236,12 @@ class ColorButton(QPushButton):
 
     def set_color(self, hexc):
         self.hexc = hexc or "#808080"
-        self.setStyleSheet("background:%s; border:1px solid #777; border-radius:3px;" % self.hexc)
+        # the selector keeps the colour on this button only; an unscoped style also painted the colour
+        # picker (a child of the button) in the filament colour, so dark filaments made it unreadable
+        self.setStyleSheet("ColorButton{background:%s; border:1px solid #777; border-radius:3px;}" % self.hexc)
 
     def _pick(self):
-        c = QColorDialog.getColor(QColor(self.hexc), self, "Filament colour")
+        c = QColorDialog.getColor(QColor(self.hexc), self.window(), "Filament colour")
         if c.isValid():
             self.set_color(c.name().upper())
             self.changed.emit(self.hexc)
