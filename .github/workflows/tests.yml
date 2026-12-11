@@ -1,16 +1,31 @@
 name: tests
-on: [push, pull_request]
+# Kept small while the repository is private (GitHub counts Windows minutes x2 and Mac minutes x10 there).
+# Pull requests and merges into main run the quick Linux tests. The full Windows/Mac/Linux check runs
+# only when started by hand from the Actions tab ("Run workflow").
+on:
+  pull_request:
+    paths-ignore: ["**.md", "docs/**"]
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        python: ["3.10", "3.12"]
+        os: ${{ github.event_name == 'workflow_dispatch' && fromJSON('["ubuntu-latest","windows-latest","macos-latest"]') || fromJSON('["ubuntu-latest"]') }}
+        python: ${{ github.event_name == 'workflow_dispatch' && fromJSON('["3.10","3.12"]') || fromJSON('["3.12"]') }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
+          cache: pip
       - run: pip install .[dev]
       - run: pytest -q -p no:warnings
