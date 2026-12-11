@@ -1,13 +1,13 @@
 name: build-windows
 # Builds the Windows app. It runs on pull requests that change the app (download the zip from the run's
-# Artifacts), by hand from the Actions tab ("Run workflow"), and on tags like v0.2.0, which also attach
-# the zip to a GitHub release.
+# Artifacts), by hand from the Actions tab ("Run workflow"), and when a release is published on GitHub,
+# which also attaches StoneMaker-windows.zip to that release.
 on:
   workflow_dispatch:
   pull_request:
     paths: ["stonemaker/**", "packaging/**", "pyproject.toml", ".github/workflows/build-windows.yml"]
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
 permissions:
   contents: write
 jobs:
