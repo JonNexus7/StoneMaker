@@ -2,10 +2,10 @@
 
 Layered-filament jade, marble and granite looks for 4-tool printers.
 
-[![Download for Windows](https://img.shields.io/badge/%E2%AC%87%20Download-Windows-2E8B57?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/JonNexus7/StoneMaker/releases/latest/download/StoneMaker-windows.zip)
+[![Download for Windows](https://img.shields.io/badge/%E2%AC%87%20Download-Windows-2E8B57?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/JonNexus7/StoneMaker/releases/latest/download/StoneMaker-Setup.exe)
 [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20StoneMaker-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/jons618960)
 
-Download, unzip, and run **StoneMaker** in the extracted folder ([details](#the-app)). All versions are on the [Releases](https://github.com/JonNexus7/StoneMaker/releases) page.
+Download and run the installer ([details](#the-app)). All versions, and a portable zip, are on the [Releases](https://github.com/JonNexus7/StoneMaker/releases) page.
 
 **Print your models so they look carved from jade, marble or granite, using four ordinary filaments.**
 
@@ -46,12 +46,11 @@ The 3D view has a **ViewCube** in the corner, like CAD tools: click a face, edge
 
 **Save recipe**, **Open recipe**, **Copy share code** and **Paste share code** save and share your settings (see [Recipes](#recipes-save-and-share-your-settings)).
 
-**Windows:** [download StoneMaker-windows.zip](https://github.com/JonNexus7/StoneMaker/releases/latest/download/StoneMaker-windows.zip) (the newest version, about 200 MB).
-1. Before extracting, right-click the zip, choose **Properties**, tick **Unblock** and click **OK**. Without this, Windows may refuse to start the app.
-2. Extract it, open the **StoneMaker** folder and run **StoneMaker** (the app with the green icon).
-3. Windows may warn that the app is from an unknown publisher, because it isn't code-signed yet: click **More info → Run anyway**.
+**Windows:** [download StoneMaker-Setup.exe](https://github.com/JonNexus7/StoneMaker/releases/latest/download/StoneMaker-Setup.exe) and run it. It installs for your user account only (no admin rights needed), adds StoneMaker to the Start menu, and can be removed from **Settings → Apps** like any other app. Windows may warn that the installer is from an unknown publisher, because it isn't code-signed yet: click **More info → Run anyway**. Your settings and filament list are kept when you update or reinstall.
 
-The folder also has **stonemaker-cli**, the command-line tool.
+Prefer not to install? The Releases page also has **StoneMaker-windows.zip**: right-click it, choose **Properties**, tick **Unblock**, then extract it and run **StoneMaker** from the folder.
+
+The install folder also has **stonemaker-cli**, the command-line tool.
 
 **From Python** (Windows, Mac or Linux): `pip install "stonemaker[gui] @ git+https://github.com/JonNexus7/StoneMaker"`, then run `stonemaker-gui`.
 

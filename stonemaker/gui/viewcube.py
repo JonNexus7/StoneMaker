@@ -7,8 +7,14 @@ pointer lights up.
 Z is up, the front face looks along +Y, so FRONT is the -Y side, RIGHT is +X and TOP is +Z (the usual slicer layout).
 """
 import numpy as np
-import vtk
-from vtk.util.numpy_support import numpy_to_vtk
+# import only the VTK modules used here: 'import vtk' loads every module, and the Windows build leaves unused ones out
+from vtkmodules.util.numpy_support import numpy_to_vtk
+from vtkmodules.vtkCommonCore import vtkPoints, vtkUnsignedCharArray
+from vtkmodules.vtkCommonDataModel import vtkCellArray, vtkPolyData
+from vtkmodules.vtkCommonTransforms import vtkTransform
+from vtkmodules.vtkFiltersGeneral import vtkTransformPolyDataFilter
+from vtkmodules.vtkRenderingCore import vtkActor, vtkCellPicker, vtkPolyDataMapper, vtkRenderer
+from vtkmodules.vtkRenderingFreeType import vtkVectorText
 
 FACE_LABELS = {(1, 0, 0): "RIGHT", (-1, 0, 0): "LEFT", (0, -1, 0): "FRONT", (0, 1, 0): "BACK",
                (0, 0, 1): "TOP", (0, 0, -1): "BOTTOM"}
@@ -54,31 +60,31 @@ class ViewCube:
         self.main = plotter.renderer
         self.win = plotter.render_window
         self.win.SetNumberOfLayers(max(2, self.win.GetNumberOfLayers()))
-        self.ren = vtk.vtkRenderer()
+        self.ren = vtkRenderer()
         self.ren.SetLayer(1)
         self.ren.InteractiveOff()
         self.win.AddRenderer(self.ren)
 
         pts, quads, self.dirs = _regions()
-        self.poly = vtk.vtkPolyData()
-        vp = vtk.vtkPoints()
+        self.poly = vtkPolyData()
+        vp = vtkPoints()
         vp.SetData(numpy_to_vtk(pts.astype(np.float64), deep=True))
         self.poly.SetPoints(vp)
-        cells = vtk.vtkCellArray()
+        cells = vtkCellArray()
         for q in quads:
             cells.InsertNextCell(4, q[1:])
         self.poly.SetPolys(cells)
         self.kind = np.array([sum(1 for c in d if c) for d in self.dirs])     # 1 face, 2 edge, 3 corner
-        self.colors = vtk.vtkUnsignedCharArray()
+        self.colors = vtkUnsignedCharArray()
         self.colors.SetNumberOfComponents(3)
         self.colors.SetNumberOfTuples(len(self.dirs))
         self.poly.GetCellData().SetScalars(self.colors)
         self.hover = -1
         self._paint()
-        m = vtk.vtkPolyDataMapper()
+        m = vtkPolyDataMapper()
         m.SetInputData(self.poly)
         m.SetScalarModeToUseCellData()
-        self.cube = vtk.vtkActor()
+        self.cube = vtkActor()
         self.cube.SetMapper(m)
         prop = self.cube.GetProperty()
         prop.SetAmbient(0.55)
@@ -90,7 +96,7 @@ class ViewCube:
         self.ren.AddActor(self.cube)
         for d, text in FACE_LABELS.items():
             self.ren.AddActor(self._label(np.array(d, float), text))
-        self.picker = vtk.vtkCellPicker()
+        self.picker = vtkCellPicker()
         self.picker.SetTolerance(0.0005)
         self.picker.PickFromListOn()
         self.picker.AddPickList(self.cube)
@@ -116,7 +122,7 @@ class ViewCube:
         self.colors.Modified()
 
     def _label(self, d, text):
-        src = vtk.vtkVectorText()
+        src = vtkVectorText()
         src.SetText(text)
         src.Update()
         b = np.array(src.GetOutput().GetBounds())
@@ -130,14 +136,14 @@ class ViewCube:
         m = np.eye(4)
         m[:3, 0], m[:3, 1], m[:3, 2] = right * s, up * s, n * s
         m[:3, 3] = n * 0.503 - right * s * (b[0] + w / 2) - up * s * (b[2] + h / 2)
-        t = vtk.vtkTransform()
+        t = vtkTransform()
         t.SetMatrix(m.flatten())
-        tf = vtk.vtkTransformPolyDataFilter()
+        tf = vtkTransformPolyDataFilter()
         tf.SetInputConnection(src.GetOutputPort())
         tf.SetTransform(t)
-        mp = vtk.vtkPolyDataMapper()
+        mp = vtkPolyDataMapper()
         mp.SetInputConnection(tf.GetOutputPort())
-        a = vtk.vtkActor()
+        a = vtkActor()
         a.SetMapper(mp)
         a.GetProperty().SetColor(0.24, 0.27, 0.31)
         a.GetProperty().SetAmbient(1.0)
