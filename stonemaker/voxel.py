@@ -14,14 +14,63 @@ def to_manifold(V, F):
     return m
 
 
-def load_model(path, scale=1.0):
-    """Load an STL/OBJ/3MF/PLY as one closed solid, scaled, resting on z=0."""
+class ModelError(ValueError):
+    """The file can't be turned into one closed solid, even after repair."""
+
+
+def _try_manifold(V, F):
+    m = mf.Manifold(mf.Mesh(vert_properties=np.asarray(V, np.float32), tri_verts=np.asarray(F, np.uint32)))
+    if m.status() != mf.Error.NoError:
+        return None
+    if m.volume() < 0:
+        m = mf.Manifold(mf.Mesh(vert_properties=np.asarray(V, np.float32), tri_verts=np.asarray(F, np.uint32)[:, ::-1]))
+    return m if m.status() == mf.Error.NoError and m.volume() > 0 else None
+
+
+def _repaired(tm, log):
+    """Common fixes: weld split vertices, drop broken and duplicate triangles, fill small holes, fix facing."""
+    import warnings
+    tm = tm.copy()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        tm.merge_vertices(digits_vertex=5)
+        tm.update_faces(tm.nondegenerate_faces())
+        tm.update_faces(tm.unique_faces())
+        tm.remove_unreferenced_vertices()
+        trimesh.repair.fill_holes(tm)
+        trimesh.repair.fix_normals(tm)
+    log("repaired the mesh: welded vertices, removed bad triangles, filled holes")
+    return tm
+
+
+def load_model(path, scale=1.0, log=lambda *a: None):
+    """Load an STL/OBJ/3MF/PLY as one closed solid, scaled, resting on z=0.
+
+    Meshes with small faults (split vertices, gaps, flipped triangles) are repaired. A file with several bodies,
+    such as a multi-part 3MF, is merged into one solid. Raises ModelError if nothing works."""
     tm = trimesh.load(path, force="mesh")
-    V = np.asarray(tm.vertices, np.float64) * scale
-    V[:, 2] -= V[:, 2].min()
-    model = to_manifold(V, tm.faces)
-    if model.volume() < 0:
-        model = to_manifold(V, np.asarray(tm.faces)[:, ::-1])
+    if tm is None or len(getattr(tm, "faces", [])) == 0:
+        raise ModelError("the file has no triangles StoneMaker can read")
+    tm.vertices = np.asarray(tm.vertices, np.float64) * scale
+    tm.vertices[:, 2] -= tm.vertices[:, 2].min()
+    model = _try_manifold(tm.vertices, tm.faces)
+    if model is None:
+        fixed = _repaired(tm, log)
+        model = _try_manifold(fixed.vertices, fixed.faces)
+        if model is None:                                     # several bodies, each closed but touching or overlapping
+            import warnings
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                bodies = [_try_manifold(b.vertices, b.faces) for b in fixed.split(only_watertight=False)]
+            if bodies and all(b is not None for b in bodies):
+                model = mf.Manifold.batch_boolean(bodies, mf.OpType.Add)
+                log("merged %d separate bodies into one solid" % len(bodies))
+    if model is None or model.volume() <= 0:
+        raise ModelError("this model isn't one closed, watertight solid, and automatic repair couldn't fix it")
+    parts = model.decompose()
+    if len(parts) > 1:                                        # separate shells may overlap or touch: make one solid
+        model = mf.Manifold.batch_boolean(parts, mf.OpType.Add)
+        log("joined %d separate shells into one solid" % len(parts))
     return model
 
 

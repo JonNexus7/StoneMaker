@@ -1008,8 +1008,15 @@ class MainWindow(QMainWindow):
         self.model_path = None
         self.model_label.setText("No model yet")
         self._show_empty()
-        QMessageBox.warning(self, APP, "That model can't be used:\n\n%s\n\nStoneMaker needs one closed, watertight solid. "
-                            "Repair it (for example in your slicer or Meshmixer) and try again." % msg.splitlines()[-1])
+        last = msg.strip().splitlines()[-1]
+        if "closed, watertight" in last or "no triangles" in last:
+            QMessageBox.warning(self, APP, "That model can't be used: %s.\n\nStoneMaker needs one closed, watertight "
+                                "solid. Try repairing it in your slicer (right-click the model → Fix model) or in "
+                                "Meshmixer, export it as STL and open that." % last.split(": ", 1)[-1].rstrip("."))
+        else:
+            self.log("Opening the model failed:\n" + msg)
+            QMessageBox.warning(self, APP, "StoneMaker couldn't open that file:\n\n%s\n\nDetails are in the log "
+                                "panel. If it's a 3MF, try exporting the model as STL from your slicer." % last)
 
     # ---------- preview
     def request_preview(self, now=False):
@@ -1403,7 +1410,7 @@ def selftest():
     import importlib
     for m in ("stonemaker.gui.viewcube", "stonemaker.gui.worker", "stonemaker.preview", "stonemaker.pipeline",
               "stonemaker.filamentdb", "pyvista", "pyvistaqt", "manifold3d", "skimage.measure", "scipy.ndimage",
-              "trimesh", "vtkmodules.vtkRenderingOpenGL2"):
+              "trimesh", "vtkmodules.vtkRenderingOpenGL2", "networkx", "lxml.etree"):
         importlib.import_module(m)
     from ..presets import list_presets
     from ..recipe import Recipe

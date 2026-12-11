@@ -50,7 +50,7 @@ def warm_up(log):
 def display(model_path, scale, log):
     from ..preview import display_mesh
     from ..voxel import load_model
-    load_model(model_path, scale)                 # fails early with a clear message if the mesh is not a solid
+    load_model(model_path, scale, log=log)        # fails early with a clear message if the mesh is not a solid
     return display_mesh(model_path, scale)
 
 

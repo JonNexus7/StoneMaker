@@ -17,7 +17,7 @@ hidden = ["stonemaker.engines.jade", "stonemaker.engines.marble", "stonemaker.en
           "stonemaker.pipeline", "vtkmodules.util.numpy_support"] + collect_submodules("pyvistaqt")
 # optional extras that trimesh, pyvista or scikit-image try to import but StoneMaker never needs
 excludes = ["tkinter", "IPython", "jupyter", "notebook", "pytest", "cv2", "sklearn", "pandas",
-            "imageio_ffmpeg", "cryptography", "torch", "networkx", "shapely", "rtree", "pyglet", "sympy",
+            "imageio_ffmpeg", "cryptography", "torch", "shapely", "rtree", "pyglet", "sympy",
             "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets", "PySide6.QtQuick", "PySide6.QtQml",
             "PySide6.Qt3DCore", "PySide6.QtMultimedia", "PySide6.QtCharts", "PySide6.QtDataVisualization"]
 # VTK modules pyvista can load but StoneMaker's 3D view never uses (keeps the download hundreds of MB smaller)
