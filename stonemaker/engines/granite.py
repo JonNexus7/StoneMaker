@@ -10,6 +10,7 @@ from scipy.spatial import cKDTree
 
 from ..noise import hash_noise as vn
 from ..parts import by_precedence
+from ..voxel import band_chunks
 
 ROLES = ["flake", "clear", "core", "accent"]
 NEEDS_NEAREST = False
@@ -36,11 +37,10 @@ PARAMS = {
 CHUNK = 2_000_000          # points worked on at once: keeps memory flat however big the model is
 
 
-def generate(model, grid, p, log=print):
+def _grains(lo, hi, p):
+    """Grains and flakes for the whole model box (same random sequence as always)."""
     G, FL, seed = p["grain"], p["flake"], int(p["seed"])
     rng = np.random.default_rng(seed)
-    lo, hi = grid.lo, grid.hi
-    # grains and flakes are decided once for the whole model (same random sequence as always) ...
     ax = [np.arange(lo[i] - G, hi[i] + G, G) for i in range(3)]
     S = np.stack(np.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3)
     S = S + rng.uniform(-0.5, 0.5, S.shape) * G
@@ -61,26 +61,52 @@ def generate(model, grid, p, log=print):
         czb = vn(Sb / (G * 0.55), 41.0 + seed) + 0.35 * (rng.uniform(0, 1, len(Sb)) - 0.5)
         pick = czb > np.quantile(czb, 1 - min(1.0, p["flake_share"] * 1.15))
         flakes = (cKDTree(Sb), pick)
+    return tree, w, cls, flakes
+
+
+def _minerals(grains, P):
+    """Which mineral (0 chalky, 1 glassy, 2 quartz, 3 biotite) each point lies in."""
+    tree, w, cls, flakes = grains
+    dd, nn = tree.query(P, k=6)
+    C = cls[nn[np.arange(len(P)), np.argmin(dd ** 2 - w[nn], 1)]]
+    if flakes is not None:
+        _, bi = flakes[0].query(P)
+        C = np.where(flakes[1][bi], 3, C)
+    return C
+
+
+def _assign(C, tn, p):
+    m = np.full(len(C), CODE["core"], np.int8)
+    for k, name in enumerate(("chalky", "glassy", "quartz", "biotite")):
+        for role, z0, z1 in p["layers"].get(name, []):
+            m[(C == k) & (tn >= z0) & (tn < z1)] = CODE[role]
+    return m
+
+
+def needed_depth(p):
+    return max([z1 for layers in p["layers"].values() for _, _, z1 in layers] + [0.0])
+
+
+def sampler(model, p):
+    """Material at any points and depths, without a voxel grid (used by the preview)."""
+    bb = np.asarray(model.bounding_box(), float)
+    grains = _grains(bb[:3], bb[3:], p)
+    return (lambda P: _minerals(grains, P)), (lambda C, tn: _assign(C, tn, p))
+
+
+def generate(model, grid, p, log=print):
+    grains = _grains(grid.lo, grid.hi, p)
     # ... then the voxels near the surface are labelled a chunk at a time
     mat = np.zeros(grid.inside.shape, np.int8)
     mat[grid.inside] = CODE["core"]
-    deepest = max([z1 for layers in p["layers"].values() for _, _, z1 in layers] + [0.0])
-    flat = np.flatnonzero(grid.inside & (grid.t < min(p["depth"], deepest + grid.h)))   # deeper is all core
+    deepest = needed_depth(p)
     counts = np.zeros(4)
-    for c0 in range(0, len(flat), CHUNK):
-        idx = flat[c0:c0 + CHUNK]
+    for idx in band_chunks(grid, min(p["depth"], deepest + grid.h), CHUNK):   # deeper is all core
         ii = np.unravel_index(idx, grid.inside.shape)
         P = np.stack([grid.xs[ii[0]], grid.ys[ii[1]], grid.zs[ii[2]]], 1)
-        dd, nn = tree.query(P, k=6)
-        C = cls[nn[np.arange(len(P)), np.argmin(dd ** 2 - w[nn], 1)]]
-        if flakes is not None:
-            _, bi = flakes[0].query(P)
-            C = np.where(flakes[1][bi], 3, C)
         tn = grid.t.ravel()[idx] + grid.h / 2          # voxel-centre depth: the convention the stone presets were tuned with
-        m = np.full(len(P), CODE["core"], np.int8)
-        for k, name in enumerate(("chalky", "glassy", "quartz", "biotite")):
-            for role, z0, z1 in p["layers"].get(name, []):
-                m[(C == k) & (tn >= z0) & (tn < z1)] = CODE[role]
+        C = _minerals(grains, P)
+        m = _assign(C, tn, p)
         counts += np.bincount(C[tn < grid.h * 1.6], minlength=4)[:4]
         mat.ravel()[idx] = m
     tot = max(counts.sum(), 1)

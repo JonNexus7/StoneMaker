@@ -1463,7 +1463,7 @@ def selftest():
     import importlib
     for m in ("stonemaker.gui.viewcube", "stonemaker.gui.worker", "stonemaker.preview", "stonemaker.pipeline",
               "stonemaker.filamentdb", "pyvista", "pyvistaqt", "manifold3d", "skimage.measure", "scipy.ndimage",
-              "trimesh", "vtkmodules.vtkRenderingOpenGL2", "networkx", "lxml.etree"):
+              "trimesh", "vtkmodules.vtkRenderingOpenGL2", "networkx", "lxml.etree", "edt"):
         importlib.import_module(m)
     from ..presets import list_presets
     from ..recipe import Recipe

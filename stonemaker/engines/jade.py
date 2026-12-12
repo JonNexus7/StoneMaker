@@ -9,7 +9,7 @@ from scipy.spatial import cKDTree
 
 from ..noise import PermNoise
 from ..parts import mesh_of
-from ..voxel import points
+from ..voxel import ball_opening, points
 
 ROLES = ["skin", "clear", "core", "accent"]
 NEEDS_NEAREST = True
@@ -52,7 +52,8 @@ PARAMS = {
 }
 
 
-def generate(model, grid, p, log=print):
+def generate(model, grid, p, log=print, look=None):
+    """Material of every voxel. If `look` is a dict, the surface look (per surface voxel) is also put in it."""
     h, inside, t, idx = grid.h, grid.inside, grid.t, grid.idx
     lo, hi = grid.lo, grid.hi
     ext = hi - lo
@@ -100,10 +101,9 @@ def generate(model, grid, p, log=print):
     natv = np.zeros(inside.shape, bool)
     natv[shell] = nat
     r = max(1, int(round(p["min_w"] / 2 / h)))
-    ball = np.linalg.norm(np.mgrid[-r:r + 1, -r:r + 1, -r:r + 1], axis=0) <= r
     band = ndimage.binary_dilation(shell, iterations=r + 1)
-    op = ndimage.binary_opening(natv | (ndimage.binary_dilation(natv, iterations=r + 1) & band
-                                        & ~ndimage.binary_dilation(~natv & shell, iterations=r + 1)), structure=ball)
+    op = ball_opening(natv | (ndimage.binary_dilation(natv, iterations=r + 1) & band
+                              & ~ndimage.binary_dilation(~natv & shell, iterations=r + 1)), r)
     natv = op & shell
     del op, band
     lab, n = ndimage.label(natv, structure=np.ones((3, 3, 3)))
@@ -229,6 +229,9 @@ def generate(model, grid, p, log=print):
         sk = (VSKIN + (p["vskin_max"] - VSKIN) * np.clip(0.5 + 1.5 * fbm(P / (size * 0.6) + 44.4, 2), 0, 1)).astype(np.float32)
     sk = sk + np.where(g > 0, VEDGE * (1 - vprof), 0).astype(np.float32)
 
+    if look is not None:
+        look.update(SP=SP, nat=natv[shell], d=d, g=g, sk=sk)
+
     # ---- every interior voxel takes the look of its nearest surface voxel ----
     def spread(vals, dtype=np.float32):
         a = np.zeros(inside.shape, dtype)
@@ -251,6 +254,30 @@ def generate(model, grid, p, log=print):
     mat[vz & (t >= skv + gv) & cm] = core
     mat[shell & natv] = 2                     # carry the clear look just outside so the cut is exact
     return mat
+
+
+def assign(nat, dj, gv, skv, t, p):
+    """The layering rule of generate() for single points: surface look (nat, dj, gv, skv) and depth t."""
+    core = 3 if p["core_role"] == "core" else 2
+    cm = np.maximum(t, 0) >= p["core_min"]
+    m = np.where(t < dj, 1, np.where(cm, core, 2)).astype(np.int8)
+    m = np.where(nat, np.where((t >= p["nat_skin"]) & cm, core, 2), m)
+    vz = ~nat & (gv > 0)
+    vm = np.where(t < skv, 1, np.where(t < skv + gv, 4, np.where(cm, core, 2)))
+    return np.where(vz, vm, m).astype(np.int8)
+
+
+def preview_sampler(model, grid, p, log=print):
+    """For the preview: the surface look comes from the (coarse) grid, the layering is worked out at any depth.
+    A point takes the look of its nearest surface voxel, as in generate()."""
+    look = {}
+    generate(model, grid, p, log=log, look=look)
+    tree = cKDTree(look["SP"])
+
+    def pattern(P):
+        i = tree.query(P)[1]
+        return look["nat"][i], look["d"][i], look["g"][i], look["sk"][i]
+    return pattern, (lambda pat, tn: assign(*pat, tn, p))
 
 
 def build_parts(model, grid, mat, p, log=print):

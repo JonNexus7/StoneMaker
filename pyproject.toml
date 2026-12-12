@@ -17,6 +17,7 @@ dependencies = [
   "manifold3d>=2.4",
   "networkx>=3.0",          # trimesh needs these two to read 3MF files
   "lxml>=4.9",
+  "edt>=2.4",               # fast depth measurement (about 5x faster than scipy); optional at run time
 ]
 
 [project.optional-dependencies]
