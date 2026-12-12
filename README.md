@@ -163,6 +163,7 @@ stonemaker match -c "SM1:eNpF..." -l my-filaments.json
 
 What worked on a Snapmaker U1 in Snapmaker Orca:
 
+- **Use the Arachne wall generator** (Quality → Walls → Wall generator: Arachne). The outer skins are only 0.3–0.4 mm thick, thinner than one line from a 0.4 mm nozzle. The Classic generator drops walls that thin, so the layer under the skin shows through in patches and curved surfaces come out rough. Arachne varies the line width to print them.
 - **Dry every filament first.** Wet filament strings badly through tool changes.
 - After opening the 3MF, press **Sync** so the filaments match the tools loaded on the printer, and check that each tool has the right filament profile.
 - **Print translucent filaments a little hotter than opaque ones**, roughly 10 °C above what you'd use for the opaque white. Hotter layers fuse more completely, with fewer trapped air gaps, so the translucent parts come out clearer and show more depth. The best temperatures still depend on your filament and printer.
