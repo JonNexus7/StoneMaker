@@ -10,6 +10,7 @@ from scipy.spatial import cKDTree
 
 from ..noise import hash_noise as vn
 from ..parts import by_precedence
+from ..voxel import band_chunks
 
 ROLES = ["flake", "clear", "core", "accent"]
 NEEDS_NEAREST = False
@@ -65,10 +66,8 @@ def generate(model, grid, p, log=print):
     mat = np.zeros(grid.inside.shape, np.int8)
     mat[grid.inside] = CODE["core"]
     deepest = max([z1 for layers in p["layers"].values() for _, _, z1 in layers] + [0.0])
-    flat = np.flatnonzero(grid.inside & (grid.t < min(p["depth"], deepest + grid.h)))   # deeper is all core
     counts = np.zeros(4)
-    for c0 in range(0, len(flat), CHUNK):
-        idx = flat[c0:c0 + CHUNK]
+    for idx in band_chunks(grid, min(p["depth"], deepest + grid.h), CHUNK):   # deeper is all core
         ii = np.unravel_index(idx, grid.inside.shape)
         P = np.stack([grid.xs[ii[0]], grid.ys[ii[1]], grid.zs[ii[2]]], 1)
         dd, nn = tree.query(P, k=6)

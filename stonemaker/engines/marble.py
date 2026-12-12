@@ -13,6 +13,7 @@ import numpy as np
 
 from ..noise import hash_noise as vn, hash_turb
 from ..parts import by_precedence
+from ..voxel import band_chunks
 
 ROLES = ["dark", "clear", "core", "accent"]
 NEEDS_NEAREST = False
@@ -147,10 +148,8 @@ def generate(model, grid, p, log=print):
     depth = min(p["depth"], needed_depth(p) + grid.h)
     mat = np.zeros(grid.inside.shape, np.int8)
     mat[grid.inside] = fill
-    flat = np.flatnonzero(grid.inside & (grid.t < depth))
     counts = np.zeros(5)
-    for c0 in range(0, len(flat), CHUNK):
-        idx = flat[c0:c0 + CHUNK]
+    for idx in band_chunks(grid, depth, CHUNK):
         ii = np.unravel_index(idx, grid.inside.shape)
         P = np.stack([grid.xs[ii[0]], grid.ys[ii[1]], grid.zs[ii[2]]], 1)
         tn = grid.t.ravel()[idx] + grid.h / 2      # voxel-centre depth: the convention the stone presets were tuned with

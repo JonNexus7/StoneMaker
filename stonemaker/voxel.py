@@ -145,6 +145,27 @@ def _depth(blk, h):
 EDT_THREADS = 1
 
 
+def ball_opening(X, r):
+    """ndimage.binary_opening(X, structure=<ball of radius r voxels>), the same result, much faster.
+
+    Eroding by a ball keeps a voxel when no empty voxel lies within distance r; dilating adds a voxel when a kept
+    one lies within r. Squared voxel distances are whole numbers, so both tests are exact. Padding with empty
+    voxels matches scipy's rule that outside the array counts as empty. Falls back to scipy without `edt`."""
+    try:
+        import edt
+    except ImportError:
+        ball = np.linalg.norm(np.mgrid[-r:r + 1, -r:r + 1, -r:r + 1], axis=0) <= r
+        return ndimage.binary_opening(X, structure=ball)
+    p = r + 1
+    Xp = np.pad(np.asarray(X, bool), p)
+    er = edt.edtsq(Xp.view(np.uint8), black_border=False, parallel=EDT_THREADS) > r * r
+    del Xp
+    if not er.any():
+        return np.zeros(X.shape, bool)
+    di = edt.edtsq((~er).view(np.uint8), black_border=False, parallel=EDT_THREADS) <= r * r
+    return np.ascontiguousarray(di[p:-p, p:-p, p:-p])
+
+
 def voxelize(model, h=0.12, bed_is_surface=True, nearest=True, log=print):
     """Slice the solid layer by layer (exact even-odd fill), then measure depth with a z-chunked EDT.
 
@@ -190,9 +211,32 @@ def voxelize(model, h=0.12, bed_is_surface=True, nearest=True, log=print):
             idx[:, :, z0:z1] = np.ravel_multi_index((ii[0][:, :, sl], ii[1][:, :, sl], iz), inside.shape)
             del ii
         del dd, blk
-    t = np.where(inside, dist - h / 2, 0).astype(np.float32)
+    dist -= h / 2                  # in place: same values as np.where(inside, dist - h / 2, 0), no extra full-size copies
+    dist[~inside] = 0
+    t = dist
     log("depth done, thickest point %.1f mm below the surface" % t.max())
     return Grid(h, xs, ys, zs, inside, t, lo, hi, idx)
+
+
+def band_chunks(grid, depth, chunk):
+    """Flat indices of the inside voxels shallower than `depth`, about `chunk` at a time, in C order.
+
+    Works slab by slab along x, so the full list of indices (8 bytes a voxel) never exists at once."""
+    nx = grid.inside.shape[0]
+    plane = grid.inside.shape[1] * grid.inside.shape[2]
+    per_x = np.zeros(nx, np.int64)
+    for x0 in range(0, nx, 32):
+        x1 = min(nx, x0 + 32)
+        per_x[x0:x1] = (grid.inside[x0:x1] & (grid.t[x0:x1] < depth)).sum(axis=(1, 2))
+    x0 = 0
+    while x0 < nx:
+        x1, n = x0, 0
+        while x1 < nx and (n == 0 or n + per_x[x1] <= chunk):
+            n += per_x[x1]
+            x1 += 1
+        if n:
+            yield np.flatnonzero(grid.inside[x0:x1] & (grid.t[x0:x1] < depth)) + x0 * plane
+        x0 = x1
 
 
 def points(grid, mask):

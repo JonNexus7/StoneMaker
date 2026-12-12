@@ -9,7 +9,7 @@ from scipy.spatial import cKDTree
 
 from ..noise import PermNoise
 from ..parts import mesh_of
-from ..voxel import points
+from ..voxel import ball_opening, points
 
 ROLES = ["skin", "clear", "core", "accent"]
 NEEDS_NEAREST = True
@@ -100,10 +100,9 @@ def generate(model, grid, p, log=print):
     natv = np.zeros(inside.shape, bool)
     natv[shell] = nat
     r = max(1, int(round(p["min_w"] / 2 / h)))
-    ball = np.linalg.norm(np.mgrid[-r:r + 1, -r:r + 1, -r:r + 1], axis=0) <= r
     band = ndimage.binary_dilation(shell, iterations=r + 1)
-    op = ndimage.binary_opening(natv | (ndimage.binary_dilation(natv, iterations=r + 1) & band
-                                        & ~ndimage.binary_dilation(~natv & shell, iterations=r + 1)), structure=ball)
+    op = ball_opening(natv | (ndimage.binary_dilation(natv, iterations=r + 1) & band
+                              & ~ndimage.binary_dilation(~natv & shell, iterations=r + 1)), r)
     natv = op & shell
     del op, band
     lab, n = ndimage.label(natv, structure=np.ones((3, 3, 3)))

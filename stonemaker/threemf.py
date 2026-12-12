@@ -29,11 +29,19 @@ NS = ('xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" '
       'xmlns:BambuStudio="http://schemas.bambulab.com/package/2021" unit="millimeter" xml:lang="en-US" requiredextensions="p"')
 
 
+def _rows(fmt, A, block=100_000):
+    """Format every row of A with fmt, a block at a time (one string operation per block, not per row)."""
+    A = np.asarray(A)
+    for i in range(0, len(A), block):
+        part = A[i:i + block]
+        yield (fmt * len(part)) % tuple(part.ravel().tolist())
+
+
 def _mesh_xml(V, F):
     out = ["  <mesh>\n   <vertices>\n"]
-    out.extend('    <vertex x="%.4f" y="%.4f" z="%.4f"/>\n' % tuple(v) for v in V)
+    out.extend(_rows('    <vertex x="%.4f" y="%.4f" z="%.4f"/>\n', V))
     out.append("   </vertices>\n   <triangles>\n")
-    out.extend('    <triangle v1="%d" v2="%d" v3="%d"/>\n' % tuple(f) for f in F)
+    out.extend(_rows('    <triangle v1="%d" v2="%d" v3="%d"/>\n', F))
     out.append("   </triangles>\n  </mesh>\n")
     return "".join(out)
 

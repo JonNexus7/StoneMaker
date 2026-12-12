@@ -25,6 +25,14 @@ def depth_tolerance(mask, grid):
     return float(np.clip(0.05 + 0.04 * (d - 0.5), 0.05, 0.15))
 
 
+def _signed_volume(V, F, step=1_000_000):
+    total = 0.0
+    for i in range(0, len(F), step):
+        f = F[i:i + step]
+        total += float(np.einsum("ij,ij->", V[f[:, 0]], np.cross(V[f[:, 1]], V[f[:, 2]])))
+    return total / 6
+
+
 def mesh_of(mask, grid, sigma=0.7, min_vox=300, open_=True, simplify=None):
     """Smooth iso-surface of a voxel mask as a Manifold (empty if nothing is left).
 
@@ -51,15 +59,13 @@ def mesh_of(mask, grid, sigma=0.7, min_vox=300, open_=True, simplify=None):
         return mf.Manifold()
     v = np.pad(mask.astype(np.float32), 2)
     del mask
-    v = ndimage.gaussian_filter(v, sigma, output=np.float32)
+    ndimage.gaussian_filter(v, sigma, output=v)          # in place: identical result, half the memory
     verts, faces, _, _ = marching_cubes(v, 0.5, spacing=(grid.h,) * 3)
     del v
     verts = verts - 2 * grid.h + grid.origin + off
     # marching cubes faces point inwards here; check the signed volume first so the mesh is built only once
-    a, b, c = (verts[faces[:, i]] for i in range(3))
-    if np.einsum("ij,ij->", a, np.cross(b, c)) < 0:
+    if _signed_volume(verts, faces) < 0:
         faces = faces[:, ::-1]
-    del a, b, c
     m = to_manifold(verts, faces)
     if m.volume() < 0:
         m = to_manifold(verts, faces[:, ::-1])
@@ -87,20 +93,31 @@ def by_precedence(model, grid, mat, order, fill, sigma=0.6, min_vox=200):
 
 
 def to_arrays(m, min_body=0.05):
-    """Manifold -> (V, F), dropping specks smaller than min_body mm3."""
-    import warnings
+    """Manifold -> (V, F), dropping specks smaller than min_body mm3.
 
+    Gives exactly what splitting with trimesh and joining the kept bodies gives (same bodies, same order, same
+    vertex numbering), without building a mesh object per body: granite has tens of thousands of flakes."""
     import trimesh
+    from trimesh.graph import connected_components
     mesh = m.to_mesh()
     V = np.asarray(mesh.vert_properties)[:, :3]
     F = np.asarray(mesh.tri_verts)
     if len(F) == 0:
         return np.zeros((0, 3)), np.zeros((0, 3), int)
     tm = trimesh.Trimesh(V, F, process=False)
-    with warnings.catch_warnings(), np.errstate(all="ignore"):
-        warnings.simplefilter("ignore")
-        bodies = [b for b in tm.split(only_watertight=False) if abs(b.volume) > min_body]
-    if not bodies:
+    V, F = tm.vertices.view(np.ndarray), tm.faces.view(np.ndarray)
+    comps = connected_components(edges=tm.face_adjacency, nodes=np.arange(len(F)), min_len=1)
+    label = np.empty(len(F), np.int64)
+    for i, c in enumerate(comps):
+        label[c] = i
+    a, b, c = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]
+    vol = np.bincount(label, weights=np.einsum("ij,ij->i", a, np.cross(b, c)), minlength=len(comps)) / 6.0
+    del a, b, c
+    keep = [c for i, c in enumerate(comps) if abs(vol[i]) > min_body]
+    if not keep:
         return np.zeros((0, 3)), np.zeros((0, 3), int)
-    tm = trimesh.util.concatenate(bodies) if len(bodies) > 1 else bodies[0]
-    return np.asarray(tm.vertices), np.asarray(tm.faces)
+    faces = np.concatenate(keep)
+    rank = np.repeat(np.arange(len(keep), dtype=np.int64), [len(c) for c in keep])
+    key = rank[:, None] * len(V) + F[faces]            # each body numbers its own vertices, in original order
+    uniq, inv = np.unique(key, return_inverse=True)
+    return V[uniq % len(V)], inv.reshape(-1, 3)
