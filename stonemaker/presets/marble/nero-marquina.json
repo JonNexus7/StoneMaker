@@ -15,7 +15,7 @@
     },
     "clear": {
       "slot": 2,
-      "name": "Translucent natural PLA",
+      "name": "Polymaker Translucent Natural PLA",
       "color": "#E8E6D0",
       "td": 21.0
     },
@@ -27,7 +27,7 @@
     },
     "accent": {
       "slot": 4,
-      "name": "Translucent grey PLA",
+      "name": "Polymaker Translucent Grey PLA",
       "color": "#9199A4",
       "td": 11.5
     }

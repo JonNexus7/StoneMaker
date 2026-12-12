@@ -105,7 +105,7 @@ A 26 mm test dome takes about 30 seconds. Big models take several minutes: an 80
 
 ## Filament roles
 
-Presets don't name brands. They name **roles**, and you choose the filament for each one.
+Presets name **roles**, and you choose the filament for each one in the app's Filaments panel (or with `-f` on the command line).
 
 | Slot | Jade | Marble | Granite |
 |---|---|---|---|
@@ -114,7 +114,22 @@ Presets don't name brands. They name **roles**, and you choose the filament for 
 | 3 | **core**: opaque white | **core**: opaque white | **core**: opaque white |
 | 4 | **accent**: translucent dark green | **accent**: translucent grey | **accent**: translucent grey |
 
-How translucent a filament is matters as much as its colour. That's measured as **TD** (transmission distance): low means opaque, high means see-through. The presets were tuned with an opaque white of TD about 3.7 and a translucent grey of TD 11.5.
+How translucent a filament is matters as much as its colour. That's measured as **TD** (transmission distance): low means opaque, high means see-through.
+
+### Recommended filaments
+
+These are what every preset was tuned and print-tested with, and what the app loads by default:
+
+| Role | Filament | Colour | TD |
+|---|---|---|---|
+| clear (all looks) | Polymaker Panchroma Translucent PLA, **Translucent Natural** | #E8E6D0 | 21 |
+| jade skin | Polymaker Panchroma Translucent PLA, **Translucent Jade** (Extra-Translucent) | #AAF2D6 | |
+| jade accent | Polymaker Panchroma Translucent PLA, **Translucent Green** (Extra-Translucent) | #008729 | |
+| stone accent | Polymaker Panchroma Translucent PLA, **Translucent Grey** | #9199A4 | 11.5 |
+| core | any opaque white PLA (the jade card used Inland white) | | about 3.5 |
+| dark, flakes | any opaque black PLA | | |
+
+The translucent layers are the part that's hard to substitute: the depth comes from seeing through them, and very few PLAs are this clear. Similarly clear PETG and PCTG exist, but the presets haven't been tried with them, and PLA and PETG shouldn't share a print. Other filaments will work, but expect different results and print a test dome before a big model. In the app, **Defaults** in the Filaments panel puts these back.
 
 ## Recipes: save and share your settings
 
