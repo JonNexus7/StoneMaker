@@ -55,7 +55,7 @@ def test_to_arrays_matches_trimesh_split():
     import trimesh
     shapes = [mf.Manifold.cube([4, 4, 4]), mf.Manifold.sphere(0.2, 12).translate([8, 0, 0]),
               mf.Manifold.cube([1, 1, 1]).translate([0, 9, 0]), mf.Manifold.sphere(1.5, 24).translate([0, 0, 9])]
-    m = mf.Manifold.compose(shapes)
+    m = mf.Manifold.batch_boolean(shapes, mf.OpType.Add)    # the shapes don't touch, so this just joins them
     for min_body in (0.0, 0.05, 0.5, 2.0):
         mesh = m.to_mesh()
         tm = trimesh.Trimesh(np.asarray(mesh.vert_properties)[:, :3], np.asarray(mesh.tri_verts), process=False)

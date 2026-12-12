@@ -7,10 +7,23 @@ import trimesh
 from scipy import ndimage
 
 
+# manifold3d 4 raises ManifoldError for a bad mesh; earlier versions return an object with an error status
+_MANIFOLD_ERRORS = (getattr(mf, "ManifoldError", ValueError),)
+
+
+def _build(V, F):
+    """A Manifold from vertices and faces, or None if they don't form a closed solid (any manifold3d version)."""
+    try:
+        m = mf.Manifold(mf.Mesh(vert_properties=np.asarray(V, np.float32), tri_verts=np.asarray(F, np.uint32)))
+    except _MANIFOLD_ERRORS:
+        return None
+    return m if m.status() == mf.Error.NoError else None
+
+
 def to_manifold(V, F):
-    m = mf.Manifold(mf.Mesh(vert_properties=np.asarray(V, np.float32), tri_verts=np.asarray(F, np.uint32)))
-    if m.status() != mf.Error.NoError:
-        raise ValueError("mesh is not a closed, manifold solid (%s); repair it first" % m.status())
+    m = _build(V, F)
+    if m is None:
+        raise ValueError("mesh is not a closed, manifold solid; repair it first")
     return m
 
 
@@ -19,12 +32,10 @@ class ModelError(ValueError):
 
 
 def _try_manifold(V, F):
-    m = mf.Manifold(mf.Mesh(vert_properties=np.asarray(V, np.float32), tri_verts=np.asarray(F, np.uint32)))
-    if m.status() != mf.Error.NoError:
-        return None
-    if m.volume() < 0:
-        m = mf.Manifold(mf.Mesh(vert_properties=np.asarray(V, np.float32), tri_verts=np.asarray(F, np.uint32)[:, ::-1]))
-    return m if m.status() == mf.Error.NoError and m.volume() > 0 else None
+    m = _build(V, F)
+    if m is not None and m.volume() < 0:
+        m = _build(V, np.asarray(F)[:, ::-1])
+    return m if m is not None and m.volume() > 0 else None
 
 
 def _repaired(tm, log):

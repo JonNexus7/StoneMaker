@@ -685,9 +685,21 @@ class MainWindow(QMainWindow):
             b.clicked.connect(fn)
             vbar.addWidget(b)
         vbar.addStretch(1)
+        self.colours_btn = QPushButton("Colours")
+        self.colours_btn.setToolTip("Show the stone colours (off: plain shape, easier to judge the model's detail)")
+        self.shadows_btn = QPushButton("Shadows")
+        self.shadows_btn.setToolTip("Darken creases and hollows so the shape reads better (uses the graphics card)")
+        for b, key in ((self.colours_btn, "view/colours"), (self.shadows_btn, "view/shadows")):
+            b.setCheckable(True)
+            b.setChecked(self.settings.value(key, True, type=bool))
+            b.setFixedHeight(26)
+            b.setFocusPolicy(Qt.NoFocus)
+            b.toggled.connect(lambda on, k=key: (self.settings.setValue(k, on), self.redraw()))
+            vbar.addWidget(b)
         vl.addLayout(vbar)
         self.plotter = QtInteractor(view_holder)
         self.plotter.set_background("#ececec")
+        self._set_lights()
         vl.addWidget(self.plotter.interactor)
         from .viewcube import ViewCube
         self.viewcube = ViewCube(self.plotter, self.animate_to, None)
@@ -774,6 +786,31 @@ class MainWindow(QMainWindow):
         r = Recipe.load(self.presets.get(self.SETUP_PRESET[key]) or next(iter(self.presets.values())))
         return [{k: f.get(k) for k in ("name", "color", "td")} for f in sorted(r.filaments.values(), key=lambda f: f["slot"])]
 
+    @staticmethod
+    def _guess_setup(tools):
+        """A filament list with a clearly green filament in it is a jade setup; anything else is a stone setup."""
+        for t in tools:
+            c = (t.get("color") or "#808080").lstrip("#")
+            try:
+                r, g, b = (int(c[i:i + 2], 16) for i in (0, 2, 4))
+            except ValueError:
+                continue
+            if g > r + 25 and g > b + 10:
+                return "jade"
+        return "stone"
+
+    def _reset_tools(self):
+        kind = "jade" if self.setup_key == "jade" else "stone"
+        if QMessageBox.question(self, APP, "Put back the default filaments for %s looks?\n\nThe filaments you set for "
+                                "%s looks are replaced; the other setup is kept." % (kind, kind)) != QMessageBox.Yes:
+            return
+        self.tools = self._default_tools(self.setup_key)
+        self._save_tools()
+        self._assign()
+        self._sync_recipe_filaments()
+        self._build_filaments()
+        self.request_preview()
+
     def _load_tools(self):
         """The filaments loaded on the printer for each setup, kept between sessions in the StoneMaker data folder."""
         import json
@@ -791,8 +828,8 @@ class MainWindow(QMainWindow):
             for key, tools in (doc.get("setups") or {}).items():
                 if key in self.SETUP_PRESET and clean(tools):
                     self.setups[key] = clean(tools)
-            if not self.setups and clean(doc.get("tools")):          # older single list: it was a jade setup
-                self.setups["jade"] = clean(doc["tools"])
+            if not self.setups and clean(doc.get("tools")):          # older single list: jade or stone, by its colours
+                self.setups[self._guess_setup(clean(doc["tools"]))] = clean(doc["tools"])
         except (OSError, ValueError, TypeError, AttributeError):
             pass
         for key in self.SETUP_PRESET:
@@ -868,7 +905,11 @@ class MainWindow(QMainWindow):
         auto = QPushButton("Auto-match roles")
         auto.setToolTip("Choose the best tool for each role from the filaments loaded")
         auto.clicked.connect(lambda: (self._assign(), self._sync_recipe_filaments(), self._build_filaments(), self.request_preview()))
-        g.addWidget(auto, r, 2, 1, 3)
+        g.addWidget(auto, r, 2, 1, 2)
+        reset = QPushButton("Defaults")
+        reset.setToolTip("Put back the default filaments for this kind of look (jade or stone)")
+        reset.clicked.connect(self._reset_tools)
+        g.addWidget(reset, r, 4)
         r += 1
         g.addWidget(QLabel("<b>Used by this look</b>"), r, 0, 1, 5)
         self.role_status = {}
@@ -1111,18 +1152,53 @@ class MainWindow(QMainWindow):
         self.log("Preview failed:\n" + msg)
         self.statusBar().showMessage("Preview failed; see the log below.")
 
+    def _set_lights(self):
+        """A key light from the upper left, a soft fill from the right and a little headlight. They move with
+        the view, so the model is always lit from the same side as you turn it."""
+        import pyvista as pv
+        self.plotter.remove_all_lights()
+        for light in (pv.Light(position=(-1, 1.2, 1.5), light_type="camera light", intensity=0.7),
+                      pv.Light(position=(1, -0.3, 0.6), light_type="camera light", intensity=0.3),
+                      pv.Light(light_type="headlight", intensity=0.35)):
+            self.plotter.add_light(light)
+
+    def _set_shadows(self, on):
+        try:
+            self.plotter.disable_ssao()            # the radius follows the model's size, so set it afresh
+            if on:
+                size = self._model_size()
+                self.plotter.enable_ssao(radius=max(1.0, 0.012 * size), bias=max(0.05, 0.004 * size), kernel_size=32, blur=True)
+        except Exception as e:                  # some graphics drivers don't support it: just go without
+            self.log("Shadows are not available on this graphics card (%s)" % e)
+            self.shadows_btn.blockSignals(True)
+            self.shadows_btn.setChecked(False)
+            self.shadows_btn.blockSignals(False)
+
+    def _model_size(self):
+        b = self.mesh_bounds
+        return 100.0 if b is None else float(max(b[1] - b[0], b[3] - b[2], b[5] - b[4]))
+
+    def redraw(self):
+        if getattr(self, "shown", None):
+            self.show_mesh(*self.shown)
+
     def show_mesh(self, V, F, colors):
         import pyvista as pv
+        self.shown = (V, F, colors)
         mesh = pv.PolyData(V, np.hstack([np.full((len(F), 1), 3), F]).ravel())
         cam = None if self.first_view else self.plotter.camera_position
-        self.plotter.clear()
-        if colors is None:
-            self.plotter.add_mesh(mesh, color="#d9d9d9", smooth_shading=True)
+        self.plotter.clear()                     # (this also removes the lights)
+        self._set_lights()
+        # bright enough that the preview colours read true (a dimmer setup greyed the pale jades), with a soft highlight
+        look = dict(smooth_shading=True, ambient=0.15, diffuse=0.8, specular=0.2, specular_power=30)
+        if colors is None or not self.colours_btn.isChecked():
+            self.plotter.add_mesh(mesh, color="#d9d9d9", **look)
         else:
             mesh["rgb"] = colors
-            self.plotter.add_mesh(mesh, scalars="rgb", rgb=True, smooth_shading=True, specular=0.35, specular_power=20)
+            self.plotter.add_mesh(mesh, scalars="rgb", rgb=True, **look)
         self.mesh_bounds = np.array(mesh.bounds)
         self._add_floor()
+        self._set_shadows(self.shadows_btn.isChecked())
         if cam is None:
             self.first_view = False
             self.set_view("iso")
@@ -1482,7 +1558,7 @@ def main():
     if sys.platform == "win32":
         try:
             import ctypes
-            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("StoneMaker.App")
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("StoneMaker.App")   # same as the installer's shortcuts
         except Exception:
             pass
     import multiprocessing
@@ -1490,7 +1566,7 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName(APP)
     use_light_theme(app)
-    icon = Path(__file__).with_name("icon.png")
+    icon = Path(__file__).with_name("icon.ico" if sys.platform == "win32" else "icon.png")   # .ico: sharp at every taskbar size
     if icon.exists():
         app.setWindowIcon(QIcon(str(icon)))
     w = MainWindow()
