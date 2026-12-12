@@ -685,9 +685,21 @@ class MainWindow(QMainWindow):
             b.clicked.connect(fn)
             vbar.addWidget(b)
         vbar.addStretch(1)
+        self.colours_btn = QPushButton("Colours")
+        self.colours_btn.setToolTip("Show the stone colours (off: plain shape, easier to judge the model's detail)")
+        self.shadows_btn = QPushButton("Shadows")
+        self.shadows_btn.setToolTip("Darken creases and hollows so the shape reads better (uses the graphics card)")
+        for b, key in ((self.colours_btn, "view/colours"), (self.shadows_btn, "view/shadows")):
+            b.setCheckable(True)
+            b.setChecked(self.settings.value(key, True, type=bool))
+            b.setFixedHeight(26)
+            b.setFocusPolicy(Qt.NoFocus)
+            b.toggled.connect(lambda on, k=key: (self.settings.setValue(k, on), self.redraw()))
+            vbar.addWidget(b)
         vl.addLayout(vbar)
         self.plotter = QtInteractor(view_holder)
         self.plotter.set_background("#ececec")
+        self._set_lights()
         vl.addWidget(self.plotter.interactor)
         from .viewcube import ViewCube
         self.viewcube = ViewCube(self.plotter, self.animate_to, None)
@@ -1111,18 +1123,52 @@ class MainWindow(QMainWindow):
         self.log("Preview failed:\n" + msg)
         self.statusBar().showMessage("Preview failed; see the log below.")
 
+    def _set_lights(self):
+        """A key light from the upper left, a soft fill from the right and a little headlight. They move with
+        the view, so the model is always lit from the same side as you turn it."""
+        import pyvista as pv
+        self.plotter.remove_all_lights()
+        for light in (pv.Light(position=(-1, 1.2, 1.5), light_type="camera light", intensity=0.6),
+                      pv.Light(position=(1, -0.3, 0.6), light_type="camera light", intensity=0.25),
+                      pv.Light(light_type="headlight", intensity=0.3)):
+            self.plotter.add_light(light)
+
+    def _set_shadows(self, on):
+        try:
+            self.plotter.disable_ssao()            # the radius follows the model's size, so set it afresh
+            if on:
+                size = self._model_size()
+                self.plotter.enable_ssao(radius=max(1.0, 0.012 * size), bias=max(0.05, 0.004 * size), kernel_size=32, blur=True)
+        except Exception as e:                  # some graphics drivers don't support it: just go without
+            self.log("Shadows are not available on this graphics card (%s)" % e)
+            self.shadows_btn.blockSignals(True)
+            self.shadows_btn.setChecked(False)
+            self.shadows_btn.blockSignals(False)
+
+    def _model_size(self):
+        b = self.mesh_bounds
+        return 100.0 if b is None else float(max(b[1] - b[0], b[3] - b[2], b[5] - b[4]))
+
+    def redraw(self):
+        if getattr(self, "shown", None):
+            self.show_mesh(*self.shown)
+
     def show_mesh(self, V, F, colors):
         import pyvista as pv
+        self.shown = (V, F, colors)
         mesh = pv.PolyData(V, np.hstack([np.full((len(F), 1), 3), F]).ravel())
         cam = None if self.first_view else self.plotter.camera_position
-        self.plotter.clear()
-        if colors is None:
-            self.plotter.add_mesh(mesh, color="#d9d9d9", smooth_shading=True)
+        self.plotter.clear()                     # (this also removes the lights)
+        self._set_lights()
+        look = dict(smooth_shading=True, ambient=0.08, diffuse=0.9, specular=0.45, specular_power=30)
+        if colors is None or not self.colours_btn.isChecked():
+            self.plotter.add_mesh(mesh, color="#d9d9d9", **look)
         else:
             mesh["rgb"] = colors
-            self.plotter.add_mesh(mesh, scalars="rgb", rgb=True, smooth_shading=True, specular=0.35, specular_power=20)
+            self.plotter.add_mesh(mesh, scalars="rgb", rgb=True, **look)
         self.mesh_bounds = np.array(mesh.bounds)
         self._add_floor()
+        self._set_shadows(self.shadows_btn.isChecked())
         if cam is None:
             self.first_view = False
             self.set_view("iso")
