@@ -99,7 +99,7 @@ def surface_colors(grid, mat, recipe, V, N):
 
 def make_preview(model_path, recipe, scale=1.0, voxel=None, log=lambda *a: None, display=None):
     eng = engines.get(recipe.engine)
-    model = load_model(model_path, scale)
+    model = load_model(model_path, scale, log=log)
     h = voxel or preview_voxel(model)
     grid = voxelize(model, h, bed_is_surface=recipe.params.get("bed_skin", True), nearest=eng.NEEDS_NEAREST, log=log)
     mat = eng.generate(model, grid, recipe.params, log=log)

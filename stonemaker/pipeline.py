@@ -35,7 +35,7 @@ def make(model_path, recipe, out_path, scale=1.0, voxel=None, bed_center=(135.0,
     eng = engines.get(recipe.engine)
     p = recipe.params
     log("Step 1 of 4: reading the model and measuring depth")
-    model = load_model(model_path, scale)
+    model = load_model(model_path, scale, log=log)
     h = voxel or default_voxel(recipe.engine, model)
     grid = voxelize(model, h, bed_is_surface=p.get("bed_skin", True), nearest=eng.NEEDS_NEAREST, log=log)
     log("Step 2 of 4: laying out the pattern")

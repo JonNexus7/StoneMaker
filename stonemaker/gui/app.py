@@ -8,7 +8,7 @@ import traceback
 from pathlib import Path
 
 import numpy as np
-from PySide6.QtCore import QSettings, Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import QAbstractTableModel, QModelIndex, QSettings, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QAction, QColor, QDesktopServices, QFont, QGuiApplication, QIcon, QKeySequence, QPalette
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QColorDialog, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog,
@@ -236,10 +236,12 @@ class ColorButton(QPushButton):
 
     def set_color(self, hexc):
         self.hexc = hexc or "#808080"
-        self.setStyleSheet("background:%s; border:1px solid #777; border-radius:3px;" % self.hexc)
+        # the selector keeps the colour on this button only; an unscoped style also painted the colour
+        # picker (a child of the button) in the filament colour, so dark filaments made it unreadable
+        self.setStyleSheet("ColorButton{background:%s; border:1px solid #777; border-radius:3px;}" % self.hexc)
 
     def _pick(self):
-        c = QColorDialog.getColor(QColor(self.hexc), self, "Filament colour")
+        c = QColorDialog.getColor(QColor(self.hexc), self.window(), "Filament colour")
         if c.isValid():
             self.set_color(c.name().upper())
             self.changed.emit(self.hexc)
@@ -314,6 +316,52 @@ class LooksDialog(QDialog):
             self.accept()
 
 
+class SwatchModel(QAbstractTableModel):
+    """The filament list for the library table. A model keeps typing fast: a new search swaps the list in one go
+    instead of building thousands of table cells."""
+    HEADERS = ["", "Maker", "Filament", "Colour", "TD", "Source"]
+
+    def __init__(self):
+        super().__init__()
+        self.rows = []
+
+    def set_rows(self, rows):
+        self.beginResetModel()
+        self.rows = rows
+        self.endResetModel()
+
+    def rowCount(self, parent=QModelIndex()):
+        return 0 if parent.isValid() else len(self.rows)
+
+    def columnCount(self, parent=QModelIndex()):
+        return 0 if parent.isValid() else len(self.HEADERS)
+
+    def headerData(self, section, orientation, role=Qt.DisplayRole):
+        if orientation == Qt.Horizontal and role == Qt.DisplayRole:
+            return self.HEADERS[section]
+        return None
+
+    def data(self, index, role=Qt.DisplayRole):
+        sw = self.rows[index.row()]
+        c = index.column()
+        if role == Qt.BackgroundRole and c == 0:
+            return QColor(sw["hex"])
+        if role == Qt.DisplayRole:
+            if c == 1:
+                return sw.get("maker", "")
+            if c == 2:
+                return sw.get("type", "")
+            if c == 3:
+                return sw.get("name", "")
+            if c == 4:
+                return "" if sw.get("td") is None else "%.1f" % sw["td"]
+            if c == 5:
+                return "Polymaker" if sw.get("source") == "polymaker" else "FilamentColors"
+        if role == Qt.TextAlignmentRole and c == 4:
+            return int(Qt.AlignRight | Qt.AlignVCenter)
+        return None
+
+
 class LibraryDialog(QDialog):
     """Search FilamentColors.xyz swatches and pick one for a tool."""
 
@@ -328,16 +376,25 @@ class LibraryDialog(QDialog):
         top = QHBoxLayout()
         self.search = QLineEdit()
         self.search.setPlaceholderText("Search, e.g. polymaker translucent grey")
-        self.search.textChanged.connect(self.refresh)
+        # wait for a pause in typing before searching
+        self.search_timer = QTimer(self)
+        self.search_timer.setSingleShot(True)
+        self.search_timer.setInterval(150)
+        self.search_timer.timeout.connect(self.refresh)
+        self.search.textChanged.connect(self.search_timer.start)
         self.with_td = QCheckBox("Only with TD")
         self.with_td.setChecked(True)
         self.with_td.toggled.connect(self.refresh)
         top.addWidget(self.search, 1)
         top.addWidget(self.with_td)
         lay.addLayout(top)
-        from PySide6.QtWidgets import QAbstractItemView, QHeaderView, QTableWidget
-        self.table = QTableWidget(0, 6)
-        self.table.setHorizontalHeaderLabels(["", "Maker", "Filament", "Colour", "TD", "Source"])
+        from PySide6.QtWidgets import QAbstractItemView, QHeaderView, QTableView
+        self.model = SwatchModel()
+        self.rows = self.model.rows
+        self.table = QTableView()
+        self.table.setModel(self.model)
+        self.table.setWordWrap(False)
+        self.table.verticalHeader().setDefaultSectionSize(self.table.fontMetrics().height() + 8)
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -347,8 +404,11 @@ class LibraryDialog(QDialog):
         self.table.setColumnWidth(0, 34)
         for c in (1, 2, 3):
             hh.setSectionResizeMode(c, QHeaderView.Stretch)
-        hh.setSectionResizeMode(4, QHeaderView.ResizeToContents)
-        hh.setSectionResizeMode(5, QHeaderView.ResizeToContents)
+        # fixed widths: sizing to contents re-measures every row on each search, which made typing slow
+        fm = self.table.fontMetrics()
+        for c, sample in ((4, "TD 99.9"), (5, "FilamentColors")):
+            hh.setSectionResizeMode(c, QHeaderView.Fixed)
+            self.table.setColumnWidth(c, fm.horizontalAdvance(sample) + 24)
         self.table.doubleClicked.connect(self.accept_choice)
         lay.addWidget(self.table, 1)
         bottom = QHBoxLayout()
@@ -372,25 +432,18 @@ class LibraryDialog(QDialog):
         self.refresh()
 
     def refresh(self):
-        from PySide6.QtWidgets import QTableWidgetItem
         if not self.doc:
-            self.table.setRowCount(0)
+            self.model.set_rows([])
+            self.rows = self.model.rows
             self.status.setText("No filament library found. Click <b>Download latest</b> to fetch it from "
                                 "<a href='https://filamentcolors.xyz'>FilamentColors.xyz</a> (needs internet).")
             return
         hits = self.db.search(self.doc, self.search.text(), with_td=self.with_td.isChecked())
-        shown = hits[:400]
-        self.table.setRowCount(len(shown))
+        shown = hits[:1000]
+        self.model.set_rows(shown)
         self.rows = shown
-        for r, sw in enumerate(shown):
-            chip = QTableWidgetItem()
-            chip.setBackground(QColor(sw["hex"]))
-            self.table.setItem(r, 0, chip)
-            self.table.setItem(r, 1, QTableWidgetItem(sw.get("maker", "")))
-            self.table.setItem(r, 2, QTableWidgetItem(sw.get("type", "")))
-            self.table.setItem(r, 3, QTableWidgetItem(sw.get("name", "")))
-            self.table.setItem(r, 4, QTableWidgetItem("" if sw.get("td") is None else "%.1f" % sw["td"]))
-            self.table.setItem(r, 5, QTableWidgetItem("Polymaker" if sw.get("source") == "polymaker" else "FilamentColors"))
+        if shown:
+            self.table.selectRow(0)
         more = "" if len(hits) <= len(shown) else " (first %d shown; type more to narrow)" % len(shown)
         fc = ("<a href='https://filamentcolors.xyz'>FilamentColors.xyz</a> (CC BY 4.0, updated %s)" % self.doc["fetched"]
               if self.doc.get("fetched") else "FilamentColors.xyz not downloaded yet")
@@ -398,7 +451,7 @@ class LibraryDialog(QDialog):
                             "<a href='%s'>Polymaker</a>." % (len(hits), more, fc, self.db.POLYMAKER_URL))
 
     def accept_choice(self, *_):
-        r = self.table.currentRow()
+        r = self.table.currentIndex().row()
         if not self.doc or r < 0 or r >= len(self.rows):
             return
         self.choice = self.rows[r]
@@ -628,6 +681,7 @@ class MainWindow(QMainWindow):
             b = QPushButton(text)
             b.setToolTip(tip)
             b.setFixedHeight(26)
+            b.setFocusPolicy(Qt.NoFocus)          # clicking a view button must not end editing elsewhere first
             b.clicked.connect(fn)
             vbar.addWidget(b)
         vbar.addStretch(1)
@@ -671,6 +725,11 @@ class MainWindow(QMainWindow):
     # ---------- recipe <-> widgets
     def set_recipe(self, recipe):
         self.recipe = recipe
+        key = self._setup_for(recipe.engine)
+        if key != self.setup_key:                  # jade <-> stone: switch to the filaments loaded for that kind of look
+            self.setups[self.setup_key] = self.tools
+            self.setup_key = key
+            self.tools = self.setups[key]
         self.wanted = copy.deepcopy(recipe.filaments)          # what the look was designed with
         self._assign()
         self._sync_recipe_filaments()
@@ -702,27 +761,52 @@ class MainWindow(QMainWindow):
             self.preset_box.setToolTip("Changed from the preset")
 
     # ---------- filaments: what is loaded on the printer, and which tool each role uses
+    # Two printer setups are remembered: one for jade looks, one for stone (marble and granite) looks, because the
+    # filaments are swapped on the printer between them. Picking a look switches to its setup; edits stay with it.
+    SETUP_PRESET = {"jade": "jade/icy", "stone": "marble/nero-marquina"}
+    SETUP_NAME = {"jade": "jade setup", "stone": "stone setup"}
+
+    @staticmethod
+    def _setup_for(engine):
+        return "jade" if engine == "jade" else "stone"
+
+    def _default_tools(self, key):
+        r = Recipe.load(self.presets.get(self.SETUP_PRESET[key]) or next(iter(self.presets.values())))
+        return [{k: f.get(k) for k in ("name", "color", "td")} for f in sorted(r.filaments.values(), key=lambda f: f["slot"])]
+
     def _load_tools(self):
-        """The filaments loaded on the printer, kept between sessions in the StoneMaker data folder."""
+        """The filaments loaded on the printer for each setup, kept between sessions in the StoneMaker data folder."""
         import json
         from ..filamentdb import user_dir
         self.tools_file = user_dir() / "tools.json"
-        try:
-            tools = json.loads(self.tools_file.read_text(encoding="utf-8"))["tools"]
+
+        def clean(tools):
             if isinstance(tools, list) and tools and all(isinstance(t, dict) for t in tools):
                 return [{"name": t.get("name") or "", "color": t.get("color") or "#808080", "td": t.get("td")} for t in tools][:16]
-        except (OSError, ValueError, KeyError, TypeError):
+            return None
+
+        self.setups = {}
+        try:
+            doc = json.loads(self.tools_file.read_text(encoding="utf-8"))
+            for key, tools in (doc.get("setups") or {}).items():
+                if key in self.SETUP_PRESET and clean(tools):
+                    self.setups[key] = clean(tools)
+            if not self.setups and clean(doc.get("tools")):          # older single list: it was a jade setup
+                self.setups["jade"] = clean(doc["tools"])
+        except (OSError, ValueError, TypeError, AttributeError):
             pass
-        first = Recipe.load(self.presets.get("jade/icy") or next(iter(self.presets.values())))
-        tools = [{k: f.get(k) for k in ("name", "color", "td")} for f in sorted(first.filaments.values(), key=lambda f: f["slot"])]
-        self.tools = tools
-        self._save_tools()                         # start the list the user will edit from now on
-        return tools
+        for key in self.SETUP_PRESET:
+            self.setups.setdefault(key, self._default_tools(key))
+        self.setup_key = "jade"
+        self._save_tools()
+        return self.setups["jade"]
 
     def _save_tools(self):
         import json
+        if hasattr(self, "setup_key") and hasattr(self, "tools"):
+            self.setups[self.setup_key] = self.tools
         try:
-            self.tools_file.write_text(json.dumps({"tools": self.tools}, indent=2), encoding="utf-8")
+            self.tools_file.write_text(json.dumps({"setups": self.setups}, indent=2), encoding="utf-8")
         except OSError as e:
             self.log("Couldn't save your filament list: %s" % e)
 
@@ -745,7 +829,10 @@ class MainWindow(QMainWindow):
             if item.widget():
                 item.widget().deleteLater()
         g = self.fil_grid
-        head = QLabel("<b>Loaded on your printer</b> <span style='color:#666'>(kept between sessions)</span>")
+        head = QLabel("<b>Loaded on your printer</b> <span style='color:#666'>(%s, kept between sessions)</span>"
+                      % self.SETUP_NAME[self.setup_key])
+        head.setToolTip("StoneMaker remembers one set of filaments for jade looks and one for marble and granite looks, "
+                        "since you swap spools between them. Edits stay with the set shown here.")
         g.addWidget(head, 0, 0, 1, 5)
         self.tool_widgets = []
         for i, tool in enumerate(self.tools):
@@ -947,10 +1034,12 @@ class MainWindow(QMainWindow):
         self.load_display()
 
     def _scale_changed(self):
-        if self.model_path:
+        v = self.scale_spin.value()
+        if self.model_path and v != getattr(self, "loaded_scale", None):
             self.load_display()
 
     def load_display(self):
+        self.loaded_scale = self.scale_spin.value()
         self.display = None
         self.busy("Loading model…")
         self.view_status.setText("Loading model…")
@@ -972,8 +1061,15 @@ class MainWindow(QMainWindow):
         self.model_path = None
         self.model_label.setText("No model yet")
         self._show_empty()
-        QMessageBox.warning(self, APP, "That model can't be used:\n\n%s\n\nStoneMaker needs one closed, watertight solid. "
-                            "Repair it (for example in your slicer or Meshmixer) and try again." % msg.splitlines()[-1])
+        last = msg.strip().splitlines()[-1]
+        if "closed, watertight" in last or "no triangles" in last:
+            QMessageBox.warning(self, APP, "That model can't be used: %s.\n\nStoneMaker needs one closed, watertight "
+                                "solid. Try repairing it in your slicer (right-click the model → Fix model) or in "
+                                "Meshmixer, export it as STL and open that." % last.split(": ", 1)[-1].rstrip("."))
+        else:
+            self.log("Opening the model failed:\n" + msg)
+            QMessageBox.warning(self, APP, "StoneMaker couldn't open that file:\n\n%s\n\nDetails are in the log "
+                                "panel. If it's a 3MF, try exporting the model as STL from your slicer." % last)
 
     # ---------- preview
     def request_preview(self, now=False):
@@ -1367,7 +1463,7 @@ def selftest():
     import importlib
     for m in ("stonemaker.gui.viewcube", "stonemaker.gui.worker", "stonemaker.preview", "stonemaker.pipeline",
               "stonemaker.filamentdb", "pyvista", "pyvistaqt", "manifold3d", "skimage.measure", "scipy.ndimage",
-              "trimesh", "vtkmodules.vtkRenderingOpenGL2"):
+              "trimesh", "vtkmodules.vtkRenderingOpenGL2", "networkx", "lxml.etree"):
         importlib.import_module(m)
     from ..presets import list_presets
     from ..recipe import Recipe
