@@ -4,8 +4,8 @@
   "name": "Carrara",
   "engine": "marble",
   "author": "StoneMaker",
-  "notes": "White body with soft grey veins and no black: three filaments (natural, white, grey), so the black slot stays free. Gentler than Calacatta.",
-  "status": "draft",
+  "notes": "White body with soft grey veins and no black: three filaments (natural, white, grey), so the black slot stays free. Quieter than Calacatta; suits classic statues.",
+  "status": "tested",
   "filaments": {
     "clear": {
       "slot": 2,
