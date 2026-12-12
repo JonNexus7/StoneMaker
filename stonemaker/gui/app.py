@@ -786,6 +786,31 @@ class MainWindow(QMainWindow):
         r = Recipe.load(self.presets.get(self.SETUP_PRESET[key]) or next(iter(self.presets.values())))
         return [{k: f.get(k) for k in ("name", "color", "td")} for f in sorted(r.filaments.values(), key=lambda f: f["slot"])]
 
+    @staticmethod
+    def _guess_setup(tools):
+        """A filament list with a clearly green filament in it is a jade setup; anything else is a stone setup."""
+        for t in tools:
+            c = (t.get("color") or "#808080").lstrip("#")
+            try:
+                r, g, b = (int(c[i:i + 2], 16) for i in (0, 2, 4))
+            except ValueError:
+                continue
+            if g > r + 25 and g > b + 10:
+                return "jade"
+        return "stone"
+
+    def _reset_tools(self):
+        kind = "jade" if self.setup_key == "jade" else "stone"
+        if QMessageBox.question(self, APP, "Put back the default filaments for %s looks?\n\nThe filaments you set for "
+                                "%s looks are replaced; the other setup is kept." % (kind, kind)) != QMessageBox.Yes:
+            return
+        self.tools = self._default_tools(self.setup_key)
+        self._save_tools()
+        self._assign()
+        self._sync_recipe_filaments()
+        self._build_filaments()
+        self.request_preview()
+
     def _load_tools(self):
         """The filaments loaded on the printer for each setup, kept between sessions in the StoneMaker data folder."""
         import json
@@ -803,8 +828,8 @@ class MainWindow(QMainWindow):
             for key, tools in (doc.get("setups") or {}).items():
                 if key in self.SETUP_PRESET and clean(tools):
                     self.setups[key] = clean(tools)
-            if not self.setups and clean(doc.get("tools")):          # older single list: it was a jade setup
-                self.setups["jade"] = clean(doc["tools"])
+            if not self.setups and clean(doc.get("tools")):          # older single list: jade or stone, by its colours
+                self.setups[self._guess_setup(clean(doc["tools"]))] = clean(doc["tools"])
         except (OSError, ValueError, TypeError, AttributeError):
             pass
         for key in self.SETUP_PRESET:
@@ -880,7 +905,11 @@ class MainWindow(QMainWindow):
         auto = QPushButton("Auto-match roles")
         auto.setToolTip("Choose the best tool for each role from the filaments loaded")
         auto.clicked.connect(lambda: (self._assign(), self._sync_recipe_filaments(), self._build_filaments(), self.request_preview()))
-        g.addWidget(auto, r, 2, 1, 3)
+        g.addWidget(auto, r, 2, 1, 2)
+        reset = QPushButton("Defaults")
+        reset.setToolTip("Put back the default filaments for this kind of look (jade or stone)")
+        reset.clicked.connect(self._reset_tools)
+        g.addWidget(reset, r, 4)
         r += 1
         g.addWidget(QLabel("<b>Used by this look</b>"), r, 0, 1, 5)
         self.role_status = {}
