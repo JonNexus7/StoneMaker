@@ -42,8 +42,10 @@ Source: "..\dist\StoneMaker\*"; DestDir: "{app}"; Flags: ignoreversion recursesu
 Type: filesandordirs; Name: "{app}\_internal"
 
 [Icons]
-Name: "{autoprograms}\StoneMaker"; Filename: "{app}\StoneMaker.exe"
-Name: "{autodesktop}\StoneMaker"; Filename: "{app}\StoneMaker.exe"; Tasks: desktopicon
+; AppUserModelID must match the one the app sets for its window (gui/app.py), or Windows treats the running
+; window and the shortcut (or a pinned taskbar button) as different apps and can show a blank icon
+Name: "{autoprograms}\StoneMaker"; Filename: "{app}\StoneMaker.exe"; AppUserModelID: "StoneMaker.App"
+Name: "{autodesktop}\StoneMaker"; Filename: "{app}\StoneMaker.exe"; AppUserModelID: "StoneMaker.App"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\StoneMaker.exe"; Description: "Start StoneMaker now"; Flags: nowait postinstall skipifsilent

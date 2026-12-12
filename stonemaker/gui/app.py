@@ -1558,7 +1558,7 @@ def main():
     if sys.platform == "win32":
         try:
             import ctypes
-            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("StoneMaker.App")
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("StoneMaker.App")   # same as the installer's shortcuts
         except Exception:
             pass
     import multiprocessing
@@ -1566,7 +1566,7 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName(APP)
     use_light_theme(app)
-    icon = Path(__file__).with_name("icon.png")
+    icon = Path(__file__).with_name("icon.ico" if sys.platform == "win32" else "icon.png")   # .ico: sharp at every taskbar size
     if icon.exists():
         app.setWindowIcon(QIcon(str(icon)))
     w = MainWindow()
