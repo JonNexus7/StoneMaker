@@ -746,6 +746,7 @@ class MainWindow(QMainWindow):
         self._assign()
         self._sync_recipe_filaments()
         self.name_edit.setText(recipe.name)
+        self.name_edit.setCursorPosition(0)
         self.notes.setText(recipe.notes or "")
         self._build_filaments()
         self._build_settings()
@@ -878,6 +879,8 @@ class MainWindow(QMainWindow):
             col = ColorButton(tool["color"])
             name = QLineEdit(tool["name"])
             name.setPlaceholderText("Filament name")
+            name.setToolTip(tool["name"])
+            name.setCursorPosition(0)              # show the start of a long name, not its end
             td = QDoubleSpinBox()
             td.setRange(0, 100)
             td.setDecimals(1)
@@ -888,7 +891,8 @@ class MainWindow(QMainWindow):
             lib = QPushButton("Library…")
             lib.setToolTip("Pick this filament from the FilamentColors.xyz library (colour and TD)")
             col.changed.connect(lambda v, i=i: self._tool_set(i, "color", v))
-            name.editingFinished.connect(lambda i=i, w=name: self._tool_set(i, "name", w.text()))
+            name.editingFinished.connect(lambda i=i, w=name: (self._tool_set(i, "name", w.text()), w.setToolTip(w.text()),
+                                                              w.setCursorPosition(0)))
             td.valueChanged.connect(lambda v, i=i: self._tool_set(i, "td", float(v) or None))
             lib.clicked.connect(lambda _=False, i=i: self.pick_from_library(i))
             for c, w in enumerate([lab, col, name, td, lib]):
