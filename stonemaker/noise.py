@@ -54,18 +54,46 @@ class PermNoise:
         return t
 
 
+LATTICE_MAX = 8_000_000     # lattice corners hashed at once (64 MB); larger requests are hashed per point
+
+
+def _hash(a, b, c, seed):
+    return (np.sin(a * 127.1 + b * 311.7 + c * 74.7 + seed) * 43758.5453) % 1.0
+
+
 def hash_noise(q, seed):
-    """Smoothstep 3D value noise from a sine hash, range -0.5..0.5."""
+    """Smoothstep 3D value noise from a sine hash, range -0.5..0.5.
+
+    The sine hash is the slow part. Points are much denser than lattice corners (a voxel is 0.1 mm, a lattice
+    cell is usually 0.5 mm or more), so the corners of the points' bounding box are hashed once into a table and
+    looked up. The table holds exactly the values the per-point formula gives, so the result is identical."""
     q = np.asarray(q, dtype=np.float64)
     k = np.floor(q).astype(np.int64)
     f = q - k
     f = f * f * (3 - 2 * f)
-    out = 0.0
+    lo = k.min(axis=0) if len(k) else np.zeros(3, np.int64)
+    span = (k.max(axis=0) - lo + 2) if len(k) else np.ones(3, np.int64)
+    table = None
+    if len(k) and int(np.prod(span)) <= min(LATTICE_MAX, 4 * len(k)):
+        a = np.arange(lo[0], lo[0] + span[0])[:, None, None]
+        b = np.arange(lo[1], lo[1] + span[1])[None, :, None]
+        c = np.arange(lo[2], lo[2] + span[2])[None, None, :]
+        table = _hash(a, b, c, seed).ravel()
+        base = ((k[:, 0] - lo[0]) * span[1] + (k[:, 1] - lo[1])) * span[2] + (k[:, 2] - lo[2])
+        steps = (span[1] * span[2], span[2], 1)
+    w = [[np.ascontiguousarray(1 - f[:, d]), np.ascontiguousarray(f[:, d])] for d in range(3)]
+    out = np.zeros(len(q))
     for i in (0, 1):
         for j in (0, 1):
             for l in (0, 1):
-                h = (np.sin((k[:, 0] + i) * 127.1 + (k[:, 1] + j) * 311.7 + (k[:, 2] + l) * 74.7 + seed) * 43758.5453) % 1.0
-                out = out + h * (f[:, 0] if i else 1 - f[:, 0]) * (f[:, 1] if j else 1 - f[:, 1]) * (f[:, 2] if l else 1 - f[:, 2])
+                if table is not None:
+                    h = table[base + (i * steps[0] + j * steps[1] + l * steps[2])]
+                else:
+                    h = _hash(k[:, 0] + i, k[:, 1] + j, k[:, 2] + l, seed)
+                h *= w[0][i]          # same products, in the same order, as h * wx * wy * wz
+                h *= w[1][j]
+                h *= w[2][l]
+                out += h
     return out - 0.5
 
 

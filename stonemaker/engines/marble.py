@@ -120,8 +120,9 @@ def merge_small_pieces(mat, grid, p, log=print):
             continue
         ids = lab[m]
         tm = grid.t[m]
-        tmin = ndimage.minimum(grid.t, lab, np.arange(1, n + 1))
-        top = tm <= tmin[ids - 1] + h * 0.99
+        tmin = np.full(n + 1, np.inf, np.float32)
+        np.minimum.at(tmin, ids, tm)                       # shallowest depth of each piece
+        top = tm <= tmin[ids] + h * 0.99
         area = np.bincount(ids[top], minlength=n + 1)[1:] * h * h
         small = np.flatnonzero(area < p["min_piece"]) + 1
         if len(small) == 0:

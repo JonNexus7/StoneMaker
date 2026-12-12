@@ -55,6 +55,11 @@ def mesh_of(mask, grid, sigma=0.7, min_vox=300, open_=True, simplify=None):
     verts, faces, _, _ = marching_cubes(v, 0.5, spacing=(grid.h,) * 3)
     del v
     verts = verts - 2 * grid.h + grid.origin + off
+    # marching cubes faces point inwards here; check the signed volume first so the mesh is built only once
+    a, b, c = (verts[faces[:, i]] for i in range(3))
+    if np.einsum("ij,ij->", a, np.cross(b, c)) < 0:
+        faces = faces[:, ::-1]
+    del a, b, c
     m = to_manifold(verts, faces)
     if m.volume() < 0:
         m = to_manifold(verts, faces[:, ::-1])

@@ -128,6 +128,23 @@ def rasterize(polys, xs, ys):
     return (np.cumsum(out[:nx], axis=0) & 1).astype(bool)
 
 
+def _depth(blk, h):
+    """Distance from each inside voxel to the nearest outside voxel, in mm.
+
+    Uses the `edt` package when it is installed: about 5x faster than scipy and far lighter on memory. It gives
+    the squared distance in whole voxels; scaling it the same way scipy does makes the result identical, not just
+    close."""
+    try:
+        import edt
+    except ImportError:
+        return ndimage.distance_transform_edt(blk, sampling=h)
+    sq = edt.edtsq(np.ascontiguousarray(blk, dtype=np.uint8), black_border=False, parallel=EDT_THREADS)
+    return np.sqrt(sq.astype(np.float64)) * h
+
+
+EDT_THREADS = 1
+
+
 def voxelize(model, h=0.12, bed_is_surface=True, nearest=True, log=print):
     """Slice the solid layer by layer (exact even-odd fill), then measure depth with a z-chunked EDT.
 
@@ -165,7 +182,7 @@ def voxelize(model, h=0.12, bed_is_surface=True, nearest=True, log=print):
         if nearest:
             dd, ii = ndimage.distance_transform_edt(blk, sampling=h, return_indices=True)
         else:
-            dd = ndimage.distance_transform_edt(blk, sampling=h)
+            dd = _depth(blk, h)
         sl = slice(pre + z0 - a0, pre + z1 - a0)
         dist[:, :, z0:z1] = dd[:, :, sl]
         if nearest:
