@@ -55,16 +55,21 @@ def _rel(P, net, p):
 CHUNK = 2_000_000          # points worked on at once: keeps memory flat however big the model is
 
 
-def _layers(P, tn, p):
+def _pattern(P, p):
+    """The vein distance field of every feature at points P (the slow part; it doesn't depend on depth)."""
+    return [np.min([_rel(P, net, p) for net in f["nets"]], axis=0) for f in p["features"]]
+
+
+def _assign(rels, tn, p):
+    """Turn the vein fields and the depth of each point into materials."""
     body = p["body"]
-    m = np.full(len(P), CODE[body["fill"]], np.int8)
+    m = np.full(len(tn), CODE[body["fill"]], np.int8)
     z = 0.0
     for role, th in body["stack"]:
         m[(tn >= z) & (tn < z + th)] = CODE[role]
         z += th
-    taken = np.zeros(len(P), bool)
-    for f in p["features"]:
-        rel = np.min([_rel(P, net, p) for net in f["nets"]], axis=0)
+    taken = np.zeros(len(tn), bool)
+    for f, rel in zip(p["features"], rels):
         if f.get("not_in_previous"):
             rel = np.where(taken, np.inf, rel)
         for zone in f.get("zones", []):
@@ -85,6 +90,10 @@ def _layers(P, tn, p):
     return m
 
 
+def _layers(P, tn, p):
+    return _assign(_pattern(P, p), tn, p)
+
+
 def needed_depth(p):
     """The deepest any layer in this recipe reaches; below it everything is the body fill."""
     d = sum(th for _, th in p["body"]["stack"])
@@ -95,6 +104,11 @@ def needed_depth(p):
         if fe:
             d = max(d, max(fe["skin"]) + max(fe["thick"]))
     return d
+
+
+def sampler(model, p):
+    """For the preview: (pattern at points, materials from that pattern and depths), no voxel grid needed."""
+    return (lambda P: _pattern(P, p)), (lambda pat, tn: _assign(pat, tn, p))
 
 
 def merge_small_pieces(mat, grid, p, log=print):

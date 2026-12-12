@@ -65,3 +65,26 @@ def test_to_arrays_matches_trimesh_split():
         ref = trimesh.util.concatenate(bodies) if len(bodies) > 1 else bodies[0]
         V, F = to_arrays(m, min_body)
         assert np.array_equal(V, ref.vertices) and np.array_equal(F, ref.faces)
+
+
+@pytest.mark.parametrize("preset", ["jade/icy", "jade/moss-in-snow", "jade/emerald-vein"])
+def test_jade_point_rule_matches_generate(preset, tmp_path):
+    """The preview's single-point layering rule must agree with generate() on every inside voxel."""
+    import manifold3d as mf
+    from stonemaker.engines import jade
+    from stonemaker.presets import load_preset
+    p = load_preset(preset).params
+    model = mf.Manifold.sphere(9.0, 64) ^ mf.Manifold.cube([30, 30, 30]).translate([-15, -15, 0])
+    grid = voxel.voxelize(model, 0.25, nearest=True, log=lambda *a: None)
+    look = {}
+    mat = jade.generate(model, grid, p, log=lambda *a: None, look=look)
+    shell = ndimage.binary_dilation(grid.inside) & ~grid.inside
+
+    def spread(vals, dtype=np.float32):
+        a = np.zeros(grid.inside.shape, dtype)
+        a[shell] = vals
+        return a.ravel()[grid.idx]
+    ins = grid.inside
+    got = jade.assign(spread(look["nat"], bool)[ins], spread(look["d"])[ins], spread(look["g"])[ins],
+                      spread(look["sk"])[ins], grid.t[ins], p)
+    assert np.array_equal(got, mat[ins])

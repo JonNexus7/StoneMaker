@@ -64,8 +64,7 @@ def display_mesh(path, scale=1.0, max_faces=150_000):
     return tm
 
 
-def surface_colors(grid, mat, recipe, V, N):
-    """Composite the layers under each display vertex into one sRGB colour."""
+def _optics(recipe):
     roles = engines.get(recipe.engine).ROLES
     col = np.zeros((5, 3))
     kk = np.zeros(5)
@@ -76,17 +75,19 @@ def surface_colors(grid, mat, recipe, V, N):
         # clear filaments (natural, TD around 20) pass light without much scattering: the natural-over-black
         # swatch stayed black from the top, so they don't get the front-lit speed-up that tinted ones do
         kk[code] = np.log(10) / (td * (1.0 if td >= CLEAR_TD else REFLECT))
-    step = grid.h / 2
-    depths = np.arange(step / 2, MAX_DEPTH, step)
-    out = np.zeros((len(V), 3))
-    T = np.ones(len(V))
-    origin, h, shape = grid.origin, grid.h, np.array(mat.shape)
-    last = np.zeros(len(V), np.int8)
+    return col, kk
+
+
+def _composite(material_at, depths, n, col, kk):
+    """Walk down through the slices at `depths` (mm, increasing), stacking each slice's colour."""
+    out = np.zeros((n, 3))
+    T = np.ones(n)
+    last = np.zeros(n, np.int8)
+    prev = 0.0
     for d in depths:
-        P = V - N * d
-        ijk = np.rint((P - origin) / h).astype(int)
-        ijk = np.clip(ijk, 0, shape - 1)
-        m = mat[ijk[:, 0], ijk[:, 1], ijk[:, 2]]
+        step = 2 * (d - prev)                     # slice thickness: depths are slice centres
+        prev = d + (d - prev)
+        m = material_at(d)
         m = np.where(m > 0, m, last)              # outside (thin parts, grid edge): keep the last material
         last = m
         a = 1 - np.exp(-kk[m] * step)
@@ -97,14 +98,56 @@ def surface_colors(grid, mat, recipe, V, N):
     return (_lin_to_srgb(out) * 255).astype(np.uint8)
 
 
+def _lookup(grid, arr, P):
+    ijk = np.clip(np.rint((P - grid.origin) / grid.h).astype(int), 0, np.array(arr.shape) - 1)
+    return arr[ijk[:, 0], ijk[:, 1], ijk[:, 2]]
+
+
+def surface_colors(grid, mat, recipe, V, N):
+    """Composite the layers under each display vertex into one sRGB colour (materials from a voxel grid)."""
+    col, kk = _optics(recipe)
+    step = grid.h / 2
+    depths = np.arange(step / 2, MAX_DEPTH, step)
+    return _composite(lambda d: _lookup(grid, mat, V - N * d), depths, len(V), col, kk)
+
+
+FINE_DEPTHS = np.concatenate([np.arange(0.05, 1.0, 0.1), np.arange(1.125, MAX_DEPTH, 0.25)])
+PATTERN_DEPTHS = np.array([0.2, 0.7, 1.3, 2.1, 3.0])     # where the (slow) pattern itself is worked out
+
+
+def sampled_colors(grid, sampler, recipe, V, N):
+    """Like surface_colors, but the materials are worked out at each point and depth instead of read from the
+    coarse grid, so layers thinner than the preview voxels still show (big models get coarse voxels).
+
+    The pattern (veins, grains) changes slowly with depth, so it is worked out at a few depths and each fine
+    depth slice uses the nearest one; the layering by depth is exact at every slice. The coarse grid only says
+    whether a point is still inside the model, and only below the first voxel or two."""
+    pattern, assign = sampler
+    col, kk = _optics(recipe)
+    near = 1.5 * grid.h
+    pats = [pattern(V - N * d) for d in PATTERN_DEPTHS]
+
+    def at(d):
+        m = assign(pats[int(np.argmin(np.abs(PATTERN_DEPTHS - d)))], np.full(len(V), d))
+        if d > near:
+            m = np.where(_lookup(grid, grid.inside, V - N * d), m, 0)
+        return m
+    return _composite(at, FINE_DEPTHS, len(V), col, kk)
+
+
 def make_preview(model_path, recipe, scale=1.0, voxel=None, log=lambda *a: None, display=None):
     eng = engines.get(recipe.engine)
     model = load_model(model_path, scale, log=log)
     h = voxel or preview_voxel(model)
     grid = voxelize(model, h, bed_is_surface=recipe.params.get("bed_skin", True), nearest=eng.NEEDS_NEAREST, log=log)
-    mat = eng.generate(model, grid, recipe.params, log=log)
     tm = display if display is not None else display_mesh(model_path, scale)
     V = np.asarray(tm.vertices)
     Nn = np.asarray(tm.vertex_normals)
-    colors = surface_colors(grid, mat, recipe, V, Nn)
+    if hasattr(eng, "preview_sampler"):
+        colors = sampled_colors(grid, eng.preview_sampler(model, grid, recipe.params, log=log), recipe, V, Nn)
+    elif hasattr(eng, "sampler"):
+        colors = sampled_colors(grid, eng.sampler(model, recipe.params), recipe, V, Nn)
+    else:
+        mat = eng.generate(model, grid, recipe.params, log=log)
+        colors = surface_colors(grid, mat, recipe, V, Nn)
     return Preview(V, np.asarray(tm.faces), colors, h)
