@@ -37,7 +37,13 @@ def mesh_of(mask, grid, sigma=0.7, min_vox=300, open_=True, simplify=None):
     """Smooth iso-surface of a voxel mask as a Manifold (empty if nothing is left).
 
     simplify: allowed deviation in mm; None picks it from the material's depth (see depth_tolerance).
-    Works on the mask's bounding box only, to keep memory down on big models."""
+    Works on the mask's bounding box only, to keep memory down on big models. Pass the mask inside a list
+    ([mask]) to hand it over: the full-size array is then freed as soon as it has been cropped."""
+    if isinstance(mask, list):
+        mask = mask.pop()
+        owned = True
+    else:
+        owned = False
     if simplify is None:
         simplify = depth_tolerance(mask & grid.inside, grid)
     nz = [np.flatnonzero(mask.any(axis=ax)) for ax in ((1, 2), (0, 2), (0, 1))]
@@ -45,7 +51,7 @@ def mesh_of(mask, grid, sigma=0.7, min_vox=300, open_=True, simplify=None):
         return mf.Manifold()
     pad = 4
     sl = tuple(slice(max(a[0] - pad, 0), a[-1] + pad + 1) for a in nz)
-    mask = mask[sl]
+    mask = mask[sl].copy() if owned else mask[sl]
     off = np.array([s.start for s in sl]) * grid.h
     if open_:
         mask = ndimage.binary_opening(mask, iterations=1)
@@ -57,7 +63,8 @@ def mesh_of(mask, grid, sigma=0.7, min_vox=300, open_=True, simplify=None):
         del lab
     if mask.sum() < max(min_vox, 8):
         return mf.Manifold()
-    v = np.pad(mask.astype(np.float32), 2)
+    v = np.zeros(tuple(n + 4 for n in mask.shape), np.float32)     # same as np.pad(mask.astype(float32), 2),
+    v[2:-2, 2:-2, 2:-2] = mask                                        # without a second full-size copy
     del mask
     ndimage.gaussian_filter(v, sigma, output=v)          # in place: identical result, half the memory
     verts, faces, _, _ = marching_cubes(v, 0.5, spacing=(grid.h,) * 3)
@@ -85,7 +92,9 @@ def by_precedence(model, grid, mat, order, fill, sigma=0.6, min_vox=200):
         if m.sum() < min_vox:
             parts[code] = mf.Manifold()
             continue
-        p = (mesh_of(grow_out(m, grid.inside), grid, sigma=sigma, min_vox=1, open_=False) ^ model) - taken
+        box = [grow_out(m, grid.inside)]
+        del m
+        p = (mesh_of(box, grid, sigma=sigma, min_vox=1, open_=False) ^ model) - taken
         parts[code] = p
         taken = taken + p
     parts[fill] = model - taken
