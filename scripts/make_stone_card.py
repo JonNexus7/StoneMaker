@@ -132,7 +132,8 @@ def main():
     labels = unary_union([on_baseline(text_shape(nm, 5.4), x, y - R - 7.0) for nm, (x, y) in zip(names, centres)])
     title = centred(text_shape(TITLE, 7.5), 0, 0.5 * PY - 3.0 + R + 8.0)
     txt = unary_union([labels, title])
-    W = 3 * PX + 2
+    tb = txt.bounds
+    W = max(3 * PX + 2, 2 * max(-tb[0], tb[2]) + 2 * 4.0)     # wide enough for the widest label, 4 mm margin
     top, bot = title.bounds[3] + 4.0, labels.bounds[1] - 4.0
     card = mf.Manifold.cube([W, top - bot, T_CARD]).translate([-W / 2, bot, 0])
     rad = 5.0                                             # rounded corners
