@@ -9,13 +9,13 @@
   "filaments": {
     "skin": {
       "slot": 1,
-      "name": "Jade translucent PLA",
+      "name": "Polymaker Translucent Jade PLA",
       "color": "#7CC4A4",
       "td": null
     },
     "clear": {
       "slot": 2,
-      "name": "Translucent natural PLA",
+      "name": "Polymaker Translucent Natural PLA",
       "color": "#E8E6D0",
       "td": 21.0
     },
@@ -27,7 +27,7 @@
     },
     "accent": {
       "slot": 4,
-      "name": "Translucent dark green PLA",
+      "name": "Polymaker Translucent Green PLA",
       "color": "#008729",
       "td": null
     }
