@@ -1128,9 +1128,9 @@ class MainWindow(QMainWindow):
         the view, so the model is always lit from the same side as you turn it."""
         import pyvista as pv
         self.plotter.remove_all_lights()
-        for light in (pv.Light(position=(-1, 1.2, 1.5), light_type="camera light", intensity=0.6),
-                      pv.Light(position=(1, -0.3, 0.6), light_type="camera light", intensity=0.25),
-                      pv.Light(light_type="headlight", intensity=0.3)):
+        for light in (pv.Light(position=(-1, 1.2, 1.5), light_type="camera light", intensity=0.7),
+                      pv.Light(position=(1, -0.3, 0.6), light_type="camera light", intensity=0.3),
+                      pv.Light(light_type="headlight", intensity=0.35)):
             self.plotter.add_light(light)
 
     def _set_shadows(self, on):
@@ -1160,7 +1160,8 @@ class MainWindow(QMainWindow):
         cam = None if self.first_view else self.plotter.camera_position
         self.plotter.clear()                     # (this also removes the lights)
         self._set_lights()
-        look = dict(smooth_shading=True, ambient=0.08, diffuse=0.9, specular=0.45, specular_power=30)
+        # bright enough that the preview colours read true (a dimmer setup greyed the pale jades), with a soft highlight
+        look = dict(smooth_shading=True, ambient=0.15, diffuse=0.8, specular=0.2, specular_power=30)
         if colors is None or not self.colours_btn.isChecked():
             self.plotter.add_mesh(mesh, color="#d9d9d9", **look)
         else:
