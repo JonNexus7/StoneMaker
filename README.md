@@ -32,6 +32,13 @@ You can use it to:
 
 *Top row: Calacatta (draft), Carrara, Nero Marquina. Bottom row: Bardiglio, Fine granite.*
 
+<p align="center">
+  <img src="docs/images/venus-calacatta-bardiglio.jpg" alt="Two 145 mm Venus statues printed with StoneMaker: Calacatta and Bardiglio" width="45%">
+  <img src="docs/images/venus-turntable.webp" alt="The two Venus statues turning" width="45%">
+</p>
+
+*A 145 mm Venus in Calacatta (left) and Bardiglio (right), printed together on a Snapmaker U1. Model: [Venus](https://www.printables.com/model/589085-venus) by Peter Farell, a remix of Venus by Connections XR, CC BY 4.0.*
+
 It is a classical algorithm (noise fields, distance transforms and mesh booleans), not machine learning, so the same recipe always gives the same result.
 
 > **Status: early.** There's a desktop app with sliders and a preview, and a command-line tool. Bias painting comes next. Every preset marked *tested* has been printed on a Snapmaker U1.
@@ -196,6 +203,8 @@ Code layout: `stonemaker/engines/` (jade, marble, granite), `recipe.py` (recipe 
 
 - Filament colours and TD values in the filament library come from [FilamentColors.xyz](https://filamentcolors.xyz), licensed CC BY 4.0. The library ships as a snapshot taken when the app was built; **Download latest** in the library window fetches the current list.
 - Polymaker filament colours and TD values are courtesy of [Polymaker](https://wiki.polymaker.com/polymaker-products/more-about-our-products/hex-codes-and-transmission-distances), included with their permission. For Polymaker filaments they take priority over community measurements. See [docs/data-permissions.md](docs/data-permissions.md).
+
+- The Venus statue in the photos is [Venus](https://www.printables.com/model/589085-venus) by Peter Farell (Printables), a remix of Venus by Connections XR (Sketchfab), licensed CC BY 4.0. Only photos of the prints are included here, not the model.
 
 ## Licence
 
