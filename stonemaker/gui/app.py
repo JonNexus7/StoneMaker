@@ -785,7 +785,8 @@ class MainWindow(QMainWindow):
 
     def _default_tools(self, key):
         r = Recipe.load(self.presets.get(self.SETUP_PRESET[key]) or next(iter(self.presets.values())))
-        return [{k: f.get(k) for k in ("name", "color", "td")} for f in sorted(r.filaments.values(), key=lambda f: f["slot"])]
+        return [dict({k: f.get(k) for k in ("name", "color", "td")}, loaded=True)
+                for f in sorted(r.filaments.values(), key=lambda f: f["slot"])]
 
     @staticmethod
     def _guess_setup(tools):
@@ -820,7 +821,11 @@ class MainWindow(QMainWindow):
 
         def clean(tools):
             if isinstance(tools, list) and tools and all(isinstance(t, dict) for t in tools):
-                return [{"name": t.get("name") or "", "color": t.get("color") or "#808080", "td": t.get("td")} for t in tools][:16]
+                out = [{"name": t.get("name") or "", "color": t.get("color") or "#808080", "td": t.get("td"),
+                        "loaded": t.get("loaded", True) is not False} for t in tools][:16]
+                while len(out) < 4:                  # older lists could be shorter; the extra tools start empty
+                    out.append({"name": "", "color": "#808080", "td": None, "loaded": False})
+                return out
             return None
 
         self.setups = {}
@@ -853,11 +858,17 @@ class MainWindow(QMainWindow):
         Nero Marquina's accent with the halo off) get no say, so they can't take a filament a used role needs."""
         from ..recipe import assign_tools, _warning
         self.used = self.recipe.used_roles()
-        self.assignment = assign_tools({r: self.wanted[r] for r in self.used}, self.tools)
+        loaded = self._loaded()
+        self.assignment = assign_tools({r: self.wanted[r] for r in self.used}, [self.tools[n - 1] for n in loaded], loaded)
         for role in self.recipe.roles:
-            if role not in self.assignment:                       # left out of the file; any tool will do
-                t = min(self.wanted[role].get("slot", 1), len(self.tools))
-                self.assignment[role] = (t, None)
+            if role not in self.assignment:                       # left out of the file (or nothing loaded)
+                t = self.wanted[role].get("slot", 1)
+                self.assignment[role] = (t if t in loaded or not loaded else loaded[0],
+                                         None if loaded or role not in self.used else "no tool is ticked as loaded")
+
+    def _loaded(self):
+        """Tool numbers that have a filament loaded."""
+        return [i + 1 for i, t in enumerate(self.tools) if t.get("loaded", True)]
 
     def _sync_recipe_filaments(self):
         """Point every role at its tool's filament (what the 3MF, recipes and share codes record)."""
@@ -867,11 +878,19 @@ class MainWindow(QMainWindow):
             tool = self.tools[t - 1]
             self.recipe.filaments[role] = {"slot": t, "name": tool["name"], "color": tool["color"], "td": tool["td"]}
             self.assignment[role] = (t, _warning(self.wanted[role], tool))
+        used = getattr(self, "used", self.recipe.roles)
+        for role in used:                         # two roles on one tool print as one: their layers merge
+            t, warn = self.assignment[role]
+            others = [o for o in used if o != role and self.assignment[o][0] == t]
+            if others:
+                share = "shares Tool %d with %s, so those layers merge" % (t, " and ".join(others))
+                self.assignment[role] = (t, share if not warn else warn + "; " + share)
 
     def _build_filaments(self):
         while self.fil_grid.count():
             item = self.fil_grid.takeAt(0)
             if item.widget():
+                item.widget().hide()             # gone at once, even before Qt gets round to deleting it
                 item.widget().deleteLater()
         g = self.fil_grid
         head = QLabel("<b>Loaded on your printer</b> <span style='color:#666'>(%s, kept between sessions)</span>"
@@ -882,7 +901,12 @@ class MainWindow(QMainWindow):
         self.tool_widgets = []
         for i, tool in enumerate(self.tools):
             r = i + 1
-            lab = QLabel("Tool %d" % (i + 1))
+            on = tool.get("loaded", True)
+            lab = QCheckBox("Tool %d" % (i + 1))
+            lab.setChecked(on)
+            lab.setToolTip("Ticked: this tool has the filament below loaded. Untick an empty tool; its details are "
+                           "kept for when you load the spool again.")
+            lab.toggled.connect(lambda v, i=i: self._tool_loaded(i, v))
             col = ColorButton(tool["color"])
             name = QLineEdit(tool["name"])
             name.setPlaceholderText("Filament name")
@@ -904,13 +928,15 @@ class MainWindow(QMainWindow):
             lib.clicked.connect(lambda _=False, i=i: self.pick_from_library(i))
             for c, w in enumerate([lab, col, name, td, lib]):
                 g.addWidget(w, r, c)
+                if w is not lab:
+                    w.setEnabled(on)
             self.tool_widgets.append((col, name, td))
         r = len(self.tools) + 1
         cnt = QSpinBox()
         cnt.setRange(1, 16)
         cnt.setValue(len(self.tools))
         cnt.setPrefix("Tools: ")
-        cnt.setToolTip("How many tools or filament slots your printer has")
+        cnt.setToolTip("How many tools or filament slots your printer has (tick the ones that have a filament loaded)")
         cnt.valueChanged.connect(self._tool_count)
         g.addWidget(cnt, r, 0, 1, 2)
         auto = QPushButton("Auto-match roles")
@@ -937,11 +963,11 @@ class MainWindow(QMainWindow):
                 continue
             lab.setToolTip(ROLE_HELP.get(role, ""))
             box = QComboBox()
-            for i, tool in enumerate(self.tools):
-                box.addItem("Tool %d  %s" % (i + 1, tool["name"]), i + 1)
-            box.setCurrentIndex(t - 1)
+            for n in self._loaded():
+                box.addItem("Tool %d  %s" % (n, self.tools[n - 1]["name"]), n)
+            box.setCurrentIndex(max(0, box.findData(t)))
             box.setToolTip("The look was designed with: %s" % (self.wanted[role].get("name") or self.wanted[role].get("color")))
-            box.currentIndexChanged.connect(lambda i, role=role: self._role_tool(role, i + 1))
+            box.currentIndexChanged.connect(lambda i, role=role, box=box: self._role_tool(role, box.itemData(i)))
             st = QLabel()
             self.role_status[role] = st
             g.addWidget(lab, r, 0)
@@ -977,12 +1003,20 @@ class MainWindow(QMainWindow):
 
     def _tool_count(self, n):
         while len(self.tools) < n:
-            self.tools.append({"name": "", "color": "#808080", "td": None})
+            self.tools.append({"name": "", "color": "#808080", "td": None, "loaded": False})
         del self.tools[n:]
         self._save_tools()
-        for role, (t, w) in self.assignment.items():
-            if t > n:
-                self.assignment[role] = (n, w)
+        self._assign()
+        self._sync_recipe_filaments()
+        QTimer.singleShot(0, self._build_filaments)
+        self.request_preview()
+
+    def _tool_loaded(self, i, on):
+        if self.tools[i].get("loaded", True) == on:
+            return
+        self.tools[i]["loaded"] = on
+        self._save_tools()
+        self._assign()
         self._sync_recipe_filaments()
         QTimer.singleShot(0, self._build_filaments)
         self.request_preview()
@@ -999,7 +1033,8 @@ class MainWindow(QMainWindow):
         dlg = LibraryDialog(self, self.workers)
         if dlg.exec() == QDialog.Accepted and dlg.choice:
             sw = dlg.choice
-            self.tools[i] = {"name": label(sw), "color": sw["hex"], "td": sw.get("td")}
+            self.tools[i] = {"name": label(sw), "color": sw["hex"], "td": sw.get("td"), "loaded": True}
+            self._assign()
             self._save_tools()
             self._sync_recipe_filaments()
             self._build_filaments()
