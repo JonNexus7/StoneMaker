@@ -849,8 +849,15 @@ class MainWindow(QMainWindow):
             self.log("Couldn't save your filament list: %s" % e)
 
     def _assign(self):
-        from ..recipe import assign_tools
-        self.assignment = assign_tools(self.wanted, self.tools)
+        """Match the loaded filaments to the roles this look prints. Roles it doesn't print (Carrara's dark,
+        Nero Marquina's accent with the halo off) get no say, so they can't take a filament a used role needs."""
+        from ..recipe import assign_tools, _warning
+        self.used = self.recipe.used_roles()
+        self.assignment = assign_tools({r: self.wanted[r] for r in self.used}, self.tools)
+        for role in self.recipe.roles:
+            if role not in self.assignment:                       # left out of the file; any tool will do
+                t = min(self.wanted[role].get("slot", 1), len(self.tools))
+                self.assignment[role] = (t, None)
 
     def _sync_recipe_filaments(self):
         """Point every role at its tool's filament (what the 3MF, recipes and share codes record)."""
@@ -921,6 +928,13 @@ class MainWindow(QMainWindow):
             r += 1
             t, warn = self.assignment[role]
             lab = QLabel(role.capitalize())
+            if role not in self.used:
+                lab.setEnabled(False)
+                note = QLabel("<span style='color:#888'>not used by this look</span>")
+                note.setToolTip("These settings print no %s part, so it doesn't need a tool." % role)
+                g.addWidget(lab, r, 0)
+                g.addWidget(note, r, 1, 1, 4)
+                continue
             lab.setToolTip(ROLE_HELP.get(role, ""))
             box = QComboBox()
             for i, tool in enumerate(self.tools):
@@ -954,7 +968,7 @@ class MainWindow(QMainWindow):
         self.tools[i][key] = value
         self._save_tools()
         self._sync_recipe_filaments()
-        for role in self.recipe.roles:
+        for role in self.used:
             self._show_status(role)
         if key == "name":
             QTimer.singleShot(0, self._build_filaments)        # not while the edit box is still emitting
@@ -1033,6 +1047,10 @@ class MainWindow(QMainWindow):
 
     def _param_set(self, key, value):
         self.recipe.params[key] = value
+        if self.recipe.used_roles() != getattr(self, "used", None):    # e.g. the halo adds or drops the accent
+            self._assign()
+            self._sync_recipe_filaments()
+            self._build_filaments()
         self._touched()
         self.request_preview()
 
@@ -1054,6 +1072,10 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, APP, "Those layers aren't valid:\n%s" % e)
             return
         self.recipe.params = params
+        if self.recipe.used_roles() != getattr(self, "used", None):
+            self._assign()
+            self._sync_recipe_filaments()
+            self._build_filaments()
         self._touched()
         self.request_preview()
 

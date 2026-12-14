@@ -66,6 +66,11 @@ class Recipe:
         self.roles = mod.ROLES
         validate(self)
 
+    def used_roles(self):
+        """Roles that end up in the print with these settings (all of them if the engine can't say)."""
+        fn = getattr(engines.get(self.engine), "used_roles", None)
+        return fn(self.params) if fn else list(self.roles)
+
     # ---------- files ----------
     def to_dict(self, full=True):
         d = {"format": FORMAT, "version": VERSION, "name": self.name, "engine": self.engine}

@@ -106,6 +106,20 @@ def needed_depth(p):
     return d
 
 
+def used_roles(p):
+    """The roles this recipe actually prints (Carrara, for example, never uses dark)."""
+    body = p["body"]
+    used = {body["fill"]} | {role for role, _ in body["stack"]}
+    for f in p["features"]:
+        for zone in f.get("zones", []):
+            if zone.get("halo") and not p["halo"]:
+                continue
+            used |= {role for role, _, _ in zone["layers"]}
+        if f.get("feather"):
+            used.add(f["feather"]["role"])
+    return [r for r in ROLES if r in used]
+
+
 def sampler(model, p):
     """For the preview: (pattern at points, materials from that pattern and depths), no voxel grid needed."""
     return (lambda P: _pattern(P, p)), (lambda pat, tn: _assign(pat, tn, p))

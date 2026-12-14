@@ -94,3 +94,13 @@ def test_assign_tools_follows_what_is_loaded():
     assert not any(w for _, w in a.values())
     b = assign_tools(nero, jade_tools)               # stone look on a jade setup: black has no match
     assert b["dark"][1]
+
+
+def test_used_roles():
+    from stonemaker.presets import load_preset
+    assert load_preset("marble/carrara").used_roles() == ["clear", "core", "accent"]
+    nero = load_preset("marble/nero-marquina")
+    assert "accent" not in nero.used_roles()            # the grey halo is off by default
+    nero.params["halo"] = True
+    assert "accent" in nero.used_roles()
+    assert load_preset("granite/fine").used_roles() == ["flake", "clear", "core", "accent"]
