@@ -1572,6 +1572,9 @@ class MainWindow(QMainWindow):
         super().closeEvent(e)
 
 
+_RUNNING_MUTEX = None
+
+
 def use_light_theme(app):
     """Always use a light look. Following Windows dark mode left some text dark-on-dark, and the preview and
     filament swatches are easier to judge against a light background anyway."""
@@ -1620,6 +1623,10 @@ def main():
         try:
             import ctypes
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("StoneMaker.App")   # same as the installer's shortcuts
+            # while this exists the installer (AppMutex in installer.iss) knows StoneMaker is running and asks for
+            # it to be closed first, instead of failing to close it and its helper processes
+            global _RUNNING_MUTEX
+            _RUNNING_MUTEX = ctypes.windll.kernel32.CreateMutexW(None, False, "StoneMakerRunning")
         except Exception:
             pass
     import multiprocessing
