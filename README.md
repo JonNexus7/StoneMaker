@@ -39,6 +39,13 @@ You can use it to:
 
 *A 145 mm Venus in Calacatta (left) and Bardiglio (right), printed together on a Snapmaker U1. Model: [Venus](https://www.printables.com/model/589085-venus) by Peter Farell, a remix of Venus by Connections XR, CC BY 4.0.*
 
+<p align="center">
+  <img src="docs/images/venus-icy-emerald-vein.jpg" alt="Two Venus statues printed with StoneMaker in Icy jade and Emerald vein jade" width="45%">
+  <img src="docs/images/venus-jade-turntable.webp" alt="The two jade Venus statues turning" width="45%">
+</p>
+
+*The same Venus in Icy jade (left) and Emerald vein jade (right).*
+
 It is a classical algorithm (noise fields, distance transforms and mesh booleans), not machine learning, so the same recipe always gives the same result.
 
 > **Status: early.** There's a desktop app with sliders and a preview, and a command-line tool. Bias painting comes next. Every preset marked *tested* has been printed on a Snapmaker U1.
