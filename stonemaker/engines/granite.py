@@ -87,6 +87,12 @@ def needed_depth(p):
     return max([z1 for layers in p["layers"].values() for _, _, z1 in layers] + [0.0])
 
 
+def used_roles(p):
+    """The roles this recipe actually prints."""
+    used = {"core"} | {role for layers in p["layers"].values() for role, _, _ in layers}
+    return [r for r in ROLES if r in used]
+
+
 def sampler(model, p):
     """Material at any points and depths, without a voxel grid (used by the preview)."""
     bb = np.asarray(model.bounding_box(), float)

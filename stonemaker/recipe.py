@@ -66,6 +66,11 @@ class Recipe:
         self.roles = mod.ROLES
         validate(self)
 
+    def used_roles(self):
+        """Roles that end up in the print with these settings (all of them if the engine can't say)."""
+        fn = getattr(engines.get(self.engine), "used_roles", None)
+        return fn(self.params) if fn else list(self.roles)
+
     # ---------- files ----------
     def to_dict(self, full=True):
         d = {"format": FORMAT, "version": VERSION, "name": self.name, "engine": self.engine}
@@ -305,10 +310,11 @@ def _warning(want, have):
     return None
 
 
-def assign_tools(wanted, tools):
+def assign_tools(wanted, tools, numbers=None):
     """Pick a tool for each role so the loaded filaments fit the look as well as possible.
 
-    wanted: {role: filament the look was designed with}; tools: list of filaments loaded, tool 1 first.
+    wanted: {role: filament the look was designed with}; tools: the filaments loaded; numbers: each one's tool
+    number on the printer (default 1, 2, 3, ...; give them when some tools are empty).
     Each role gets its own tool when there are enough. Returns {role: (tool number, warning or None)}.
     The tool the look names is preferred on a near tie, so a matching setup keeps its usual order.
     """
@@ -317,7 +323,8 @@ def assign_tools(wanted, tools):
     n = len(tools)
     if n == 0:
         return {}
-    cost = [[_score(wanted[r], tools[t]) + (0 if wanted[r].get("slot") == t + 1 else 2) for t in range(n)] for r in roles]
+    numbers = list(numbers) if numbers is not None else list(range(1, n + 1))
+    cost = [[_score(wanted[r], tools[t]) + (0 if wanted[r].get("slot") == numbers[t] else 2) for t in range(n)] for r in roles]
     best, best_c = None, float("inf")
     if n >= len(roles):
         for perm in itertools.permutations(range(n), len(roles)):
@@ -326,4 +333,4 @@ def assign_tools(wanted, tools):
                 best, best_c = perm, c
     else:                                    # fewer tools than roles: let roles share
         best = [min(range(n), key=lambda t: cost[i][t]) for i in range(len(roles))]
-    return {r: (best[i] + 1, _warning(wanted[r], tools[best[i]])) for i, r in enumerate(roles)}
+    return {r: (numbers[best[i]], _warning(wanted[r], tools[best[i]])) for i, r in enumerate(roles)}

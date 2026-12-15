@@ -94,3 +94,23 @@ def test_assign_tools_follows_what_is_loaded():
     assert not any(w for _, w in a.values())
     b = assign_tools(nero, jade_tools)               # stone look on a jade setup: black has no match
     assert b["dark"][1]
+
+
+def test_used_roles():
+    from stonemaker.presets import load_preset
+    assert load_preset("marble/carrara").used_roles() == ["clear", "core", "accent"]
+    nero = load_preset("marble/nero-marquina")
+    assert "accent" not in nero.used_roles()            # the grey halo is off by default
+    nero.params["halo"] = True
+    assert "accent" in nero.used_roles()
+    assert load_preset("granite/fine").used_roles() == ["flake", "clear", "core", "accent"]
+
+
+def test_assign_tools_skips_empty_tools():
+    from stonemaker.presets import load_preset
+    from stonemaker.recipe import DEFAULT_FILAMENTS, assign_tools
+    r = load_preset("marble/carrara")
+    wanted = {k: r.filaments[k] for k in r.used_roles()}
+    tools = [DEFAULT_FILAMENTS["marble"][k] for k in ("clear", "core", "accent")]   # tools 2, 3, 4 loaded; 1 empty
+    got = assign_tools(wanted, tools, numbers=[2, 3, 4])
+    assert {k: t for k, (t, _) in got.items()} == {"clear": 2, "core": 3, "accent": 4}
