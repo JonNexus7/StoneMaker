@@ -9,6 +9,13 @@ Download and run the installer ([details](#the-app)). All versions, and a portab
 
 **Print your models so they look carved from jade, marble or granite, using four ordinary filaments.**
 
+<p align="center">
+  <img src="docs/images/venus-icy-emerald-vein.jpg" alt="Two 145 mm Venus statues printed with StoneMaker in Icy jade and Emerald vein jade" width="45%">
+  <img src="docs/images/venus-jade-turntable.webp" alt="The two jade Venus statues turning" width="45%">
+</p>
+
+*A 145 mm Venus in Icy jade (left) and Emerald vein jade (right), printed together on a Snapmaker U1. Model: [Venus](https://www.printables.com/model/589085-venus) by Peter Farell, a remix of Venus by Connections XR, CC BY 4.0.*
+
 ![Nine jade looks printed with StoneMaker](docs/images/jade-reference-card.jpg)
 
 ## What it's for
@@ -37,14 +44,7 @@ You can use it to:
   <img src="docs/images/venus-turntable.webp" alt="The two Venus statues turning" width="45%">
 </p>
 
-*A 145 mm Venus in Calacatta (left) and Bardiglio (right), printed together on a Snapmaker U1. Model: [Venus](https://www.printables.com/model/589085-venus) by Peter Farell, a remix of Venus by Connections XR, CC BY 4.0.*
-
-<p align="center">
-  <img src="docs/images/venus-icy-emerald-vein.jpg" alt="Two Venus statues printed with StoneMaker in Icy jade and Emerald vein jade" width="45%">
-  <img src="docs/images/venus-jade-turntable.webp" alt="The two jade Venus statues turning" width="45%">
-</p>
-
-*The same Venus in Icy jade (left) and Emerald vein jade (right).*
+*The same Venus in Calacatta (left) and Bardiglio (right).*
 
 It is a classical algorithm (noise fields, distance transforms and mesh booleans), not machine learning, so the same recipe always gives the same result.
 
