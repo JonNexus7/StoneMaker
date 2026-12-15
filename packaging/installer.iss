@@ -30,6 +30,10 @@ SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+; the app holds this mutex while it runs (gui/app.py): Setup and Uninstall then ask for StoneMaker to be closed
+; before going on, rather than trying (and sometimes failing) to close it and its helper processes themselves
+AppMutex=StoneMakerRunning
+CloseApplications=no
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
