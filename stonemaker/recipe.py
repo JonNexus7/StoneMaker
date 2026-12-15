@@ -24,11 +24,12 @@ MAX_CODE_BYTES = 64 * 1024          # decoded size limit for share codes from st
 # The filaments the presets were tuned and print-tested with. The clear layers need a very clear PLA, and
 # Polymaker's Panchroma Translucent line (Natural, and Jade and Green in its Extra-Translucent type) is the only one
 # known to work; the white core and the black can be any opaque PLA (the jade card used Inland white).
-# Translucent Jade is listed by Polymaker as #AAF2D6; the preview keeps #7CC4A4 with its default TD because that is
-# what was matched against the printed jade card.
+# Translucent Jade is listed by Polymaker as #AAF2D6 and measures TD 20; the preview keeps #7CC4A4, which was
+# matched against the printed jade card. Translucent Green's TD is unknown: a TD meter reads it as 100 (no
+# filament), so it stays blank.
 DEFAULT_FILAMENTS = {
     "jade": {
-        "skin":   {"slot": 1, "name": "Polymaker Translucent Jade PLA", "color": "#7CC4A4", "td": None},
+        "skin":   {"slot": 1, "name": "Polymaker Translucent Jade PLA", "color": "#7CC4A4", "td": 20.0},
         "clear":  {"slot": 2, "name": "Polymaker Translucent Natural PLA", "color": "#E8E6D0", "td": 21.0},
         "core":   {"slot": 3, "name": "Opaque white PLA", "color": "#FFFFFF", "td": 3.7},
         "accent": {"slot": 4, "name": "Polymaker Translucent Green PLA", "color": "#008729", "td": None},
