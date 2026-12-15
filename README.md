@@ -137,8 +137,8 @@ These are what every preset was tuned and print-tested with, and what the app lo
 | Role | Filament | Colour | TD |
 |---|---|---|---|
 | clear (all looks) | Polymaker Panchroma Translucent PLA, **Translucent Natural** | #E8E6D0 | 21 |
-| jade skin | Polymaker Panchroma Translucent PLA, **Translucent Jade** (Extra-Translucent) | #AAF2D6 | |
-| jade accent | Polymaker Panchroma Translucent PLA, **Translucent Green** (Extra-Translucent) | #008729 | |
+| jade skin | Polymaker Panchroma Translucent PLA, **Translucent Jade** (Extra-Translucent) | #AAF2D6 | 20 |
+| jade accent | Polymaker Panchroma Translucent PLA, **Translucent Green** (Extra-Translucent) | #008729 | (a TD meter can't read it) |
 | stone accent | Polymaker Panchroma Translucent PLA, **Translucent Grey** | #9199A4 | 11.5 |
 | core | any opaque white PLA (the jade card used Inland white) | | about 3.5 |
 | dark, flakes | any opaque black PLA | | |

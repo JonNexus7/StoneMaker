@@ -19,7 +19,8 @@ from .voxel import load_model, voxelize
 # TD guesses for roles a recipe gives no TD for (mm): opaque things stop light fast, natural barely
 DEFAULT_TD = {"skin": 12.0, "clear": 100.0, "core": 3.5, "accent": 6.0, "dark": 1.0, "flake": 1.0}
 REFLECT = 0.12           # front-lit colour saturates at roughly this share of the TD
-CLEAR_TD = 15.0          # at or above this TD a filament counts as clear
+CLEAR_TD = 15.0          # at or above this TD an uncoloured filament counts as clear
+CLEAR_CHROMA = 0.2       # ...if its colour is this close to grey (max - min of its sRGB, 0-1); natural is about 0.09
 MAX_DEPTH = 3.5          # mm looked into; anything deeper counts as the last material seen
 
 
@@ -74,7 +75,11 @@ def _optics(recipe):
         td = f.get("td") or DEFAULT_TD.get(role, 5.0)
         # clear filaments (natural, TD around 20) pass light without much scattering: the natural-over-black
         # swatch stayed black from the top, so they don't get the front-lit speed-up that tinted ones do
-        kk[code] = np.log(10) / (td * (1.0 if td >= CLEAR_TD else REFLECT))
+        # Only an uncoloured filament counts as clear: Translucent Jade measures TD 20 but is strongly tinted,
+        # and treated as clear it previewed almost white.
+        rgb = _hex(f.get("color") or "#808080")
+        clear = td >= CLEAR_TD and (max(rgb) - min(rgb)) < CLEAR_CHROMA
+        kk[code] = np.log(10) / (td * (1.0 if clear else REFLECT))
     return col, kk
 
 
