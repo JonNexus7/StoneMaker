@@ -35,9 +35,17 @@
   header.top .wrap { display: flex; align-items: center; gap: 12px; }
   header.top img { width: 34px; height: 34px; border-radius: 8px; }
   header.top b { font-family: Georgia, serif; font-size: 1.25rem; }
-  header.top nav { margin-left: auto; display: flex; gap: 20px; font-size: .95rem; }
+  header.top nav { margin-left: auto; display: flex; gap: 20px; font-size: .95rem; margin-right: 8px; }
   header.top nav a { color: var(--soft); text-decoration: none; }
   header.top nav a:hover { color: var(--ink); }
+  .kofi { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px;
+          background: #ff5e5b; color: #fff; font-weight: 600; font-size: .95rem; text-decoration: none; white-space: nowrap; }
+  .kofi:hover { background: #e84845; }
+  .kofi svg { width: 17px; height: 17px; }
+  .support { display: flex; align-items: center; gap: 28px; justify-content: space-between; flex-wrap: wrap;
+             background: #fff3f2; border: 1px solid #ffd3d1; border-radius: 16px; padding: 28px 32px; }
+  .support h2 { margin-bottom: .3em; }
+  .support .kofi { padding: 14px 24px; font-size: 1.05rem; }
 
   .hero { padding: 28px 0 56px; }
   .hero .wrap { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; }
@@ -96,6 +104,7 @@
     .gallery { grid-template-columns: 1fr; }
     .gallery .wide { grid-column: auto; }
     header.top nav { display: none; }
+    header.top .kofi { margin-left: auto; }
   }
 </style>
 </head>
@@ -112,6 +121,10 @@
       <a href="#filaments">Filaments</a>
       <a href="https://github.com/JonNexus7/StoneMaker">GitHub</a>
     </nav>
+    <a class="kofi" href="https://ko-fi.com/jons618960">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>
+      Support on Ko-fi
+    </a>
   </div>
 </header>
 
@@ -127,7 +140,7 @@
         </a>
         <a class="btn ghost" href="https://github.com/JonNexus7/StoneMaker">View on GitHub</a>
       </div>
-      <p class="small muted">Free and open source (GPL-3.0). Windows installer, or a <a href="https://github.com/JonNexus7/StoneMaker/releases/latest">portable zip</a>. Runs from Python on Mac and Linux.</p>
+      <p class="small muted">Free and open source (GPL-3.0). If you enjoy it, you can <a href="https://ko-fi.com/jons618960">buy me a coffee on Ko-fi</a>. Windows installer, or a <a href="https://github.com/JonNexus7/StoneMaker/releases/latest">portable zip</a>. Runs from Python on Mac and Linux.</p>
     </div>
     <figure>
       <img src="images/venus-jade-turntable.webp" alt="Two 145 mm Venus statues in Icy jade and Emerald vein jade, turning" width="488" height="520">
@@ -236,7 +249,21 @@
     <div class="buttons" style="margin-top: 32px">
       <a class="btn primary" href="https://github.com/JonNexus7/StoneMaker/releases/latest/download/StoneMaker-Setup.exe">Download for Windows</a>
       <a class="btn ghost" href="https://github.com/JonNexus7/StoneMaker#printing-tips">Printing tips</a>
-      <a class="btn ghost" href="https://ko-fi.com/jons618960">Support on Ko-fi</a>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top: 0">
+  <div class="wrap">
+    <div class="support">
+      <div>
+        <h2>Support StoneMaker</h2>
+        <p class="muted" style="margin: 0">StoneMaker is free, and every look is printed and photographed before it ships. If it's made something you're proud of, a coffee on Ko-fi helps pay for the filament and keeps new looks coming.</p>
+      </div>
+      <a class="kofi" href="https://ko-fi.com/jons618960">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>
+        Support on Ko-fi
+      </a>
     </div>
   </div>
 </section>
