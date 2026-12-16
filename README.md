@@ -28,7 +28,7 @@ StoneMaker builds that depth into the print. It takes any closed 3D model and sp
 - **Marble:** a body of white, grey or black with veins that wander through it and fade softly at their edges.
 - **Granite:** crystal grains of white, glassy grey and black flakes.
 
-Because translucent filament lets light through, how deep each layer sits shows up as colour and depth in the finished print. You need a printer that can print four filaments in one job, such as a toolchanger like the Snapmaker U1 or a printer with a filament changer. The filaments are ordinary ones: a translucent colour, natural (uncoloured), opaque white, and one accent colour.
+Because translucent filament lets light through, how deep each layer sits shows up as colour and depth in the finished print. You need a printer that can print four filaments in one job, such as a toolchanger like the Snapmaker U1, Prusa Core One INDX, or a printer with a filament changer. The filaments are ordinary ones: a translucent colour, natural (uncoloured), opaque white, and one accent colour.
 
 You can use it to:
 - turn figurines, busts, vases and jewellery into convincing stone pieces,
