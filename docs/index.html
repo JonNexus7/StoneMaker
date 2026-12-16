@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StoneMaker: print models that look carved from jade, marble or granite</title>
+<meta name="description" content="Free, open-source app that turns any 3D model into a 4-filament print with the depth of real jade, marble or granite.">
+<meta property="og:title" content="StoneMaker">
+<meta property="og:description" content="Print your models so they look carved from jade, marble or granite, using four ordinary filaments.">
+<meta property="og:image" content="https://jonnexus7.github.io/StoneMaker/images/venus-icy-emerald-vein.jpg">
+<!-- Printables Apps ownership check: paste the meta tag Printables gives you on the next line -->
+
+<link rel="icon" href="https://raw.githubusercontent.com/JonNexus7/StoneMaker/main/stonemaker/gui/icon.png">
+<style>
+  :root {
+    --ink: #1d2421; --soft: #56605b; --paper: #f6f4ef; --card: #ffffff;
+    --jade: #2f8a5b; --jade-dark: #1f6b45; --line: #e2ded5;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+         font: 17px/1.6 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  a { color: var(--jade-dark); }
+  img { max-width: 100%; display: block; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; line-height: 1.2; margin: 0 0 .5em; }
+  h1 { font-size: clamp(2.4rem, 5vw, 3.6rem); letter-spacing: -.01em; }
+  h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
+  h3 { font-size: 1.25rem; }
+  p { margin: 0 0 1em; }
+  .muted { color: var(--soft); }
+  small, .small { font-size: .88rem; }
+
+  header.top { padding: 18px 0; }
+  header.top .wrap { display: flex; align-items: center; gap: 12px; }
+  header.top img { width: 34px; height: 34px; border-radius: 8px; }
+  header.top b { font-family: Georgia, serif; font-size: 1.25rem; }
+  header.top nav { margin-left: auto; display: flex; gap: 20px; font-size: .95rem; }
+  header.top nav a { color: var(--soft); text-decoration: none; }
+  header.top nav a:hover { color: var(--ink); }
+
+  .hero { padding: 28px 0 56px; }
+  .hero .wrap { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; }
+  .hero p.lead { font-size: 1.2rem; color: var(--soft); max-width: 34em; }
+  .hero figure { margin: 0; border-radius: 18px; overflow: hidden; background: #e9ebe8;
+                 box-shadow: 0 18px 40px rgba(20, 40, 30, .16); }
+  .hero figcaption { padding: 10px 14px; font-size: .85rem; color: var(--soft); background: var(--card); }
+  .buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 26px 0 10px; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 10px;
+         font-weight: 600; text-decoration: none; border: 1px solid transparent; }
+  .btn.primary { background: var(--jade); color: #fff; }
+  .btn.primary:hover { background: var(--jade-dark); }
+  .btn.ghost { border-color: var(--line); color: var(--ink); background: var(--card); }
+  .btn.ghost:hover { border-color: #c9c4b8; }
+  .btn svg { width: 20px; height: 20px; }
+
+  section { padding: 64px 0; }
+  section.alt { background: var(--card); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .intro { max-width: 46em; }
+
+  .looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 28px; }
+  .look { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  .look .swatch { height: 8px; border-radius: 4px; margin-bottom: 16px; }
+
+  .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 28px; }
+  .gallery figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .gallery figure img { width: 100%; }
+  .gallery figcaption { padding: 12px 16px; font-size: .9rem; color: var(--soft); }
+  .gallery .wide { grid-column: span 2; }
+
+  .app { display: grid; grid-template-columns: 1.3fr 1fr; gap: 40px; align-items: center; }
+  .app img { border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 12px 30px rgba(0, 0, 0, .08); }
+  ul.ticks { list-style: none; padding: 0; margin: 0; }
+  ul.ticks li { padding-left: 28px; position: relative; margin-bottom: .55em; }
+  ul.ticks li::before { content: ""; position: absolute; left: 4px; top: .55em; width: 9px; height: 9px;
+                        border-radius: 50%; background: var(--jade); }
+
+  ol.steps { counter-reset: s; list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  ol.steps li { counter-increment: s; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  ol.steps li::before { content: counter(s); display: grid; place-items: center; width: 32px; height: 32px;
+                        border-radius: 50%; background: var(--jade); color: #fff; font-weight: 700; margin-bottom: 10px; }
+
+  .note { border-left: 4px solid var(--jade); background: #eef4f0; padding: 16px 20px; border-radius: 0 10px 10px 0; margin-top: 24px; }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; margin-top: 12px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--soft); font-weight: 600; }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, .2); vertical-align: -1px; margin-right: 6px; }
+
+  footer { padding: 40px 0 56px; color: var(--soft); font-size: .9rem; }
+  footer .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+  @media (max-width: 860px) {
+    .hero .wrap, .app, footer .wrap { grid-template-columns: 1fr; }
+    .looks { grid-template-columns: 1fr; }
+    ol.steps { grid-template-columns: 1fr 1fr; }
+    .gallery { grid-template-columns: 1fr; }
+    .gallery .wide { grid-column: auto; }
+    header.top nav { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <img src="https://raw.githubusercontent.com/JonNexus7/StoneMaker/main/stonemaker/gui/icon.png" alt="">
+    <b>StoneMaker</b>
+    <nav>
+      <a href="#looks">Looks</a>
+      <a href="#gallery">Prints</a>
+      <a href="#app">The app</a>
+      <a href="#filaments">Filaments</a>
+      <a href="https://github.com/JonNexus7/StoneMaker">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero" style="padding-top: 20px">
+  <div class="wrap">
+    <div>
+      <h1>Prints that look carved from stone</h1>
+      <p class="lead">StoneMaker turns any 3D model into a four-filament print with the depth of real jade, marble or granite: soft clouds, glowing white patches and veins that sit <em>under</em> the surface.</p>
+      <div class="buttons">
+        <a class="btn primary" href="https://github.com/JonNexus7/StoneMaker/releases/latest/download/StoneMaker-Setup.exe">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
+          Download for Windows
+        </a>
+        <a class="btn ghost" href="https://github.com/JonNexus7/StoneMaker">View on GitHub</a>
+      </div>
+      <p class="small muted">Free and open source (GPL-3.0). Windows installer, or a <a href="https://github.com/JonNexus7/StoneMaker/releases/latest">portable zip</a>. Runs from Python on Mac and Linux.</p>
+    </div>
+    <figure>
+      <img src="images/venus-jade-turntable.webp" alt="Two 145 mm Venus statues in Icy jade and Emerald vein jade, turning" width="488" height="520">
+      <figcaption>A 145 mm Venus in Icy jade and Emerald vein jade, printed together on a Snapmaker U1.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="alt" id="looks">
+  <div class="wrap">
+    <div class="intro">
+      <h2>Depth, not a painted texture</h2>
+      <p>Real jade and marble get their look from light travelling into the stone and coming back out tinted by what's underneath. StoneMaker builds that depth into the print: it splits your model into up to four parts, one per filament, layered under the surface the way the real stone is. Because translucent filament lets light through, how deep each layer sits shows up as colour.</p>
+    </div>
+    <div class="looks">
+      <div class="look">
+        <div class="swatch" style="background: linear-gradient(90deg, #9fd8bb, #2f8a5b, #e9f4ee)"></div>
+        <h3>Jade</h3>
+        <p class="muted">A translucent green skin that varies in depth over a white core, waxy-white patches and darker green veins underneath. Nine tested looks, from glassy Icy to deep Oil green.</p>
+      </div>
+      <div class="look">
+        <div class="swatch" style="background: linear-gradient(90deg, #f4f4f2, #9199a4, #1a1a1a)"></div>
+        <h3>Marble</h3>
+        <p class="muted">White, grey or black bodies with veins that wander, fork and fade at their edges: Calacatta, Carrara, Nero Marquina and Bardiglio.</p>
+      </div>
+      <div class="look">
+        <div class="swatch" style="background: linear-gradient(90deg, #ffffff, #b9bdc4, #222)"></div>
+        <h3>Granite</h3>
+        <p class="muted">Crystal grains of chalky white and glassy grey with black flakes, in true 3D, so the grain carries round every edge.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="gallery">
+  <div class="wrap">
+    <h2>Printed with StoneMaker</h2>
+    <p class="muted">Every preset has been printed and photographed. These are real prints, not renders.</p>
+    <div class="gallery">
+      <figure>
+        <img src="images/venus-icy-emerald-vein.jpg" alt="Venus statues in Icy and Emerald vein jade">
+        <figcaption>Icy jade and Emerald vein jade.</figcaption>
+      </figure>
+      <figure>
+        <img src="images/venus-calacatta-bardiglio.jpg" alt="Venus statues in Calacatta and Bardiglio marble">
+        <figcaption>The same Venus in Calacatta and Bardiglio marble.</figcaption>
+      </figure>
+      <figure class="wide">
+        <img src="images/jade-reference-card.jpg" alt="Reference card with nine jade looks">
+        <figcaption>The jade reference card: nine looks, each on a 26 mm test dome.</figcaption>
+      </figure>
+      <figure class="wide">
+        <img src="images/stone-reference-card.jpg" alt="Reference card with marble and granite looks">
+        <figcaption>The stone card: Calacatta, Carrara, Nero Marquina, Bardiglio and Fine granite.</figcaption>
+      </figure>
+    </div>
+    <p class="small muted" style="margin-top: 14px">Venus model: <a href="https://www.printables.com/model/589085-venus">Venus</a> by Peter Farell, a remix of Venus by Connections XR, CC BY 4.0.</p>
+  </div>
+</section>
+
+<section class="alt" id="app">
+  <div class="wrap app">
+    <img src="images/app-screenshot.jpg" alt="The StoneMaker app with a live preview">
+    <div>
+      <h2>A simple app</h2>
+      <ul class="ticks">
+        <li><b>Live preview</b> of the look on your model, with lighting that shows the form.</li>
+        <li><b>Tested presets</b> with a photo of each printed dome, plus sliders to tune your own.</li>
+        <li><b>Your filaments, remembered</b>, with a searchable library of colours and TD values.</li>
+        <li><b>Share codes</b>: send a look to a friend as one line of text.</li>
+        <li><b>Make 3MF</b> writes one object with every part already assigned to its tool.</li>
+        <li>Opens <b>STL, OBJ, 3MF and PLY</b>, and repairs common mesh faults.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><b>Open a model.</b><br><span class="muted">Any closed model: statues, busts, figurines, vases.</span></li>
+      <li><b>Pick a look.</b><br><span class="muted">Browse the printed presets, then tweak if you like.</span></li>
+      <li><b>Make the 3MF.</b><br><span class="muted">A few minutes, even for a large statue.</span></li>
+      <li><b>Slice and print.</b><br><span class="muted">In Snapmaker Orca, OrcaSlicer or Bambu Studio.</span></li>
+    </ol>
+    <div class="note">
+      <b>Best on a tool changer.</b> These prints switch filament on almost every layer, thousands of times in a statue. On a tool changer such as the Snapmaker U1 each switch is quick and wastes little. On a single-hotend printer with a filament switcher every change means a purge, so prints take much longer and waste far more filament: fine for small pieces, impractical for big ones.
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="filaments">
+  <div class="wrap">
+    <h2>Recommended filaments</h2>
+    <p class="muted intro">Every look was tuned and print-tested with these. The translucent layers are the hard part to substitute: very few PLAs are this clear. Other filaments work, but print a test dome before a big model.</p>
+    <table>
+      <tr><th>Role</th><th>Filament</th><th>TD</th></tr>
+      <tr><td>Clear (all looks)</td><td><span class="dot" style="background:#E8E6D0"></span>Polymaker Panchroma Translucent PLA, Translucent Natural</td><td>21</td></tr>
+      <tr><td>Jade skin</td><td><span class="dot" style="background:#AAF2D6"></span>Polymaker Panchroma Translucent PLA, Translucent Jade</td><td>20</td></tr>
+      <tr><td>Jade accent</td><td><span class="dot" style="background:#008729"></span>Polymaker Panchroma Translucent PLA, Translucent Green</td><td></td></tr>
+      <tr><td>Stone accent</td><td><span class="dot" style="background:#9199A4"></span>Polymaker Panchroma Translucent PLA, Translucent Grey</td><td>11.5</td></tr>
+      <tr><td>Core</td><td><span class="dot" style="background:#FFFFFF"></span>Any opaque white PLA</td><td>about 3.5</td></tr>
+      <tr><td>Dark, flakes</td><td><span class="dot" style="background:#1A1A1A"></span>Any opaque black PLA</td><td></td></tr>
+    </table>
+    <div class="buttons" style="margin-top: 32px">
+      <a class="btn primary" href="https://github.com/JonNexus7/StoneMaker/releases/latest/download/StoneMaker-Setup.exe">Download for Windows</a>
+      <a class="btn ghost" href="https://github.com/JonNexus7/StoneMaker#printing-tips">Printing tips</a>
+      <a class="btn ghost" href="https://ko-fi.com/jons618960">Support on Ko-fi</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <b style="color: var(--ink)">StoneMaker</b> is free and open source under the GPL-3.0.<br>
+      <a href="https://github.com/JonNexus7/StoneMaker">Source code</a> ·
+      <a href="https://github.com/JonNexus7/StoneMaker/releases">Releases</a> ·
+      <a href="https://github.com/JonNexus7/StoneMaker/issues">Report a problem</a> ·
+      <a href="https://ko-fi.com/jons618960">Ko-fi</a>
+    </div>
+    <div>
+      Filament data from <a href="https://filamentcolors.xyz">FilamentColors.xyz</a> (CC BY 4.0) and Polymaker's colour and TD table, included with Polymaker's permission.
+      Venus model by Peter Farell (Printables), a remix of Venus by Connections XR, CC BY 4.0.
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
