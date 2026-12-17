@@ -26,7 +26,7 @@ from shapely.ops import unary_union
 sys.path.insert(0, os.path.dirname(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from make_card import extrude, text_shape                     # noqa: E402
-from stonemaker.coupon import DARK_BACKING, FAMILY_DARK, FAMILY_ROWS   # noqa: E402
+from stonemaker.coupon import DARK_BACKING, FAMILY_DARK, FAMILY_ROWS, MARKER_IDS   # noqa: E402
 from stonemaker.threemf import write_3mf                       # noqa: E402
 
 STEPS = [0.0, 0.2, 0.4, 0.6, 0.8, 1.2, 1.6, 2.4, 4.0]           # mm of translucent filament over white
@@ -40,17 +40,16 @@ VERSION = 1
 
 FAMILIES = {
     # rows: (tool slot, label, backing) from stonemaker.coupon; dark: slot of markers, lettering, dark backing
-    "jade": dict(index=0, rows=FAMILY_ROWS["jade"], white=3, dark=FAMILY_DARK["jade"],
+    "jade": dict(rows=FAMILY_ROWS["jade"], white=3, dark=FAMILY_DARK["jade"],
                  slots={1: "Translucent jade", 2: "Translucent natural", 3: "Opaque white", 4: "Translucent green"}),
-    "stone": dict(index=1, rows=FAMILY_ROWS["stone"], white=3, dark=FAMILY_DARK["stone"],
+    "stone": dict(rows=FAMILY_ROWS["stone"], white=3, dark=FAMILY_DARK["stone"],
                   slots={1: "Black", 2: "Translucent natural", 3: "Opaque white", 4: "Translucent grey"}),
 }
 
 
 def marker_ids(family, tile):
     """IDs of the four corner markers (top-left, top-right, bottom-right, bottom-left) of a tile."""
-    base = FAMILIES[family]["index"] * 8 + (0 if tile == "top" else 4)
-    return [base, base + 1, base + 2, base + 3]
+    return MARKER_IDS[(family, tile)]
 
 
 def layout(family):

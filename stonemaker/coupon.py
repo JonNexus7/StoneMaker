@@ -21,7 +21,13 @@ FAMILY_ROWS = {
 }
 FAMILY_DARK = {"jade": 4, "stone": 1}                         # slot of the markers, lettering and dark backing
 DARK_BACKING = 1.0                                            # mm of dark filament under a dark-backed row
-FAMILY_INDEX = {"jade": 0, "stone": 1}
+# corner markers (top-left, top-right, bottom-right, bottom-left) of each tile, from OpenCV's DICT_4X4_50. Only
+# "mirror-safe" codes: a mirror image of any of them is not a valid code (8, 9, 17 and 47 are not), so a mirrored
+# photo shows no markers at all instead of wrong ones. tests/test_coupon.py checks this.
+MARKER_IDS = {
+    ("jade", "top"): [0, 1, 2, 3], ("jade", "wall"): [4, 5, 6, 7],
+    ("stone", "top"): [10, 11, 12, 13], ("stone", "wall"): [14, 15, 16, 18],
+}
 PX_PER_MM = 10.0
 
 
@@ -40,10 +46,9 @@ def cell_origin(r, s, n_rows):
 
 def which_marker(mid):
     """(family, tile, corner index) for a marker id, or None."""
-    for fam, i in FAMILY_INDEX.items():
-        base = i * 8
-        if base <= mid < base + 8:
-            return fam, ("top" if mid - base < 4 else "wall"), (mid - base) % 4
+    for (fam, tile), ids in MARKER_IDS.items():
+        if mid in ids:
+            return fam, tile, ids.index(mid)
     return None
 
 
@@ -86,9 +91,8 @@ def read_photo(img_bgr, log=print):
     import cv2
     det = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50),
                                   cv2.aruco.DetectorParameters())
-    # A mirrored marker can read as a different, valid marker, so look at the photo both ways round and keep the
-    # reading where more markers sit where the coupon's layout says they should (mirrored photos come from some
-    # phones' front cameras).
+    # Mirrored photos (some phones' front cameras) show no markers, since every code is mirror-safe; look at the
+    # photo both ways round anyway and keep the reading where more markers sit where the layout says they should.
     best = None
     for mirrored in (False, True):
         img = cv2.flip(img_bgr, 1) if mirrored else img_bgr

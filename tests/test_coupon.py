@@ -6,8 +6,25 @@ from stonemaker import coupon as C
 def test_marker_ids_map_to_tiles():
     assert C.which_marker(0) == ("jade", "top", 0)
     assert C.which_marker(7) == ("jade", "wall", 3)
-    assert C.which_marker(10) == ("stone", "top", 2)
+    assert C.which_marker(12) == ("stone", "top", 2)
     assert C.which_marker(40) is None
+    ids = [i for v in C.MARKER_IDS.values() for i in v]
+    assert len(ids) == len(set(ids)) == 16
+
+
+def test_markers_are_mirror_safe():
+    """A mirrored marker must not read as any valid code, so mirrored photos can't be misread."""
+    import pytest
+    cv2 = pytest.importorskip("cv2")
+    d = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
+    det = cv2.aruco.ArucoDetector(d, cv2.aruco.DetectorParameters())
+    for mid in [i for v in C.MARKER_IDS.values() for i in v]:
+        img = cv2.copyMakeBorder(cv2.aruco.generateImageMarker(d, mid, 120, borderBits=1), 40, 40, 40, 40,
+                                 cv2.BORDER_CONSTANT, value=255)
+        _, ids, _ = det.detectMarkers(img)
+        assert ids is not None and ids.ravel().tolist() == [mid]
+        _, ids, _ = det.detectMarkers(cv2.flip(img, 1))
+        assert ids is None, "marker %d reads as %s when mirrored" % (mid, ids.ravel().tolist())
 
 
 def test_fit_recovers_a_clear_filament_with_both_backings():
