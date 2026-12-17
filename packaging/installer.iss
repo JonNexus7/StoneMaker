@@ -1,5 +1,5 @@
 ; Inno Setup script for the StoneMaker Windows installer.
-; Build (after PyInstaller has made dist\StoneMaker):  ISCC /DAppVersion=0.2.0 packaging\installer.iss
+; Build (after PyInstaller has made dist\StoneMaker):  ISCC /DAppVersion=0.2.1 packaging\installer.iss
 ; Installs for the current user only (no admin rights needed) into %LOCALAPPDATA%\Programs\StoneMaker,
 ; adds Start menu entries, an optional desktop shortcut and an uninstaller. Settings in %APPDATA%\StoneMaker are kept.
 

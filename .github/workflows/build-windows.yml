@@ -1,7 +1,8 @@
 name: build-windows
 # Builds the Windows app and its installer. It runs only when started by hand from the Actions tab
 # ("Run workflow", pick the branch; download the result from the run's Artifacts) and when a release is
-# published on GitHub, which also attaches StoneMaker-Setup.exe and StoneMaker-windows.zip to that release.
+# published on GitHub, which also attaches StoneMaker-Setup.exe, StoneMaker-windows.zip and the two sample-card
+# 3MFs to that release.
 # (It no longer runs on every pull request, to save build minutes while the repository is private.)
 on:
   workflow_dispatch:
@@ -60,9 +61,20 @@ jobs:
       # releases attach files as they are, so make the zip only for them
       - if: startsWith(github.ref, 'refs/tags/')
         run: Compress-Archive -Path dist\StoneMaker -DestinationPath StoneMaker-windows.zip
+      # the sample cards: one test dome per preset, made with this release's presets, for users to print first.
+      # Made on every build so a broken card script shows up before a release; only releases attach them.
+      - name: Make the jade and stone sample cards
+        run: |
+          pip install matplotlib shapely
+          python scripts/make_card.py jade -o StoneMaker-jade-card.3mf
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/make_card.py stone -o StoneMaker-stone-card.3mf
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: |
             dist/StoneMaker-Setup.exe
             StoneMaker-windows.zip
+            StoneMaker-jade-card.3mf
+            StoneMaker-stone-card.3mf

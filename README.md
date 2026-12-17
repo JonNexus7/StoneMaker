@@ -28,7 +28,9 @@ StoneMaker builds that depth into the print. It takes any closed 3D model and sp
 - **Marble:** a body of white, grey or black with veins that wander through it and fade softly at their edges.
 - **Granite:** crystal grains of white, glassy grey and black flakes.
 
-Because translucent filament lets light through, how deep each layer sits shows up as colour and depth in the finished print. You need a printer that can print four filaments in one job, such as a toolchanger like the Snapmaker U1, Prusa Core One INDX, or a printer with a filament changer. The filaments are ordinary ones: a translucent colour, natural (uncoloured), opaque white, and one accent colour.
+Because translucent filament lets light through, how deep each layer sits shows up as colour and depth in the finished print. You need a printer that can print four filaments in one job. The filaments are ordinary ones: a translucent colour, natural (uncoloured), opaque white, and one accent colour.
+
+**Best on a tool changer** such as the Snapmaker U1 or Prusa Core One INDX. These prints switch filament on almost every layer, often thousands of times in a statue. On a tool changer each switch is quick and wastes only a little filament in the prime tower. On a single-hotend printer with a filament switcher (AMS, MMU and similar), every change means unloading, loading and purging, so the same print takes many times longer and wastes far more filament. It works, but keep to small pieces such as the test domes.
 
 You can use it to:
 - turn figurines, busts, vases and jewellery into convincing stone pieces,
@@ -177,6 +179,7 @@ stonemaker match -c "SM1:eNpF..." -l my-filaments.json
 
 What worked on a Snapmaker U1 in Snapmaker Orca:
 
+- **Print a sample card first.** Each [release](https://github.com/JonNexus7/StoneMaker/releases/latest) has a jade card and a stone card (`StoneMaker-jade-card.3mf`, `StoneMaker-stone-card.3mf`) with one test dome per look. Printing one with your own filaments shows what every look does on your printer before you commit to a big model.
 - **Use the Arachne wall generator** (Quality → Walls → Wall generator: Arachne). The outer skins are only 0.3–0.4 mm thick, thinner than one line from a 0.4 mm nozzle. The Classic generator drops walls that thin, so the layer under the skin shows through in patches and curved surfaces come out rough. Arachne varies the line width to print them.
 - **Dry every filament first.** Wet filament strings badly through tool changes.
 - After opening the 3MF, press **Sync** so the filaments match the tools loaded on the printer, and check that each tool has the right filament profile.
@@ -188,6 +191,7 @@ What worked on a Snapmaker U1 in Snapmaker Orca:
 - StoneMaker places every model at the bed centre. If you load several onto one plate, press **Arrange** (A) before slicing.
 - Some fine hairs between parts are normal with this many tool changes. A quick pass with a hot-air gun removes them.
 - Judge colours on a white or neutral background, under daylight-balanced light (about 6000 K).
+- The preview is matched to prints made with the settings above. Settings that close up the tiny gaps between lines and layers (more flow, slower outer walls, hotter translucent filament) make prints clearer than the preview shows; settings that leave more gaps make them cloudier.
 
 ## How it works
 
@@ -202,8 +206,10 @@ Code layout: `stonemaker/engines/` (jade, marble, granite), `recipe.py` (recipe 
 
 - Bias painting in the app: whiter / greener with opacity, gradient, vein and keep-clear brushes
 - Mac and Linux app downloads
-- Filament lookup from FilamentColors.xyz, and calibration from a printed swatch photo
+- Calibration from a printed swatch photo
 - More granites (Bianco Sardo, Impala, coarse, salt-and-pepper), and the next round of Calacatta
+- Make a sample card of your own looks from inside the app
+- An option for the Classic wall generator (skins at least one line wide)
 - A slicer plugin
 
 ## Credits
