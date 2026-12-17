@@ -5,7 +5,8 @@
 
 TOP tile (printed flat): steps of translucent filament over opaque white, read on top surfaces.
 WALL tile (printed standing): the same steps on its front face, which prints as walls, the way a statue's skin
-does. After printing, lay the WALL tile on its back next to the TOP tile and photograph both from above.
+does; snap off its three support fins after printing. Then lay the WALL tile on its back next to the TOP tile and
+photograph both from above.
 
 Each tile has one row (band) per translucent filament and the same thickness steps along it, the first being
 bare white for reference. Four ArUco markers (OpenCV DICT_4X4_50, 2 mm squares) are inlaid flush at the corners
@@ -33,7 +34,7 @@ STEPS = [0.0, 0.2, 0.4, 0.6, 0.8, 1.2, 1.6, 2.4, 4.0]           # mm of transluc
 CELL, ROW_H, ROW_GAP = 9.0, 9.0, 1.5                            # step width, row height, gap between rows (mm)
 MARK, SQ, M = 12.0, 2.0, 3.0                                    # marker size, marker square, margin (mm)
 LABEL_W = 10.0                                                  # column for the row labels
-BASE = 2.4                                                      # white under the thickest step
+BASE = 1.6                                                      # opaque white under the thickest step
 INLAY = 0.6                                                     # depth of markers and lettering
 DICT = cv2.aruco.DICT_4X4_50
 VERSION = 1
@@ -116,6 +117,26 @@ def tile(family, which):
     return parts
 
 
+FIN_GAP, FIN_T, TAB = 0.3, 1.6, 0.8                              # support fins: gap to the tile, thickness, tab size
+
+
+def fins(W, H, depth):
+    """Removable support fins behind the standing WALL tile, so it can't tip or come off the bed while it prints.
+
+    Three triangular buttresses stand against the tile's back (the face that isn't measured), 0.3 mm away and joined
+    to it only by small tabs, so they snap off afterwards."""
+    out = mf.Manifold()
+    reach, tall = max(20.0, 0.35 * H), 0.7 * H
+    tri = mf.CrossSection([[(0.0, 0.0), (reach, 0.0), (0.0, tall)]])
+    for x in (8.0, W / 2 - FIN_T / 2, W - 8.0 - FIN_T):
+        fin = tri.extrude(FIN_T)                                  # in its own x-y plane, extruded along z
+        fin = fin.transform(np.array([[0, 0, 1, x], [1, 0, 0, depth + FIN_GAP], [0, 1, 0, 0]], float))
+        out = out + fin
+        for z in np.arange(4.0, tall - 4.0, 12.0):                # tabs across the gap
+            out = out + mf.Manifold.cube([FIN_T, FIN_GAP + 0.4, TAB]).translate([x, depth - 0.2, z])
+    return out
+
+
 def stand_up(m, depth):
     """Turn a tile lying face up into one standing on its bottom edge with the face towards -y (the front)."""
     return m.transform(np.array([[1, 0, 0, 0], [0, 0, -1, depth], [0, 1, 0, 0]], float))
@@ -131,14 +152,21 @@ def main():
     L = layout(args.family)
     depth = BASE + max(STEPS)
     top = tile(args.family, "top")
-    wall = {s: stand_up(m, depth).translate([0, L["H"] + 10, 0]) for s, m in tile(args.family, "wall").items()}
+    wall = {s: stand_up(m, depth) for s, m in tile(args.family, "wall").items()}
+    wall[fam["white"]] = wall[fam["white"]] + fins(L["W"], L["H"], depth)
+    wall = {s: m.translate([0, L["H"] + 10, 0]) for s, m in wall.items()}
     slots = sorted(set(top) | set(wall))
     parts = []
     for s in slots:
         m = mf.Manifold.batch_boolean([x for x in (top.get(s), wall.get(s)) if x is not None], mf.OpType.Add)
         mm = m.to_mesh()
-        parts.append({"name": "%s (slot %d)" % (fam["slots"][s], s), "slot": s,
-                      "V": np.asarray(mm.vert_properties)[:, :3], "F": np.asarray(mm.tri_verts), "infill": "100%"})
+        part = {"name": "%s (slot %d)" % (fam["slots"][s], s), "slot": s,
+                "V": np.asarray(mm.vert_properties)[:, :3], "F": np.asarray(mm.tri_verts), "infill": "100%"}
+        if s == fam["white"]:
+            # only the white just under each step matters (the slicer makes it a solid top surface), so the rest
+            # can be sparse: under half the filament and time of a solid tile
+            part.update(infill="15%", settings={"top_shell_thickness": "1", "top_shell_layers": "5"})
+        parts.append(part)
     size = write_3mf(out, parts, "StoneMaker %s coupon" % args.family)
     print("wrote %s, %.1f x %.1f x %.1f mm; TOP tile %.0f x %.0f mm, WALL tile stands %.0f mm tall"
           % ((out,) + tuple(size) + (L["W"], L["H"], L["H"])))
