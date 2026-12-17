@@ -35,7 +35,8 @@ CELL, ROW_H, ROW_GAP = 9.0, 9.0, 1.5                            # step width, ro
 MARK, SQ, M = 12.0, 2.0, 3.0                                    # marker size, marker square, margin (mm)
 LABEL_W = 10.0                                                  # column for the row labels
 BASE = 1.6                                                      # opaque white under the thickest step
-INLAY = 0.6                                                     # depth of markers and lettering
+INLAY = 2.0                                                     # depth of markers and lettering: a clear green needs
+                                                                # about 2 mm to read as dark (0.6 mm can be near-white)
 DICT = cv2.aruco.DICT_4X4_50
 VERSION = 1
 

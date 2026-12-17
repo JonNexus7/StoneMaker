@@ -96,8 +96,13 @@ def read_photo(img_bgr, log=print):
     best = None
     for mirrored in (False, True):
         img = cv2.flip(img_bgr, 1) if mirrored else img_bgr
-        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-        corners, ids, _ = det.detectMarkers(gray)
+        # try grey and each colour channel and keep whichever shows the most markers: translucent green markers
+        # stand out most in the red channel, which green filament absorbs
+        corners, ids = (), None
+        for chan in (cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), img[:, :, 2], img[:, :, 1], img[:, :, 0]):
+            c, i, _ = det.detectMarkers(chan)
+            if i is not None and (ids is None or len(i) > len(ids)):
+                corners, ids = c, i
         found = {}
         for c, i in zip(corners if ids is not None else [], ids.ravel() if ids is not None else []):
             w = which_marker(int(i))
