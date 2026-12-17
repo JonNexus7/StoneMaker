@@ -1,0 +1,161 @@
+"""Read a photo of a calibration coupon (scripts/make_coupon.py) and measure how each translucent filament prints.
+
+Each step is a known thickness d of translucent filament over the opaque white core. Its colour, divided by the
+bare-white step of the same row (which cancels the camera's exposure and white balance), is modelled as
+    c(d) = colour * (1 - exp(-k d)) + 1 * exp(-k d)          (per linear-RGB channel)
+so the thick end gives the filament's colour in print and the rate gives k, its "reach" (1/mm): the two numbers
+the preview composites with.
+"""
+from dataclasses import dataclass
+
+import numpy as np
+
+STEPS = [0.0, 0.2, 0.4, 0.6, 0.8, 1.2, 1.6, 2.4, 4.0]
+CELL, ROW_H, ROW_GAP = 9.0, 9.0, 1.5
+MARK, M, LABEL_W = 12.0, 3.0, 10.0
+# rows, top to bottom: (tool slot, label, backing). A clear filament over white barely changes anything, so its
+# colour and reach can't be told apart there: the natural also gets a row over the darkest filament loaded.
+FAMILY_ROWS = {
+    "jade": [(1, "T1", "white"), (2, "T2", "white"), (2, "T2", "dark"), (4, "T4", "white")],
+    "stone": [(2, "T2", "white"), (2, "T2", "dark"), (4, "T4", "white")],
+}
+FAMILY_DARK = {"jade": 4, "stone": 1}                         # slot of the markers, lettering and dark backing
+DARK_BACKING = 1.0                                            # mm of dark filament under a dark-backed row
+FAMILY_INDEX = {"jade": 0, "stone": 1}
+PX_PER_MM = 10.0
+
+
+def layout(n_rows):
+    strip = MARK + 2 * M
+    W = M + LABEL_W + len(STEPS) * CELL + M
+    H = 2 * strip + n_rows * ROW_H + (n_rows - 1) * ROW_GAP
+    corners = [(M, H - M - MARK), (W - M - MARK, H - M - MARK), (W - M - MARK, M), (M, M)]   # TL TR BR BL
+    return W, H, strip, corners
+
+
+def cell_origin(r, s, n_rows):
+    W, H, strip, _ = layout(n_rows)
+    return M + LABEL_W + s * CELL, H - strip - (r + 1) * ROW_H - r * ROW_GAP
+
+
+def which_marker(mid):
+    """(family, tile, corner index) for a marker id, or None."""
+    for fam, i in FAMILY_INDEX.items():
+        base = i * 8
+        if base <= mid < base + 8:
+            return fam, ("top" if mid - base < 4 else "wall"), (mid - base) % 4
+    return None
+
+
+def srgb_to_lin(c):
+    c = np.asarray(c, float)
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def lin_to_srgb(c):
+    c = np.clip(np.asarray(c, float), 0, 1)
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
+
+
+@dataclass
+class RowResult:
+    slot: int
+    colour: np.ndarray        # linear RGB, relative to the white core
+    k: float                  # 1/mm
+    rms: float                # fit error (linear RGB)
+    measured: dict            # backing -> per step, linear RGB relative to the bare white
+
+
+def _fit(rows):
+    """Fit one colour and k to a filament's rows: [(relative colours per step, backing colour)]."""
+    from scipy.optimize import least_squares
+    d = np.asarray(STEPS)
+
+    def resid(p):
+        col, k = p[:3], p[3]
+        t = np.exp(-k * d)[:, None]
+        return np.concatenate([(col * (1 - t) + back * t - rel).ravel() for rel, back in rows])
+
+    p0 = np.concatenate([rows[0][0][-1], [1.0]])
+    res = least_squares(resid, p0, bounds=([0, 0, 0, 0.01], [1.5, 1.5, 1.5, 50.0]))
+    return res.x[:3], float(res.x[3]), float(np.sqrt(np.mean(res.fun ** 2)))
+
+
+def read_photo(img_bgr, log=print):
+    """Find every coupon tile in a photo and measure its rows. Returns {(family, tile): [RowResult, ...]}."""
+    import cv2
+    det = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50),
+                                  cv2.aruco.DetectorParameters())
+    # A mirrored marker can read as a different, valid marker, so look at the photo both ways round and keep the
+    # reading where more markers sit where the coupon's layout says they should (mirrored photos come from some
+    # phones' front cameras).
+    best = None
+    for mirrored in (False, True):
+        img = cv2.flip(img_bgr, 1) if mirrored else img_bgr
+        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        corners, ids, _ = det.detectMarkers(gray)
+        found = {}
+        for c, i in zip(corners if ids is not None else [], ids.ravel() if ids is not None else []):
+            w = which_marker(int(i))
+            if w:
+                found.setdefault(w[:2], {})[w[2]] = c.reshape(4, 2)
+        tiles = {}
+        for (fam, tile), marks in found.items():
+            if len(marks) < 2:
+                continue
+            Hm, inliers = _homography(fam, marks)
+            if Hm is not None and inliers >= 8:                      # at least two markers' corners agree
+                tiles[(fam, tile)] = (Hm, len(marks))
+        score = sum(n for _, n in tiles.values())
+        if best is None or score > best[0]:
+            best = (score, mirrored, img, tiles)
+    if not best or not best[3]:
+        return {}
+    _, mirrored, img, tiles = best
+    results = {}
+    for (fam, tile), (Hm, n) in sorted(tiles.items()):
+        results[(fam, tile)] = _measure(img, fam, Hm)
+        log("found %s %s tile (%d of 4 markers%s)" % (fam, tile.upper(), n, ", mirrored photo" if mirrored else ""))
+    return results
+
+
+def _homography(fam, marks):
+    """Photo-to-tile mapping from the markers found, and how many marker corners agree with it."""
+    import cv2
+    W, H, strip, corner_pos = layout(len(FAMILY_ROWS[fam]))
+    src, dst = [], []
+    for ci, pts in marks.items():
+        x0, y0 = corner_pos[ci]
+        # ArUco corner order: top-left, top-right, bottom-right, bottom-left of the marker (image up = +y)
+        for (u, v), p in zip([(x0, y0 + MARK), (x0 + MARK, y0 + MARK), (x0 + MARK, y0), (x0, y0)], pts):
+            src.append(p)
+            dst.append((u * PX_PER_MM, (H - v) * PX_PER_MM))
+    Hm, mask = cv2.findHomography(np.float32(src), np.float32(dst), cv2.RANSAC, 3.0 * PX_PER_MM / 10)
+    return Hm, int(mask.sum()) if mask is not None else 0
+
+
+def _measure(img, fam, Hm):
+    import cv2
+    spec = FAMILY_ROWS[fam]
+    n_rows = len(spec)
+    W, H, strip, _ = layout(n_rows)
+    flat = cv2.warpPerspective(img, Hm, (int(W * PX_PER_MM), int(H * PX_PER_MM)), flags=cv2.INTER_AREA)
+    rgb = srgb_to_lin(flat[:, :, ::-1] / 255.0)
+    vals = []
+    for r in range(n_rows):
+        row = []
+        for s in range(len(STEPS)):
+            x0, y0 = cell_origin(r, s, n_rows)
+            a, b = int((x0 + CELL * 0.25) * PX_PER_MM), int((x0 + CELL * 0.75) * PX_PER_MM)
+            c0, c1 = int((H - y0 - ROW_H * 0.75) * PX_PER_MM), int((H - y0 - ROW_H * 0.25) * PX_PER_MM)
+            row.append(np.median(rgb[c0:c1, a:b].reshape(-1, 3), axis=0))
+        vals.append(np.array(row))
+    # the bare-white steps of the white-backed rows are the reference: they cancel exposure and white balance
+    white = np.mean([vals[r][0] for r, (_, _, back) in enumerate(spec) if back == "white"], axis=0)
+    rel = [v / np.maximum(white, 1e-4) for v in vals]
+    rows = []
+    for slot in dict.fromkeys(sl for sl, _, _ in spec):
+        mine = [(rel[r], rel[r][0]) for r, (sl, _, _) in enumerate(spec) if sl == slot]
+        col, k, rms = _fit(mine)
+        rows.append(RowResult(slot, col, k, rms, {spec[r][2]: rel[r] for r, (sl, _, _) in enumerate(spec) if sl == slot}))
+    return rows
