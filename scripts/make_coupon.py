@@ -118,13 +118,15 @@ def tile(family, which):
 
 
 FIN_GAP, FIN_T, TAB = 0.3, 1.6, 0.8                              # support fins: gap to the tile, thickness, tab size
+EAR_R, EAR_H = 6.0, 0.4                                          # mouse ears: radius, thickness (two layers)
 
 
 def fins(W, H, depth):
     """Removable support fins behind the standing WALL tile, so it can't tip or come off the bed while it prints.
 
     Three triangular buttresses stand against the tile's back (the face that isn't measured), 0.3 mm away and joined
-    to it only by small tabs, so they snap off afterwards."""
+    to it only by small tabs, so they snap off afterwards. Mouse ears at the fins' tips and the tile's corners hold
+    them to the bed, so no slicer brim is needed."""
     out = mf.Manifold()
     reach, tall = max(20.0, 0.35 * H), 0.7 * H
     tri = mf.CrossSection([[(0.0, 0.0), (reach, 0.0), (0.0, tall)]])
@@ -134,7 +136,15 @@ def fins(W, H, depth):
         out = out + fin
         for z in np.arange(4.0, tall - 4.0, 12.0):                # tabs across the gap
             out = out + mf.Manifold.cube([FIN_T, FIN_GAP + 0.4, TAB]).translate([x, depth - 0.2, z])
+        out = out + ear(x + FIN_T / 2, depth + FIN_GAP + reach - 2.0)   # where the fin's base would peel first
+    for x in (0.0, W):                                            # and the tile's two bottom corners
+        out = out + ear(x, depth / 2)
     return out
+
+
+def ear(x, y):
+    """A thin disc on the bed that holds a corner down; peels off after printing (no slicer brim needed)."""
+    return mf.Manifold.cylinder(EAR_H, EAR_R, EAR_R, 48).translate([x, y, 0])
 
 
 def stand_up(m, depth):
