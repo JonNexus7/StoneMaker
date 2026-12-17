@@ -1,10 +1,12 @@
-"""Make the stone reference card: one 26 mm test dome per shipping stone preset, on a labelled white card.
+"""Make a reference card: one 26 mm test dome per preset of a family, on a labelled card.
 
-    python scripts/make_stone_card.py [-o "StoneMaker stone card.3mf"]
+    python scripts/make_card.py jade  [-o "StoneMaker jade card.3mf"]
+    python scripts/make_card.py stone [-o "StoneMaker stone card.3mf"]
 
 Every dome is made with StoneMaker itself, exactly as the app makes the test dome, and its number is cut
-(mirrored) into its underside. The card is opaque white (slot 3) with raised black lettering (slot 1).
-Slots: 1 black, 2 translucent natural, 3 opaque white, 4 translucent grey.
+(mirrored) into its underside.
+  jade:  green card (slot 4) with raised white lettering (slot 3); slots 1 jade, 2 natural, 3 white, 4 green.
+  stone: white card (slot 3) with raised black lettering (slot 1); slots 1 black, 2 natural, 3 white, 4 grey.
 """
 import argparse
 import os
@@ -28,13 +30,20 @@ from stonemaker.presets import load_preset                         # noqa: E402
 from stonemaker.threemf import write_3mf                           # noqa: E402
 from stonemaker.voxel import load_model, voxelize                  # noqa: E402
 
-ROWS = [["marble/calacatta", "marble/carrara", "marble/nero-marquina"],
-        ["marble/bardiglio", "granite/fine"]]
-TITLE = "3D LAYERED STONE"
+FAMILIES = {
+    "jade": dict(rows=[["jade/glass", "jade/icy", "jade/glutinous"],
+                       ["jade/fine-bean", "jade/bean", "jade/moss-in-snow"],
+                       ["jade/emerald-vein", "jade/oil-green", "jade/celadon"]],
+                 title="3D LAYERED JADE", card_slot=4, text_slot=3,
+                 slots={1: "Translucent jade", 2: "Translucent natural", 3: "Opaque white", 4: "Translucent green"}),
+    "stone": dict(rows=[["marble/calacatta", "marble/carrara", "marble/nero-marquina"],
+                        ["marble/bardiglio", "granite/fine"]],
+                  title="3D LAYERED STONE", card_slot=3, text_slot=1,
+                  slots={1: "Black", 2: "Translucent natural", 3: "Opaque white", 4: "Translucent grey"}),
+}
 PX, PY, R = 41.0, 41.0, 13.0          # dome spacing and radius (the app's test dome)
 T_CARD, T_TXT = 1.0, 0.6              # card thickness; lettering stands 0.6 mm (3 layers) proud
 FP = FontProperties(family="DejaVu Sans", weight="bold")
-SLOT_NAMES = {1: "Black", 2: "Translucent natural", 3: "Opaque white", 4: "Translucent grey"}
 
 
 def M(V, F):
@@ -107,18 +116,22 @@ def dome_parts(preset, dome_path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("-o", "--out", default="StoneMaker stone card.3mf")
+    ap.add_argument("family", choices=sorted(FAMILIES))
+    ap.add_argument("-o", "--out", help='default: "StoneMaker <family> card.3mf"')
     args = ap.parse_args()
+    fam = FAMILIES[args.family]
+    out_path = args.out or "StoneMaker %s card.3mf" % args.family
+    rows = fam["rows"]
 
     dome_path = test_dome()
     slots = {1: [], 2: [], 3: [], 4: []}
     centres, names = [], []
     n = 0
-    for r, row in enumerate(ROWS):
+    for r, row in enumerate(rows):
         for c, preset in enumerate(row):
             n += 1
             x = (c - (len(row) - 1) / 2) * PX
-            y = (0.5 - r) * PY - 3.0
+            y = ((len(rows) - 1) / 2 - r) * PY - 3.0
             name, parts = dome_parts(preset, dome_path)
             print("%d  %-14s slots %s" % (n, name, sorted(parts)))
             num = text_shape(str(n), 7.0)
@@ -127,10 +140,10 @@ def main():
             for slot, m in parts.items():
                 slots[slot].append(m.translate([x, y, 0]) - cut)
             centres.append((x, y))
-            names.append(name)
+            names.append(name[:-5] if name.endswith(" jade") else name)    # the card's title already says jade
 
     labels = unary_union([on_baseline(text_shape(nm, 5.4), x, y - R - 7.0) for nm, (x, y) in zip(names, centres)])
-    title = centred(text_shape(TITLE, 7.5), 0, 0.5 * PY - 3.0 + R + 8.0)
+    title = centred(text_shape(fam["title"], 7.5), 0, (len(rows) - 1) / 2 * PY - 3.0 + R + 8.0)
     txt = unary_union([labels, title])
     tb = txt.bounds
     W = max(3 * PX + 2, 2 * max(-tb[0], tb[2]) + 2 * 4.0)     # wide enough for the widest label, 4 mm margin
@@ -144,8 +157,8 @@ def main():
             card = card - (box - mf.Manifold.cylinder(T_CARD + 0.4, rad, rad, 64).translate([cx, cy, -0.2]))
     card = card - mf.Manifold.batch_boolean(
         [mf.Manifold.cylinder(T_CARD + 0.2, R, R, 256).translate([x, y, -0.1]) for x, y in centres], mf.OpType.Add)
-    slots[3].append(card)
-    slots[1].append(extrude(txt, T_CARD, T_TXT))
+    slots[fam["card_slot"]].append(card)
+    slots[fam["text_slot"]].append(extrude(txt, T_CARD, T_TXT))
 
     parts = []
     for slot, ms in slots.items():
@@ -153,10 +166,10 @@ def main():
             continue
         m = mf.Manifold.batch_boolean(ms, mf.OpType.Add)
         mm = m.to_mesh()
-        parts.append({"name": "%s (slot %d)" % (SLOT_NAMES[slot], slot), "slot": slot,
+        parts.append({"name": "%s (slot %d)" % (fam["slots"][slot], slot), "slot": slot,
                       "V": np.asarray(mm.vert_properties)[:, :3], "F": np.asarray(mm.tri_verts), "infill": "100%"})
-    size = write_3mf(args.out, parts, "StoneMaker stone card")
-    print("wrote %s, %.1f x %.1f x %.1f mm" % ((args.out,) + tuple(size)))
+    size = write_3mf(out_path, parts, "StoneMaker %s card" % args.family)
+    print("wrote %s, %.1f x %.1f x %.1f mm" % ((out_path,) + tuple(size)))
 
 
 if __name__ == "__main__":
