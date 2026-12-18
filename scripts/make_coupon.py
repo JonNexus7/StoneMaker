@@ -115,8 +115,21 @@ def tile(family, which):
     taken = mf.Manifold.batch_boolean(list(parts.values()), mf.OpType.Add)
     for slot in list(parts):
         parts[slot] = parts[slot] ^ body
-    parts[fam["white"]] = (body - taken) + (parts.get(fam["white"]) or mf.Manifold())
+    # Solid white right under every step. The slicer only makes a surface solid where nothing prints on it, so under
+    # a step it would leave the white as sparse infill, which shows through the translucent filament and makes a
+    # darker, patchy backing than the bare-white reference step. This is its own part at 100% infill.
+    under = []
+    for r, s, x0, y0 in L["cells"]:
+        bottom = top - st[s] - (DARK_BACKING if fam["rows"][r][2] == "dark" else 0.0)
+        under.append(mf.Manifold.cube([CELL, ROW_H, SOLID_UNDER]).translate([x0, y0, bottom - SOLID_UNDER]))
+    backing = (mf.Manifold.batch_boolean(under, mf.OpType.Add) ^ body) - taken
+    parts[BACKING] = backing
+    parts[fam["white"]] = (body - taken - backing) + (parts.get(fam["white"]) or mf.Manifold())
     return parts
+
+
+SOLID_UNDER = 1.0                                                # solid white under each step (mm)
+BACKING = "backing"                                              # key of that solid white in a tile's parts
 
 
 FIN_GAP, FIN_T, TAB = 0.3, 1.6, 0.8                              # support fins: gap to the tile, thickness, tab size
@@ -170,16 +183,20 @@ def main():
     wall = {s: stand_up(m, depth) for s, m in tile(args.family, "wall").items()}
     wall[fam["white"]] = wall[fam["white"]] + fins(L["W"], L["H"], depth)
     wall = {s: m.translate([0, L["H"] + 10, 0]) for s, m in wall.items()}
-    slots = sorted(set(top) | set(wall))
+    keys = sorted(set(top) | set(wall), key=lambda k: (k == BACKING, k if k != BACKING else 0))
     parts = []
-    for s in slots:
-        m = mf.Manifold.batch_boolean([x for x in (top.get(s), wall.get(s)) if x is not None], mf.OpType.Add)
+    for key in keys:
+        m = mf.Manifold.batch_boolean([x for x in (top.get(key), wall.get(key)) if x is not None], mf.OpType.Add)
         mm = m.to_mesh()
-        part = {"name": "%s (slot %d)" % (fam["slots"][s], s), "slot": s,
+        s = fam["white"] if key == BACKING else key
+        name = "%s (slot %d)" % (fam["slots"][s], s)
+        if key == BACKING:
+            name = "%s, solid under the steps (slot %d)" % (fam["slots"][s], s)
+        part = {"name": name, "slot": s,
                 "V": np.asarray(mm.vert_properties)[:, :3], "F": np.asarray(mm.tri_verts), "infill": "100%"}
-        if s == fam["white"]:
-            # only the white just under each step matters (the slicer makes it a solid top surface), so the rest
-            # can be sparse: under half the filament and time of a solid tile
+        if key == fam["white"]:
+            # the white under each step is its own solid part, and the bare-white step is a top surface (solid
+            # shells), so the rest can be sparse: under half the filament and time of a solid tile
             part.update(infill="15%", settings={"top_shell_thickness": "1", "top_shell_layers": "5"})
         parts.append(part)
     size = write_3mf(out, parts, "StoneMaker %s coupon" % args.family)
