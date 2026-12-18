@@ -30,13 +30,23 @@ def test_markers_are_mirror_safe():
 
 def test_fit_recovers_a_clear_filament_with_both_backings():
     d = np.asarray(C.STEPS)
-    col, k = C.srgb_to_lin([0.91, 0.90, 0.82]), 0.15
-    t = np.exp(-k * d)[:, None]
+    col, k = C.srgb_to_lin([0.91, 0.90, 0.82]), np.array([0.15, 0.15, 0.15])
+    t = np.exp(-np.outer(d, k))
     back = np.array([0.05, 0.25, 0.08])                      # a dark green backing
     white_row = col * (1 - t) + t
     dark_row = col * (1 - t) + back * t
     got_col, got_k, rms = C._fit([(white_row, white_row[0]), (dark_row, dark_row[0])])
-    assert abs(got_k - k) < 1e-3 and np.allclose(got_col, col, atol=1e-3) and rms < 1e-4
+    assert np.allclose(got_k, k, atol=1e-3) and np.allclose(got_col, col, atol=1e-3) and rms < 1e-4
+
+
+def test_fit_recovers_a_reach_per_channel():
+    """A green tint: red and blue are used up fast, green slowly, so it goes from bright green to nearly black."""
+    d = np.asarray(C.STEPS_BY_TILE["top"])
+    col, k = np.array([0.0, 0.02, 0.01]), np.array([8.0, 1.2, 6.0])
+    t = np.exp(-np.outer(d, k))
+    row = col * (1 - t) + t
+    got_col, got_k, rms = C._fit([(row, row[0])], d)
+    assert np.allclose(got_k, k, rtol=1e-2) and np.allclose(got_col, col, atol=1e-3) and rms < 1e-4
 
 
 def test_rescue_one_bad_bit():
@@ -99,3 +109,4 @@ def test_markers_have_no_thin_green_features_or_corner_contacts():
             corners = [(r, c) for r in range(5) for c in range(5)
                        if f[r, c] == f[r + 1, c + 1] != f[r, c + 1] == f[r + 1, c]]
             assert not corners, (fam, tile, mid, corners)
+

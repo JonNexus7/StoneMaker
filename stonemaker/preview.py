@@ -65,12 +65,37 @@ def display_mesh(path, scale=1.0, max_faces=150_000):
     return tm
 
 
+_MEASURED = None
+
+
+def measured_optics(name):
+    """Optics measured from a printed calibration coupon for a filament name, or None (see data/optics.json)."""
+    global _MEASURED
+    if _MEASURED is None:
+        import json
+        from pathlib import Path
+        _MEASURED = json.loads((Path(__file__).parent / "data" / "optics.json").read_text("utf-8"))["filaments"]
+    words = set((name or "").lower().split())
+    for m in _MEASURED:
+        if set(m["match"].split()) <= words:
+            return m
+    return None
+
+
 def _optics(recipe):
+    """Per material code: the linear colour it tends to when thick, and its reach for red, green and blue (1/mm).
+    Measured optics (a filament's own "optics", else a built-in measurement for its name) give each channel its own
+    reach; otherwise all three come from the TD."""
     roles = engines.get(recipe.engine).ROLES
     col = np.zeros((5, 3))
-    kk = np.zeros(5)
+    kk = np.zeros((5, 3))
     for code, role in enumerate(roles, 1):
         f = recipe.filaments[role]
+        m = f.get("optics") or measured_optics(f.get("name"))
+        if m:
+            col[code] = _srgb_to_lin(_hex(m["color"]))
+            kk[code] = m["k"]
+            continue
         col[code] = _srgb_to_lin(_hex(f.get("color") or "#808080"))
         td = f.get("td") or DEFAULT_TD.get(role, 5.0)
         # clear filaments (natural, TD around 20) pass light without much scattering: the natural-over-black
@@ -86,7 +111,7 @@ def _optics(recipe):
 def _composite(material_at, depths, n, col, kk):
     """Walk down through the slices at `depths` (mm, increasing), stacking each slice's colour."""
     out = np.zeros((n, 3))
-    T = np.ones(n)
+    T = np.ones((n, 3))
     last = np.zeros(n, np.int8)
     prev = 0.0
     for d in depths:
@@ -97,9 +122,9 @@ def _composite(material_at, depths, n, col, kk):
         last = m
         a = 1 - np.exp(-kk[m] * step)
         a[m == 0] = 0
-        out += (T * a)[:, None] * col[m]
+        out += T * a * col[m]
         T *= 1 - a
-    out += T[:, None] * col[last]                 # whatever light is left sees the deepest material
+    out += T * col[last]                 # whatever light is left sees the deepest material
     return (_lin_to_srgb(out) * 255).astype(np.uint8)
 
 

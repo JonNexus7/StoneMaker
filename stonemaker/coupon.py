@@ -78,25 +78,28 @@ def lin_to_srgb(c):
 @dataclass
 class RowResult:
     slot: int
-    colour: np.ndarray        # linear RGB, relative to the white core
-    k: float                  # 1/mm
+    colour: np.ndarray        # linear RGB the filament tends to when thick, relative to the white core
+    k: np.ndarray             # reach per colour channel (1/mm): how fast red, green and blue light are used up
     rms: float                # fit error (linear RGB)
     measured: dict            # backing -> per step, linear RGB relative to the bare white
 
 
 def _fit(rows, d=STEPS):
-    """Fit one colour and k to a filament's rows: [(relative colours per step, backing colour)], steps d (mm)."""
+    """Fit a filament's rows [(relative colours per step, backing colour)], steps d (mm): per channel, the colour it
+    tends to when thick and its reach, c(d) = colour (1 - e^-kd) + backing e^-kd. Tinted filaments use up some colours
+    much faster than others (Translucent Green is bright green when thin and nearly black when thick), which one
+    reach for all three channels can't show."""
     from scipy.optimize import least_squares
     d = np.asarray(d)
-
-    def resid(p):
-        col, k = p[:3], p[3]
-        t = np.exp(-k * d)[:, None]
-        return np.concatenate([(col * (1 - t) + back * t - rel).ravel() for rel, back in rows])
-
-    p0 = np.concatenate([rows[0][0][-1], [1.0]])
-    res = least_squares(resid, p0, bounds=([0, 0, 0, 0.01], [1.5, 1.5, 1.5, 50.0]))
-    return res.x[:3], float(res.x[3]), float(np.sqrt(np.mean(res.fun ** 2)))
+    col, k, err = np.zeros(3), np.zeros(3), []
+    for ch in range(3):
+        def resid(p):
+            t = np.exp(-p[1] * d)
+            return np.concatenate([p[0] * (1 - t) + back[ch] * t - rel[:, ch] for rel, back in rows])
+        res = least_squares(resid, [rows[0][0][-1, ch], 1.0], bounds=([0, 0.01], [1.5, 50.0]))
+        col[ch], k[ch] = res.x
+        err.append(res.fun)
+    return col, k, float(np.sqrt(np.mean(np.concatenate(err) ** 2)))
 
 
 def read_photo(img_bgr, log=print):
