@@ -139,8 +139,11 @@ def fins(W, H, depth):
         for z in np.arange(4.0, tall - 4.0, 12.0):                # tabs across the gap
             out = out + mf.Manifold.cube([FIN_T, FIN_GAP + 0.4, TAB]).translate([x, depth - 0.2, z])
         out = out + ear(x + FIN_T / 2, depth + FIN_GAP + reach - 2.0)   # where the fin's base would peel first
-    for x in (0.0, W):                                            # and the tile's two bottom corners
-        out = out + ear(x, depth / 2)
+    # and the tile's two bottom corners, cut off flush with its back so the tile still lies flat on its back for the
+    # photo with them attached
+    front = mf.Manifold.cube([W + 4 * EAR_R, depth + 2 * EAR_R, EAR_H + 1]).translate([-2 * EAR_R, -2 * EAR_R, -0.5])
+    for x in (0.0, W):
+        out = out + (ear(x, depth / 2) ^ front)
     return out
 
 
