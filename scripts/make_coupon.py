@@ -28,7 +28,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from make_card import extrude, text_shape                     # noqa: E402
 from stonemaker.coupon import (DARK_BACKING, FAMILY_DARK, FAMILY_ROWS, MARK, MARKER_IDS, SQ,  # noqa: E402
-                               STEPS_BY_TILE, VERSION)
+                               END, STEPS_BY_TILE, VERSION)
 from stonemaker.threemf import write_3mf                       # noqa: E402
 
 CELL, ROW_H, ROW_GAP = 9.0, 9.0, 1.5                            # step width, row height, gap between rows (mm)
@@ -58,7 +58,7 @@ def layout(family):
     """Where everything sits on a tile face, in mm (x right, y up from the tile's bottom-left)."""
     rows = FAMILIES[family]["rows"]
     strip = MARK + 2 * M
-    W = M + LABEL_W + 9 * CELL + M
+    W = M + LABEL_W + 9 * CELL + END
     H = 2 * strip + len(rows) * ROW_H + (len(rows) - 1) * ROW_GAP
     cells = []                                                  # (row, step, x0, y0)
     for r in range(len(rows)):

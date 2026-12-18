@@ -13,6 +13,8 @@ import numpy as np
 STEPS = [0.0, 0.2, 0.4, 0.6, 0.8, 1.2, 1.6, 2.4, 4.0]           # mm of translucent filament over white
 CELL, ROW_H, ROW_GAP = 9.0, 9.0, 1.5
 M, LABEL_W = 3.0, 10.0
+END = 10.0                                                    # white past the thickest step: light leaks in
+                                                              # through a thinner edge and brightens it
 # rows, top to bottom: (tool slot, label, backing). A clear filament over white barely changes anything, so its
 # colour and reach can't be told apart there: the natural also gets a row over the darkest filament loaded.
 FAMILY_ROWS = {
@@ -36,13 +38,13 @@ MARK = 6 * SQ                                                 # 4x4 code plus it
 # A wall is built from whole extrusion lines, so the WALL tile's steps are whole 0.4 mm line widths (finer steps
 # print the same as the next line width up).
 STEPS_BY_TILE = {"top": STEPS, "wall": [0.0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 3.2, 4.0]}
-VERSION = 2                                                   # printed on the tiles ("TOP v2")
+VERSION = 3                                                   # printed on the tiles ("TOP v3")
 PX_PER_MM = 10.0
 
 
 def layout(n_rows):
     strip = MARK + 2 * M
-    W = M + LABEL_W + len(STEPS) * CELL + M
+    W = M + LABEL_W + len(STEPS) * CELL + END
     H = 2 * strip + n_rows * ROW_H + (n_rows - 1) * ROW_GAP
     corners = [(M, H - M - MARK), (W - M - MARK, H - M - MARK), (W - M - MARK, M), (M, M)]   # TL TR BR BL
     return W, H, strip, corners
@@ -173,7 +175,7 @@ def _rescue(chan, rejected):
         w = cv2.warpPerspective(chan, Hq, (S, S))
         _, b = cv2.threshold(w, 0, 1, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
         c = S // n
-        bits = np.array([[b[i * c + 2:(i + 1) * c - 2, j * c + 2:(j + 1) * c - 2].mean() > 0.5 for j in range(n)]
+        bits = np.array([[b[i * c + 3:(i + 1) * c - 3, j * c + 3:(j + 1) * c - 3].mean() > 0.5 for j in range(n)]
                          for i in range(n)])
         if bits[0].sum() + bits[-1].sum() + bits[1:-1, 0].sum() + bits[1:-1, -1].sum() > 1:
             continue                                              # the dark border must be (nearly) intact
@@ -210,18 +212,36 @@ def _measure(img, fam, Hm, tile):
     d = STEPS_BY_TILE[tile]
     flat = cv2.warpPerspective(img, Hm, (int(W * PX_PER_MM), int(H * PX_PER_MM)), flags=cv2.INTER_AREA)
     rgb = srgb_to_lin(flat[:, :, ::-1] / 255.0)
-    vals = []
+    def patch(x0, x1, ytop0, ytop1):                          # median colour of a box, y measured from the top (mm)
+        return np.median(rgb[int(ytop0 * PX_PER_MM):int(ytop1 * PX_PER_MM),
+                             int(x0 * PX_PER_MM):int(x1 * PX_PER_MM)].reshape(-1, 3), axis=0)
+
+    # Bare white beside every cell: in the 1.5 mm gaps between rows and just above the first and below the last
+    # row, under each step. Lighting is never even across a tile (10% is typical), so each cell is compared with
+    # the white right next to it, which cancels that as well as exposure and white balance.
+    bands = []                                                 # (y from the top at the band's centre, [white per step])
+    for r in range(n_rows + 1):
+        if r == 0:
+            yc = strip - 1.2                                   # between the top markers' margin and the first row
+        elif r == n_rows:
+            yc = H - strip + 1.2
+        else:
+            yc = H - cell_origin(r - 1, 0, n_rows)[1] + ROW_GAP / 2
+        bands.append((yc, [patch(x0 + CELL * 0.2, x0 + CELL * 0.8, yc - 0.35, yc + 0.35)
+                           for x0 in (cell_origin(0, s, n_rows)[0] for s in range(len(d)))]))
+    vals, whites = [], []
     for r in range(n_rows):
-        row = []
+        row, wrow = [], []
+        (ya, wa), (yb, wb) = bands[r], bands[r + 1]
         for s in range(len(d)):
             x0, y0 = cell_origin(r, s, n_rows)
-            a, b = int((x0 + CELL * 0.25) * PX_PER_MM), int((x0 + CELL * 0.75) * PX_PER_MM)
-            c0, c1 = int((H - y0 - ROW_H * 0.75) * PX_PER_MM), int((H - y0 - ROW_H * 0.25) * PX_PER_MM)
-            row.append(np.median(rgb[c0:c1, a:b].reshape(-1, 3), axis=0))
+            yc = H - y0 - ROW_H / 2
+            row.append(patch(x0 + CELL * 0.25, x0 + CELL * 0.75, yc - ROW_H / 4, yc + ROW_H / 4))
+            t = (yc - ya) / (yb - ya)
+            wrow.append(wa[s] * (1 - t) + wb[s] * t)
         vals.append(np.array(row))
-    # the bare-white steps of the white-backed rows are the reference: they cancel exposure and white balance
-    white = np.mean([vals[r][0] for r, (_, _, back) in enumerate(spec) if back == "white"], axis=0)
-    rel = [v / np.maximum(white, 1e-4) for v in vals]
+        whites.append(np.array(wrow))
+    rel = [v / np.maximum(w, 1e-4) for v, w in zip(vals, whites)]
     rows = []
     for slot in dict.fromkeys(sl for sl, _, _ in spec):
         mine = [(rel[r], rel[r][0]) for r, (sl, _, _) in enumerate(spec) if sl == slot]
