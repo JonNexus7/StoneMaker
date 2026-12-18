@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "stonemaker"
-version = "0.2.1"
+version = "0.3.0"
 description = "Layered-filament jade, marble and granite looks for multi-tool 3D printers"
 readme = "README.md"
 license = "GPL-3.0-or-later"
