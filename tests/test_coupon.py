@@ -110,3 +110,31 @@ def test_markers_have_no_thin_green_features_or_corner_contacts():
                        if f[r, c] == f[r + 1, c + 1] != f[r, c + 1] == f[r + 1, c]]
             assert not corners, (fam, tile, mid, corners)
 
+
+
+@pytest.mark.parametrize("family", ["jade", "stone"])
+def test_app_writes_the_coupon_with_the_users_tools(tmp_path, family):
+    import re
+    import zipfile
+    tools = {1: (3, "Dark one"), 2: (1, "Clear one"), 3: (4, "White one"), 4: (2, "Accent one")}
+    C.write_coupon(tmp_path / "c.3mf", family, tools)
+    cfg = zipfile.ZipFile(tmp_path / "c.3mf").read("Metadata/model_settings.config").decode()
+    names = re.findall(r'<part id="\d+"[^>]*>\s*<metadata key="name" value="([^"]+)"/>', cfg)
+    assert len(names) == 5
+    for name in names:
+        n = re.search(r"\(Tool (\d)\)$", name)
+        assert n and any(int(n.group(1)) == t and name.startswith(nm) for t, nm in tools.values()), name
+    assert names.count("White one, solid under the steps (Tool 4)") == 1
+
+
+def test_measurements_become_tool_optics():
+    from stonemaker.recipe import _optics_ok
+    row = C.RowResult(1, np.array([0.05, 0.12, 0.08]), np.array([3.0, 2.0, 2.7]), 0.01, {})
+    o = C.optics_of(row, "coupon")
+    assert _optics_ok(o) and o["k"] == [3.0, 2.0, 2.7] and o["color"].startswith("#")
+    assert C.check(row) is None
+    assert C.check(C.RowResult(1, row.colour, row.k, 0.08, {})) is not None
+    results = {("jade", "wall"): [C.RowResult(1, row.colour, row.k * 2, 0.01, {})],
+               ("jade", "top"): [row]}
+    picked = C.measured_rows(results)["jade"][1]
+    assert picked[1] == "top" and picked[0] is row

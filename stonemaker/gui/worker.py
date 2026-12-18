@@ -69,4 +69,19 @@ def fetch_library(log):
     return str(fetch(log=log))
 
 
-JOBS = {"fetch_library": fetch_library, "warm_up": warm_up, "display": display, "preview": preview, "make": make}
+def read_coupon(photo, log):
+    """Measure a photo of a calibration coupon: {(family, tile): [RowResult, ...]}."""
+    import cv2
+    import numpy as np
+    from ..coupon import read_photo
+    img = cv2.imdecode(np.fromfile(photo, np.uint8), cv2.IMREAD_COLOR)    # (cv2.imread can't open every Windows path)
+    if img is None:
+        raise ValueError("couldn't open that picture. Use a JPEG or PNG photo (iPhones can save HEIC: "
+                         "set Camera > Formats > Most Compatible, or export the photo as JPEG).")
+    s = 3000 / max(img.shape[:2])
+    if s < 1:                                    # plenty for the markers and steps, and much faster
+        img = cv2.resize(img, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+    return read_photo(img, log=log)
+
+
+JOBS = {"read_coupon": read_coupon, "fetch_library": fetch_library, "warm_up": warm_up, "display": display, "preview": preview, "make": make}

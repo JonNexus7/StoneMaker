@@ -252,3 +252,54 @@ def _measure(img, fam, Hm, tile):
         col, k, rms = _fit(mine, d)
         rows.append(RowResult(slot, col, k, rms, {spec[r][2]: rel[r] for r, (sl, _, _) in enumerate(spec) if sl == slot}))
     return rows
+
+
+# ---------- in the app ----------
+# The coupon's tool positions follow each engine's role order: 1 skin/dark/flake, 2 clear, 3 core, 4 accent.
+FAMILY_OF_ENGINE = {"jade": "jade", "marble": "stone", "granite": "stone"}
+
+
+def write_coupon(path, family, tools):
+    """Save the coupon for `family` ('jade' or 'stone') as a 3MF. tools: {coupon position 1-4: (tool number, filament
+    name)}, the user's tools for the roles in that order. The shapes ship with the app (data/coupon-*.npz, made by
+    scripts/make_coupon.py --data)."""
+    import json
+    from pathlib import Path
+    from .threemf import write_3mf
+    with np.load(Path(__file__).parent / "data" / ("coupon-%s.npz" % family)) as z:
+        meta = json.loads(str(z["meta"]))
+        parts = []
+        for i, m in enumerate(meta["parts"]):
+            tool, name = tools[m["slot"]]
+            label = name or "Tool %d" % tool
+            if m["backing"]:
+                label += ", solid under the steps"
+            parts.append({"name": "%s (Tool %d)" % (label, tool), "slot": tool, "infill": m["infill"],
+                          "settings": m["settings"], "V": z["V%d" % i].astype(float), "F": z["F%d" % i]})
+    return write_3mf(path, parts, "StoneMaker %s calibration coupon v%d" % (family, meta["version"]))
+
+
+def measured_rows(results):
+    """Pick one measurement per filament from read_photo's results: the TOP tile's (flat layers, the cleanest), or
+    the WALL tile's if the TOP tile wasn't found. Returns {family: {coupon position: (RowResult, tile)}}."""
+    out = {}
+    for (fam, tile), rows in sorted(results.items(), key=lambda kv: kv[0][1] != "top"):
+        for r in rows:
+            out.setdefault(fam, {}).setdefault(r.slot, (r, tile))
+    return out
+
+
+def optics_of(row, source):
+    """The optics a tool keeps for the preview, from one measured row."""
+    rgb = np.round(lin_to_srgb(np.clip(row.colour, 0, 1)) * 255).astype(int)
+    return {"color": "#%02X%02X%02X" % tuple(rgb), "k": [round(float(x), 3) for x in row.k], "source": source}
+
+
+def check(row):
+    """A plain-words concern about a measurement, or None. A clear filament is measured mostly from its dark-backed
+    row; a large fit error means glare, shadow or a smudged photo."""
+    if row.rms > 0.05:
+        return "the steps don't follow a smooth curve (glare, shadow or blur in the photo?)"
+    if float(np.max(row.k)) >= 49.0:
+        return "the thinnest step is already as dark as it gets: is this tool's filament opaque?"
+    return None

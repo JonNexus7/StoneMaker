@@ -11,12 +11,13 @@ import os
 datas = [(p, "stonemaker/presets/" + os.path.basename(os.path.dirname(p)))
          for p in glob.glob(root + "/stonemaker/presets/*/*.json") + glob.glob(root + "/stonemaker/presets/*/*.jpg")]
 datas += [(p, "stonemaker/data") for p in glob.glob(root + "/stonemaker/data/*.json")]   # filament library snapshot
+datas += [(p, "stonemaker/data") for p in glob.glob(root + "/stonemaker/data/*.npz")]    # calibration coupon shapes
 datas += [(root + "/stonemaker/gui/icon.png", "stonemaker/gui"), (root + "/stonemaker/gui/icon.ico", "stonemaker/gui")]
 datas += collect_data_files("trimesh") + collect_data_files("pyvista")
 hidden = ["stonemaker.engines.jade", "stonemaker.engines.marble", "stonemaker.engines.granite", "stonemaker.preview",
-          "stonemaker.pipeline", "vtkmodules.util.numpy_support"] + collect_submodules("pyvistaqt")
+          "stonemaker.pipeline", "stonemaker.coupon", "stonemaker.gui.calibrate", "vtkmodules.util.numpy_support"] + collect_submodules("pyvistaqt")
 # optional extras that trimesh, pyvista or scikit-image try to import but StoneMaker never needs
-excludes = ["tkinter", "IPython", "jupyter", "notebook", "pytest", "cv2", "sklearn", "pandas",
+excludes = ["tkinter", "IPython", "jupyter", "notebook", "pytest", "sklearn", "pandas",
             "imageio_ffmpeg", "cryptography", "torch", "shapely", "rtree", "pyglet", "sympy",
             "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets", "PySide6.QtQuick", "PySide6.QtQml",
             "PySide6.Qt3DCore", "PySide6.QtMultimedia", "PySide6.QtCharts", "PySide6.QtDataVisualization"]

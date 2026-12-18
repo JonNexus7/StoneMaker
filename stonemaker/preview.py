@@ -82,29 +82,30 @@ def measured_optics(name):
     return None
 
 
+def filament_optics(f, role):
+    """(linear colour a filament tends to when thick, reach for red, green and blue in 1/mm) for the preview.
+    Measured optics (the filament's own "optics", else a built-in measurement for its name) give each channel its
+    own reach; otherwise all three come from the TD."""
+    m = f.get("optics") or measured_optics(f.get("name"))
+    if m:
+        return _srgb_to_lin(_hex(m["color"])), np.asarray(m["k"], float)
+    rgb = _hex(f.get("color") or "#808080")
+    td = f.get("td") or DEFAULT_TD.get(role, 5.0)
+    # clear filaments (natural, TD around 20) pass light without much scattering: the natural-over-black swatch
+    # stayed black from the top, so they don't get the front-lit speed-up that tinted ones do. Only an uncoloured
+    # filament counts as clear: Translucent Jade measures TD 20 but is strongly tinted, and treated as clear it
+    # previewed almost white.
+    clear = td >= CLEAR_TD and (max(rgb) - min(rgb)) < CLEAR_CHROMA
+    return _srgb_to_lin(rgb), np.full(3, np.log(10) / (td * (1.0 if clear else REFLECT)))
+
+
 def _optics(recipe):
-    """Per material code: the linear colour it tends to when thick, and its reach for red, green and blue (1/mm).
-    Measured optics (a filament's own "optics", else a built-in measurement for its name) give each channel its own
-    reach; otherwise all three come from the TD."""
+    """Per material code: the linear colour it tends to when thick, and its reach for red, green and blue (1/mm)."""
     roles = engines.get(recipe.engine).ROLES
     col = np.zeros((5, 3))
     kk = np.zeros((5, 3))
     for code, role in enumerate(roles, 1):
-        f = recipe.filaments[role]
-        m = f.get("optics") or measured_optics(f.get("name"))
-        if m:
-            col[code] = _srgb_to_lin(_hex(m["color"]))
-            kk[code] = m["k"]
-            continue
-        col[code] = _srgb_to_lin(_hex(f.get("color") or "#808080"))
-        td = f.get("td") or DEFAULT_TD.get(role, 5.0)
-        # clear filaments (natural, TD around 20) pass light without much scattering: the natural-over-black
-        # swatch stayed black from the top, so they don't get the front-lit speed-up that tinted ones do
-        # Only an uncoloured filament counts as clear: Translucent Jade measures TD 20 but is strongly tinted,
-        # and treated as clear it previewed almost white.
-        rgb = _hex(f.get("color") or "#808080")
-        clear = td >= CLEAR_TD and (max(rgb) - min(rgb)) < CLEAR_CHROMA
-        kk[code] = np.log(10) / (td * (1.0 if clear else REFLECT))
+        col[code], kk[code] = filament_optics(recipe.filaments[role], role)
     return col, kk
 
 

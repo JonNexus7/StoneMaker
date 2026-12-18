@@ -819,10 +819,14 @@ class MainWindow(QMainWindow):
         from ..filamentdb import user_dir
         self.tools_file = user_dir() / "tools.json"
 
+        from ..recipe import _optics_ok
+
         def clean(tools):
             if isinstance(tools, list) and tools and all(isinstance(t, dict) for t in tools):
-                out = [{"name": t.get("name") or "", "color": t.get("color") or "#808080", "td": t.get("td"),
-                        "loaded": t.get("loaded", True) is not False} for t in tools][:16]
+                out = [dict({"name": t.get("name") or "", "color": t.get("color") or "#808080", "td": t.get("td"),
+                             "loaded": t.get("loaded", True) is not False},
+                            **({"optics": t["optics"]} if _optics_ok(t.get("optics")) else {}))
+                       for t in tools][:16]
                 while len(out) < 4:                  # older lists could be shorter; the extra tools start empty
                     out.append({"name": "", "color": "#808080", "td": None, "loaded": False})
                 return out
@@ -877,6 +881,8 @@ class MainWindow(QMainWindow):
             t = min(t, len(self.tools))
             tool = self.tools[t - 1]
             self.recipe.filaments[role] = {"slot": t, "name": tool["name"], "color": tool["color"], "td": tool["td"]}
+            if tool.get("optics"):                # measured from the user's calibration coupon: the preview uses it
+                self.recipe.filaments[role]["optics"] = tool["optics"]
             self.assignment[role] = (t, _warning(self.wanted[role], tool))
         used = getattr(self, "used", self.recipe.roles)
         for role in used:                         # two roles on one tool print as one: their layers merge
@@ -926,6 +932,13 @@ class MainWindow(QMainWindow):
                                                               w.setCursorPosition(0)))
             td.valueChanged.connect(lambda v, i=i: self._tool_set(i, "td", float(v) or None))
             lib.clicked.connect(lambda _=False, i=i: self.pick_from_library(i))
+            if tool.get("optics"):                 # measured: the preview doesn't use the TD, so show that instead
+                td = QPushButton("Measured")
+                td.setStyleSheet("color:#1f6f43")
+                td.setToolTip("The preview uses this filament's colour and clarity as measured from your calibration "
+                              "coupon (%s), not its TD. Click to forget the measurement."
+                              % (tool["optics"].get("source") or "photo"))
+                td.clicked.connect(lambda _=False, i=i: self._forget_optics(i))
             for c, w in enumerate([lab, col, name, td, lib]):
                 g.addWidget(w, r, c)
                 if w is not lab:
@@ -942,11 +955,16 @@ class MainWindow(QMainWindow):
         auto = QPushButton("Auto-match roles")
         auto.setToolTip("Choose the best tool for each role from the filaments loaded")
         auto.clicked.connect(lambda: (self._assign(), self._sync_recipe_filaments(), self._build_filaments(), self.request_preview()))
-        g.addWidget(auto, r, 2, 1, 2)
+        g.addWidget(auto, r, 2)
         reset = QPushButton("Defaults")
         reset.setToolTip("Put back the default filaments for this kind of look (jade or stone)")
         reset.clicked.connect(self._reset_tools)
-        g.addWidget(reset, r, 4)
+        g.addWidget(reset, r, 3)
+        cal = QPushButton("Calibrate…")
+        cal.setToolTip("Print a small coupon with these filaments and photograph it, so the preview shows their real "
+                       "colour and clarity on your printer")
+        cal.clicked.connect(self.calibrate)
+        g.addWidget(cal, r, 4)
         r += 1
         g.addWidget(QLabel("<b>Used by this look</b>"), r, 0, 1, 5)
         self.role_status = {}
@@ -992,6 +1010,9 @@ class MainWindow(QMainWindow):
         if self.tools[i].get(key) == value:
             return
         self.tools[i][key] = value
+        if key == "name" and self.tools[i].pop("optics", None):      # a different filament: the measurement was
+            self.log("Tool %d's measurement was for another filament, so it's forgotten." % (i + 1))   # for the old one
+            QTimer.singleShot(0, self.request_preview)
         self._save_tools()
         self._sync_recipe_filaments()
         for role in self.used:
@@ -1039,6 +1060,24 @@ class MainWindow(QMainWindow):
             self._sync_recipe_filaments()
             self._build_filaments()
             self.request_preview()
+
+    def calibrate(self):
+        from .calibrate import CalibrateDialog
+        CalibrateDialog(self).exec()
+
+    def optics_changed(self):
+        """A tool's measured optics were added or forgotten: save, and show them in the panel and the preview."""
+        self._save_tools()
+        self._sync_recipe_filaments()
+        QTimer.singleShot(0, self._build_filaments)
+        self.request_preview()
+
+    def _forget_optics(self, i):
+        if QMessageBox.question(self, APP, "Forget Tool %d's measurement?\n\nThe preview goes back to working from "
+                                "its colour and TD." % (i + 1)) != QMessageBox.Yes:
+            return
+        self.tools[i].pop("optics", None)
+        self.optics_changed()
 
     def _build_settings(self):
         while self.set_form.rowCount():

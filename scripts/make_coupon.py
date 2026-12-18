@@ -174,6 +174,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("family", choices=sorted(FAMILIES))
     ap.add_argument("-o", "--out")
+    ap.add_argument("--data", action="store_true",
+                    help="write the app's copy (stonemaker/data/coupon-FAMILY.npz) instead of a 3MF: the app adds the "
+                         "user's tool numbers and filament names when it saves the coupon")
     args = ap.parse_args()
     fam = FAMILIES[args.family]
     out = args.out or "StoneMaker %s coupon.3mf" % args.family
@@ -199,6 +202,18 @@ def main():
             # shells), so the rest can be sparse: under half the filament and time of a solid tile
             part.update(infill="15%", settings={"top_shell_thickness": "1", "top_shell_layers": "5"})
         parts.append(part)
+    if args.data:
+        import json
+        path = os.path.join(os.path.dirname(__file__), "..", "stonemaker", "data", "coupon-%s.npz" % args.family)
+        arrays = {}
+        for i, p in enumerate(parts):
+            arrays["V%d" % i] = p["V"].astype(np.float32)
+            arrays["F%d" % i] = p["F"].astype(np.int32)
+        meta = [{"slot": p["slot"], "backing": p["name"].find("solid under") >= 0, "infill": p["infill"],
+                 "settings": p.get("settings") or {}} for p in parts]
+        np.savez_compressed(path, meta=json.dumps({"version": VERSION, "parts": meta}), **arrays)
+        print("wrote %s (%d parts, %.0f KB)" % (os.path.normpath(path), len(parts), os.path.getsize(path) / 1024))
+        return
     size = write_3mf(out, parts, "StoneMaker %s coupon" % args.family)
     print("wrote %s, %.1f x %.1f x %.1f mm; TOP tile %.0f x %.0f mm, WALL tile stands %.0f mm tall"
           % ((out,) + tuple(size) + (L["W"], L["H"], L["H"])))
