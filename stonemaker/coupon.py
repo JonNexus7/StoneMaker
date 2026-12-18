@@ -23,15 +23,16 @@ FAMILY_ROWS = {
 }
 FAMILY_DARK = {"jade": 4, "stone": 1}                         # slot of the markers, lettering and dark backing
 DARK_BACKING = 1.0                                            # mm of dark filament under a dark-backed row
-# Corner markers (top-left, top-right, bottom-right, bottom-left) of each tile, from OpenCV's DICT_4X4_250. Chosen so
+# Corner markers (top-left, top-right, bottom-right, bottom-left) of each tile, from OpenCV's DICT_4X4_1000. Chosen so
 #  - a mirror image of any of them is not a valid code, so a mirrored photo shows no markers instead of wrong ones;
 #  - any two differ by at least 3 bits in every rotation and mirror image, so one misprinted bit still reads right;
-#  - they print cleanly on a top surface: lone green squares and one-square notches can print smudged or not at
-#    all, so on the TOP tiles every green square sits in a solid 2x2 green block (the WALL tiles, which print their
-#    markers edge-on, allow one exception). tests/test_coupon.py checks all of this.
+#  - they print cleanly: no lone green squares or one-square green notches (every green square sits in a solid 2x2
+#    green block), and no squares of one colour that touch only at a corner, which a slicer can't print as a point
+#    and bridges or pinches off instead. The TOP tiles get the codes with the fewest lone white squares.
+#    tests/test_coupon.py checks all of this.
 MARKER_IDS = {
-    ("jade", "top"): [40, 66, 80, 106], ("jade", "wall"): [172, 175, 236, 245],
-    ("stone", "top"): [118, 127, 130, 167], ("stone", "wall"): [99, 107, 120, 125],
+    ("jade", "top"): [987, 183, 216, 130], ("jade", "wall"): [495, 525, 118, 250],
+    ("stone", "top"): [251, 379, 433, 470], ("stone", "wall"): [275, 384, 414, 467],
 }
 SQ = 2.5                                                      # marker square (mm)
 MARK = 6 * SQ                                                 # 4x4 code plus its one-square border
@@ -101,7 +102,7 @@ def _fit(rows, d=STEPS):
 def read_photo(img_bgr, log=print):
     """Find every coupon tile in a photo and measure its rows. Returns {(family, tile): [RowResult, ...]}."""
     import cv2
-    det = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_250),
+    det = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_1000),
                                   cv2.aruco.DetectorParameters())
     # Mirrored photos (some phones' front cameras) show no markers, since every code is mirror-safe; look at the
     # photo both ways round anyway and keep the reading where more markers sit where the layout says they should.
@@ -152,7 +153,7 @@ def _codes():
     global _CODES
     if _CODES is None:
         import cv2
-        d = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_250)
+        d = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_1000)
         _CODES = []
         for mid in (i for ids in MARKER_IDS.values() for i in ids):
             b = (cv2.aruco.generateImageMarker(d, mid, 6) > 0)[1:5, 1:5]

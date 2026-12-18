@@ -5,9 +5,9 @@ from stonemaker import coupon as C
 
 
 def test_marker_ids_map_to_tiles():
-    assert C.which_marker(40) == ("jade", "top", 0)
-    assert C.which_marker(245) == ("jade", "wall", 3)
-    assert C.which_marker(130) == ("stone", "top", 2)
+    assert C.which_marker(987) == ("jade", "top", 0)
+    assert C.which_marker(250) == ("jade", "wall", 3)
+    assert C.which_marker(433) == ("stone", "top", 2)
     assert C.which_marker(0) is None
     ids = [i for v in C.MARKER_IDS.values() for i in v]
     assert len(ids) == len(set(ids)) == 16
@@ -17,7 +17,7 @@ def test_markers_are_mirror_safe():
     """A mirrored marker must not read as any valid code, so mirrored photos can't be misread."""
     import pytest
     cv2 = pytest.importorskip("cv2")
-    d = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_250)
+    d = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_1000)
     det = cv2.aruco.ArucoDetector(d, cv2.aruco.DetectorParameters())
     for mid in [i for v in C.MARKER_IDS.values() for i in v]:
         img = cv2.copyMakeBorder(cv2.aruco.generateImageMarker(d, mid, 120, borderBits=1), 40, 40, 40, 40,
@@ -43,7 +43,7 @@ def test_rescue_one_bad_bit():
     """A marker with any one misprinted bit is either read as itself, corners in the right order, or not at all."""
     cv2 = pytest.importorskip("cv2")
     from stonemaker.coupon import _rescue
-    d = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_250)
+    d = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_1000)
     cell, pad = 20, 40
     rescued = total = 0
     for mid in [i for ids in C.MARKER_IDS.values() for i in ids]:
@@ -66,7 +66,7 @@ def test_rescue_one_bad_bit():
 
 
 def _inner(cv2, mid):
-    d = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_250)
+    d = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_1000)
     return (cv2.aruco.generateImageMarker(d, mid, 6) > 0).astype(int)        # 1 = white, with the border
 
 
@@ -85,13 +85,17 @@ def test_markers_differ_by_three_bits_even_mirrored():
                     assert (_inner(cv2, a)[1:5, 1:5] != other).sum() >= 3, (a, b, fl, rot)
 
 
-def test_top_markers_have_no_thin_green_features():
-    """On a printed top surface lone green squares and one-square notches can vanish: every green square of a TOP
-    tile's marker sits in a solid 2x2 green block (the border counts as green)."""
+def test_markers_have_no_thin_green_features_or_corner_contacts():
+    """Lone green squares and one-square green notches can vanish on a printed top surface, so every green square
+    sits in a solid 2x2 green block (the border counts as green). Squares of one colour that touch only at a corner
+    can't be printed as a point: the slicer bridges or pinches them, so there are none."""
     cv2 = pytest.importorskip("cv2")
     for (fam, tile), ids in C.MARKER_IDS.items():
         for mid in ids:
             f = _inner(cv2, mid)
             thin = [(r, c) for r in range(1, 5) for c in range(1, 5) if f[r, c] == 0 and not any(
                 (f[r + a:r + a + 2, c + b:c + b + 2] == 0).all() for a in (-1, 0) for b in (-1, 0))]
-            assert len(thin) <= (0 if tile == "top" else 1), (fam, tile, mid, thin)
+            assert not thin, (fam, tile, mid, thin)
+            corners = [(r, c) for r in range(5) for c in range(5)
+                       if f[r, c] == f[r + 1, c + 1] != f[r, c + 1] == f[r + 1, c]]
+            assert not corners, (fam, tile, mid, corners)

@@ -9,7 +9,7 @@ does; snap off its three support fins after printing. Then lay the WALL tile on 
 photograph both from above.
 
 Each tile has one row (band) per translucent filament and the same thickness steps along it, the first being
-bare white for reference. Four ArUco markers (OpenCV DICT_4X4_250, 2.5 mm squares) are inlaid flush at the corners
+bare white for reference. Four ArUco markers (OpenCV DICT_4X4_1000, 2.5 mm squares) are inlaid flush at the corners
 of each tile, each with its own code, so the app can tell the tiles apart, which way round they are and the
 perspective of the photo. Markers and labels use the darkest filament loaded.
 """
@@ -38,7 +38,7 @@ LABEL_W = 10.0                                                  # column for the
 BASE = 1.6                                                      # opaque white under the thickest step
 INLAY = 2.0                                                     # depth of markers and lettering: a clear green needs
                                                                 # about 2 mm to read as dark (0.6 mm can be near-white)
-DICT = cv2.aruco.DICT_4X4_250
+DICT = cv2.aruco.DICT_4X4_1000
 
 FAMILIES = {
     # rows: (tool slot, label, backing) from stonemaker.coupon; dark: slot of markers, lettering, dark backing
