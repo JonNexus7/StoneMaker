@@ -25,7 +25,7 @@ def test_markers_are_mirror_safe():
         _, ids, _ = det.detectMarkers(img)
         assert ids is not None and ids.ravel().tolist() == [mid]
         _, ids, _ = det.detectMarkers(cv2.flip(img, 1))
-        assert ids is None, "marker %d reads as %s when mirrored" % (mid, ids.ravel().tolist())
+        assert ids is None or len(ids) == 0, "marker %d reads as %s when mirrored" % (mid, ids.ravel().tolist())
 
 
 def test_fit_recovers_a_clear_filament_with_both_backings():
