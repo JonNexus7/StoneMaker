@@ -10,9 +10,9 @@ from dataclasses import dataclass
 
 import numpy as np
 
-STEPS = [0.0, 0.2, 0.4, 0.6, 0.8, 1.2, 1.6, 2.4, 4.0]
+STEPS = [0.0, 0.2, 0.4, 0.6, 0.8, 1.2, 1.6, 2.4, 4.0]           # mm of translucent filament over white
 CELL, ROW_H, ROW_GAP = 9.0, 9.0, 1.5
-MARK, M, LABEL_W = 12.0, 3.0, 10.0
+M, LABEL_W = 3.0, 10.0
 # rows, top to bottom: (tool slot, label, backing). A clear filament over white barely changes anything, so its
 # colour and reach can't be told apart there: the natural also gets a row over the darkest filament loaded.
 FAMILY_ROWS = {
@@ -21,13 +21,22 @@ FAMILY_ROWS = {
 }
 FAMILY_DARK = {"jade": 4, "stone": 1}                         # slot of the markers, lettering and dark backing
 DARK_BACKING = 1.0                                            # mm of dark filament under a dark-backed row
-# corner markers (top-left, top-right, bottom-right, bottom-left) of each tile, from OpenCV's DICT_4X4_50. Only
-# "mirror-safe" codes: a mirror image of any of them is not a valid code (8, 9, 17 and 47 are not), so a mirrored
-# photo shows no markers at all instead of wrong ones. tests/test_coupon.py checks this.
+# Corner markers (top-left, top-right, bottom-right, bottom-left) of each tile, from OpenCV's DICT_4X4_250. Chosen so
+#  - a mirror image of any of them is not a valid code, so a mirrored photo shows no markers instead of wrong ones;
+#  - any two differ by at least 3 bits in every rotation and mirror image, so one misprinted bit still reads right;
+#  - they print cleanly on a top surface: lone green squares and one-square notches can print smudged or not at
+#    all, so on the TOP tiles every green square sits in a solid 2x2 green block (the WALL tiles, which print their
+#    markers edge-on, allow one exception). tests/test_coupon.py checks all of this.
 MARKER_IDS = {
-    ("jade", "top"): [0, 1, 2, 3], ("jade", "wall"): [4, 5, 6, 7],
-    ("stone", "top"): [10, 11, 12, 13], ("stone", "wall"): [14, 15, 16, 18],
+    ("jade", "top"): [40, 66, 80, 106], ("jade", "wall"): [172, 175, 236, 245],
+    ("stone", "top"): [118, 127, 130, 167], ("stone", "wall"): [99, 107, 120, 125],
 }
+SQ = 2.5                                                      # marker square (mm)
+MARK = 6 * SQ                                                 # 4x4 code plus its one-square border
+# A wall is built from whole extrusion lines, so the WALL tile's steps are whole 0.4 mm line widths (finer steps
+# print the same as the next line width up).
+STEPS_BY_TILE = {"top": STEPS, "wall": [0.0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 3.2, 4.0]}
+VERSION = 2                                                   # printed on the tiles ("TOP v2")
 PX_PER_MM = 10.0
 
 
@@ -52,6 +61,7 @@ def which_marker(mid):
     return None
 
 
+
 def srgb_to_lin(c):
     c = np.asarray(c, float)
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
@@ -71,10 +81,10 @@ class RowResult:
     measured: dict            # backing -> per step, linear RGB relative to the bare white
 
 
-def _fit(rows):
-    """Fit one colour and k to a filament's rows: [(relative colours per step, backing colour)]."""
+def _fit(rows, d=STEPS):
+    """Fit one colour and k to a filament's rows: [(relative colours per step, backing colour)], steps d (mm)."""
     from scipy.optimize import least_squares
-    d = np.asarray(STEPS)
+    d = np.asarray(d)
 
     def resid(p):
         col, k = p[:3], p[3]
@@ -89,7 +99,7 @@ def _fit(rows):
 def read_photo(img_bgr, log=print):
     """Find every coupon tile in a photo and measure its rows. Returns {(family, tile): [RowResult, ...]}."""
     import cv2
-    det = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50),
+    det = cv2.aruco.ArucoDetector(cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_250),
                                   cv2.aruco.DetectorParameters())
     # Mirrored photos (some phones' front cameras) show no markers, since every code is mirror-safe; look at the
     # photo both ways round anyway and keep the reading where more markers sit where the layout says they should.
@@ -127,7 +137,7 @@ def read_photo(img_bgr, log=print):
     _, mirrored, img, tiles = best
     results = {}
     for (fam, tile), (Hm, n) in sorted(tiles.items()):
-        results[(fam, tile)] = _measure(img, fam, Hm)
+        results[(fam, tile)] = _measure(img, fam, Hm, tile)
         log("found %s %s tile (%d of 4 markers%s)" % (fam, tile.upper(), n, ", mirrored photo" if mirrored else ""))
     return results
 
@@ -140,7 +150,7 @@ def _codes():
     global _CODES
     if _CODES is None:
         import cv2
-        d = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
+        d = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_250)
         _CODES = []
         for mid in (i for ids in MARKER_IDS.values() for i in ids):
             b = (cv2.aruco.generateImageMarker(d, mid, 6) > 0)[1:5, 1:5]
@@ -192,17 +202,18 @@ def _homography(fam, marks):
     return Hm, int(mask.sum()) if mask is not None else 0
 
 
-def _measure(img, fam, Hm):
+def _measure(img, fam, Hm, tile):
     import cv2
     spec = FAMILY_ROWS[fam]
     n_rows = len(spec)
     W, H, strip, _ = layout(n_rows)
+    d = STEPS_BY_TILE[tile]
     flat = cv2.warpPerspective(img, Hm, (int(W * PX_PER_MM), int(H * PX_PER_MM)), flags=cv2.INTER_AREA)
     rgb = srgb_to_lin(flat[:, :, ::-1] / 255.0)
     vals = []
     for r in range(n_rows):
         row = []
-        for s in range(len(STEPS)):
+        for s in range(len(d)):
             x0, y0 = cell_origin(r, s, n_rows)
             a, b = int((x0 + CELL * 0.25) * PX_PER_MM), int((x0 + CELL * 0.75) * PX_PER_MM)
             c0, c1 = int((H - y0 - ROW_H * 0.75) * PX_PER_MM), int((H - y0 - ROW_H * 0.25) * PX_PER_MM)
@@ -214,6 +225,6 @@ def _measure(img, fam, Hm):
     rows = []
     for slot in dict.fromkeys(sl for sl, _, _ in spec):
         mine = [(rel[r], rel[r][0]) for r, (sl, _, _) in enumerate(spec) if sl == slot]
-        col, k, rms = _fit(mine)
+        col, k, rms = _fit(mine, d)
         rows.append(RowResult(slot, col, k, rms, {spec[r][2]: rel[r] for r, (sl, _, _) in enumerate(spec) if sl == slot}))
     return rows

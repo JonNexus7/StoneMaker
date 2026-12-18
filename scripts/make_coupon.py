@@ -9,7 +9,7 @@ does; snap off its three support fins after printing. Then lay the WALL tile on 
 photograph both from above.
 
 Each tile has one row (band) per translucent filament and the same thickness steps along it, the first being
-bare white for reference. Four ArUco markers (OpenCV DICT_4X4_50, 2 mm squares) are inlaid flush at the corners
+bare white for reference. Four ArUco markers (OpenCV DICT_4X4_250, 2.5 mm squares) are inlaid flush at the corners
 of each tile, each with its own code, so the app can tell the tiles apart, which way round they are and the
 perspective of the photo. Markers and labels use the darkest filament loaded.
 """
@@ -27,18 +27,18 @@ from shapely.ops import unary_union
 sys.path.insert(0, os.path.dirname(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from make_card import extrude, text_shape                     # noqa: E402
-from stonemaker.coupon import DARK_BACKING, FAMILY_DARK, FAMILY_ROWS, MARKER_IDS   # noqa: E402
+from stonemaker.coupon import (DARK_BACKING, FAMILY_DARK, FAMILY_ROWS, MARK, MARKER_IDS, SQ,  # noqa: E402
+                               STEPS_BY_TILE, VERSION)
 from stonemaker.threemf import write_3mf                       # noqa: E402
 
-STEPS = [0.0, 0.2, 0.4, 0.6, 0.8, 1.2, 1.6, 2.4, 4.0]           # mm of translucent filament over white
 CELL, ROW_H, ROW_GAP = 9.0, 9.0, 1.5                            # step width, row height, gap between rows (mm)
-MARK, SQ, M = 12.0, 2.0, 3.0                                    # marker size, marker square, margin (mm)
+M = 3.0                                                         # margin (mm)
+DEPTH = 4.0                                                     # thickest step, on both tiles
 LABEL_W = 10.0                                                  # column for the row labels
 BASE = 1.6                                                      # opaque white under the thickest step
 INLAY = 2.0                                                     # depth of markers and lettering: a clear green needs
                                                                 # about 2 mm to read as dark (0.6 mm can be near-white)
-DICT = cv2.aruco.DICT_4X4_50
-VERSION = 1
+DICT = cv2.aruco.DICT_4X4_250
 
 FAMILIES = {
     # rows: (tool slot, label, backing) from stonemaker.coupon; dark: slot of markers, lettering, dark backing
@@ -58,12 +58,12 @@ def layout(family):
     """Where everything sits on a tile face, in mm (x right, y up from the tile's bottom-left)."""
     rows = FAMILIES[family]["rows"]
     strip = MARK + 2 * M
-    W = M + LABEL_W + len(STEPS) * CELL + M
+    W = M + LABEL_W + 9 * CELL + M
     H = 2 * strip + len(rows) * ROW_H + (len(rows) - 1) * ROW_GAP
     cells = []                                                  # (row, step, x0, y0)
     for r in range(len(rows)):
         y0 = H - strip - (r + 1) * ROW_H - r * ROW_GAP
-        for s in range(len(STEPS)):
+        for s in range(9):
             cells.append((r, s, M + LABEL_W + s * CELL, y0))
     corners = [(M, H - M - MARK), (W - M - MARK, H - M - MARK), (W - M - MARK, M), (M, M)]   # TL TR BR BL
     return dict(W=W, H=H, strip=strip, cells=cells, corners=corners)
@@ -83,7 +83,8 @@ def tile(family, which):
     """{slot: Manifold} for one tile lying flat, measured face up at z = top."""
     fam = FAMILIES[family]
     L = layout(family)
-    top = BASE + max(STEPS)
+    top = BASE + DEPTH
+    st = STEPS_BY_TILE[which]
     body = mf.Manifold.cube([L["W"], L["H"], top])
     parts = {}
 
@@ -91,7 +92,7 @@ def tile(family, which):
         parts[slot] = parts[slot] + m if slot in parts else m
 
     for r, s, x0, y0 in L["cells"]:
-        d = STEPS[s]
+        d = st[s]
         slot, _, backing = fam["rows"][r]
         if d > 0:
             add(slot, mf.Manifold.cube([CELL, ROW_H, d]).translate([x0, y0, top - d]))
@@ -99,7 +100,7 @@ def tile(family, which):
             add(fam["dark"], mf.Manifold.cube([CELL, ROW_H, DARK_BACKING]).translate([x0, y0, top - d - DARK_BACKING]))
     dark = unary_union([marker_shape(i, x, y) for i, (x, y) in zip(marker_ids(family, which), L["corners"])])
     for r, (slot, label, backing) in enumerate(fam["rows"]):
-        y0 = L["cells"][r * len(STEPS)][3]
+        y0 = L["cells"][r * 9][3]
         if backing == "dark":
             continue                                            # same filament as the row above; its steps say it all
         t = text_shape(label, 4.5)
@@ -161,7 +162,7 @@ def main():
     fam = FAMILIES[args.family]
     out = args.out or "StoneMaker %s coupon.3mf" % args.family
     L = layout(args.family)
-    depth = BASE + max(STEPS)
+    depth = BASE + DEPTH
     top = tile(args.family, "top")
     wall = {s: stand_up(m, depth) for s, m in tile(args.family, "wall").items()}
     wall[fam["white"]] = wall[fam["white"]] + fins(L["W"], L["H"], depth)
