@@ -1,0 +1,140 @@
+import pytest
+import numpy as np
+
+from stonemaker import coupon as C
+
+
+def test_marker_ids_map_to_tiles():
+    assert C.which_marker(987) == ("jade", "top", 0)
+    assert C.which_marker(250) == ("jade", "wall", 3)
+    assert C.which_marker(433) == ("stone", "top", 2)
+    assert C.which_marker(0) is None
+    ids = [i for v in C.MARKER_IDS.values() for i in v]
+    assert len(ids) == len(set(ids)) == 16
+
+
+def test_markers_are_mirror_safe():
+    """A mirrored marker must not read as any valid code, so mirrored photos can't be misread."""
+    import pytest
+    cv2 = pytest.importorskip("cv2")
+    d = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_1000)
+    det = cv2.aruco.ArucoDetector(d, cv2.aruco.DetectorParameters())
+    for mid in [i for v in C.MARKER_IDS.values() for i in v]:
+        img = cv2.copyMakeBorder(cv2.aruco.generateImageMarker(d, mid, 120, borderBits=1), 40, 40, 40, 40,
+                                 cv2.BORDER_CONSTANT, value=255)
+        _, ids, _ = det.detectMarkers(img)
+        assert ids is not None and ids.ravel().tolist() == [mid]
+        _, ids, _ = det.detectMarkers(cv2.flip(img, 1))
+        assert ids is None or len(ids) == 0, "marker %d reads as %s when mirrored" % (mid, ids.ravel().tolist())
+
+
+def test_fit_recovers_a_clear_filament_with_both_backings():
+    d = np.asarray(C.STEPS)
+    col, k = C.srgb_to_lin([0.91, 0.90, 0.82]), np.array([0.15, 0.15, 0.15])
+    t = np.exp(-np.outer(d, k))
+    back = np.array([0.05, 0.25, 0.08])                      # a dark green backing
+    white_row = col * (1 - t) + t
+    dark_row = col * (1 - t) + back * t
+    got_col, got_k, rms = C._fit([(white_row, white_row[0]), (dark_row, dark_row[0])])
+    assert np.allclose(got_k, k, atol=1e-3) and np.allclose(got_col, col, atol=1e-3) and rms < 1e-4
+
+
+def test_fit_recovers_a_reach_per_channel():
+    """A green tint: red and blue are used up fast, green slowly, so it goes from bright green to nearly black."""
+    d = np.asarray(C.STEPS_BY_TILE["top"])
+    col, k = np.array([0.0, 0.02, 0.01]), np.array([8.0, 1.2, 6.0])
+    t = np.exp(-np.outer(d, k))
+    row = col * (1 - t) + t
+    got_col, got_k, rms = C._fit([(row, row[0])], d)
+    assert np.allclose(got_k, k, rtol=1e-2) and np.allclose(got_col, col, atol=1e-3) and rms < 1e-4
+
+
+def test_rescue_one_bad_bit():
+    """A marker with any one misprinted bit is either read as itself, corners in the right order, or not at all."""
+    cv2 = pytest.importorskip("cv2")
+    from stonemaker.coupon import _rescue
+    d = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_1000)
+    cell, pad = 20, 40
+    rescued = total = 0
+    for mid in [i for ids in C.MARKER_IDS.values() for i in ids]:
+        base = cv2.aruco.generateImageMarker(d, mid, 6 * cell)
+        for bi in range(16):
+            m = base.copy()
+            y, x = (1 + bi // 4) * cell, (1 + bi % 4) * cell
+            m[y:y + cell, x:x + cell] = 255 - m[y:y + cell, x:x + cell]
+            img = cv2.copyMakeBorder(m, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=255)
+            s = 6 * cell
+            q = np.float32([[pad, pad], [pad + s, pad], [pad + s, pad + s], [pad, pad + s]])
+            for r in range(4):
+                out = _rescue(img, [np.roll(q, r, axis=0).reshape(1, 4, 2)])
+                total += 1
+                if out:
+                    assert out[0][1] == mid
+                    assert np.allclose(out[0][0].reshape(4, 2), q)
+                    rescued += 1
+    assert rescued > 0.9 * total
+
+
+def _inner(cv2, mid):
+    d = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_1000)
+    return (cv2.aruco.generateImageMarker(d, mid, 6) > 0).astype(int)        # 1 = white, with the border
+
+
+def test_markers_differ_by_three_bits_even_mirrored():
+    """So _rescue never has two codes within one bit of a square, and one bad bit can't read as another marker."""
+    cv2 = pytest.importorskip("cv2")
+    ids = [i for v in C.MARKER_IDS.values() for i in v]
+    for a in ids:
+        for b in ids:
+            for fl in (0, 1):
+                for rot in range(4):
+                    if a == b and not fl and rot == 0:
+                        continue
+                    other = _inner(cv2, b)[1:5, 1:5]
+                    other = np.rot90(np.fliplr(other) if fl else other, rot)
+                    assert (_inner(cv2, a)[1:5, 1:5] != other).sum() >= 3, (a, b, fl, rot)
+
+
+def test_markers_have_no_thin_green_features_or_corner_contacts():
+    """Lone green squares and one-square green notches can vanish on a printed top surface, so every green square
+    sits in a solid 2x2 green block (the border counts as green). Squares of one colour that touch only at a corner
+    can't be printed as a point: the slicer bridges or pinches them, so there are none."""
+    cv2 = pytest.importorskip("cv2")
+    for (fam, tile), ids in C.MARKER_IDS.items():
+        for mid in ids:
+            f = _inner(cv2, mid)
+            thin = [(r, c) for r in range(1, 5) for c in range(1, 5) if f[r, c] == 0 and not any(
+                (f[r + a:r + a + 2, c + b:c + b + 2] == 0).all() for a in (-1, 0) for b in (-1, 0))]
+            assert not thin, (fam, tile, mid, thin)
+            corners = [(r, c) for r in range(5) for c in range(5)
+                       if f[r, c] == f[r + 1, c + 1] != f[r, c + 1] == f[r + 1, c]]
+            assert not corners, (fam, tile, mid, corners)
+
+
+
+@pytest.mark.parametrize("family", ["jade", "stone"])
+def test_app_writes_the_coupon_with_the_users_tools(tmp_path, family):
+    import re
+    import zipfile
+    tools = {1: (3, "Dark one"), 2: (1, "Clear one"), 3: (4, "White one"), 4: (2, "Accent one")}
+    C.write_coupon(tmp_path / "c.3mf", family, tools)
+    cfg = zipfile.ZipFile(tmp_path / "c.3mf").read("Metadata/model_settings.config").decode()
+    names = re.findall(r'<part id="\d+"[^>]*>\s*<metadata key="name" value="([^"]+)"/>', cfg)
+    assert len(names) == 5
+    for name in names:
+        n = re.search(r"\(Tool (\d)\)$", name)
+        assert n and any(int(n.group(1)) == t and name.startswith(nm) for t, nm in tools.values()), name
+    assert names.count("White one, solid under the steps (Tool 4)") == 1
+
+
+def test_measurements_become_tool_optics():
+    from stonemaker.recipe import _optics_ok
+    row = C.RowResult(1, np.array([0.05, 0.12, 0.08]), np.array([3.0, 2.0, 2.7]), 0.01, {})
+    o = C.optics_of(row, "coupon")
+    assert _optics_ok(o) and o["k"] == [3.0, 2.0, 2.7] and o["color"].startswith("#")
+    assert C.check(row) is None
+    assert C.check(C.RowResult(1, row.colour, row.k, 0.08, {})) is not None
+    results = {("jade", "wall"): [C.RowResult(1, row.colour, row.k * 2, 0.01, {})],
+               ("jade", "top"): [row]}
+    picked = C.measured_rows(results)["jade"][1]
+    assert picked[1] == "top" and picked[0] is row

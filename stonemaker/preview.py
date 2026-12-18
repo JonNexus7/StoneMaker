@@ -65,28 +65,54 @@ def display_mesh(path, scale=1.0, max_faces=150_000):
     return tm
 
 
+_MEASURED = None
+
+
+def measured_optics(name):
+    """Optics measured from a printed calibration coupon for a filament name, or None (see data/optics.json)."""
+    global _MEASURED
+    if _MEASURED is None:
+        import json
+        from pathlib import Path
+        _MEASURED = json.loads((Path(__file__).parent / "data" / "optics.json").read_text("utf-8"))["filaments"]
+    words = set((name or "").lower().split())
+    for m in _MEASURED:
+        if set(m["match"].split()) <= words:
+            return m
+    return None
+
+
+def filament_optics(f, role):
+    """(linear colour a filament tends to when thick, reach for red, green and blue in 1/mm) for the preview.
+    Measured optics (the filament's own "optics", else a built-in measurement for its name) give each channel its
+    own reach; otherwise all three come from the TD."""
+    m = f.get("optics") or measured_optics(f.get("name"))
+    if m:
+        return _srgb_to_lin(_hex(m["color"])), np.asarray(m["k"], float)
+    rgb = _hex(f.get("color") or "#808080")
+    td = f.get("td") or DEFAULT_TD.get(role, 5.0)
+    # clear filaments (natural, TD around 20) pass light without much scattering: the natural-over-black swatch
+    # stayed black from the top, so they don't get the front-lit speed-up that tinted ones do. Only an uncoloured
+    # filament counts as clear: Translucent Jade measures TD 20 but is strongly tinted, and treated as clear it
+    # previewed almost white.
+    clear = td >= CLEAR_TD and (max(rgb) - min(rgb)) < CLEAR_CHROMA
+    return _srgb_to_lin(rgb), np.full(3, np.log(10) / (td * (1.0 if clear else REFLECT)))
+
+
 def _optics(recipe):
+    """Per material code: the linear colour it tends to when thick, and its reach for red, green and blue (1/mm)."""
     roles = engines.get(recipe.engine).ROLES
     col = np.zeros((5, 3))
-    kk = np.zeros(5)
+    kk = np.zeros((5, 3))
     for code, role in enumerate(roles, 1):
-        f = recipe.filaments[role]
-        col[code] = _srgb_to_lin(_hex(f.get("color") or "#808080"))
-        td = f.get("td") or DEFAULT_TD.get(role, 5.0)
-        # clear filaments (natural, TD around 20) pass light without much scattering: the natural-over-black
-        # swatch stayed black from the top, so they don't get the front-lit speed-up that tinted ones do
-        # Only an uncoloured filament counts as clear: Translucent Jade measures TD 20 but is strongly tinted,
-        # and treated as clear it previewed almost white.
-        rgb = _hex(f.get("color") or "#808080")
-        clear = td >= CLEAR_TD and (max(rgb) - min(rgb)) < CLEAR_CHROMA
-        kk[code] = np.log(10) / (td * (1.0 if clear else REFLECT))
+        col[code], kk[code] = filament_optics(recipe.filaments[role], role)
     return col, kk
 
 
 def _composite(material_at, depths, n, col, kk):
     """Walk down through the slices at `depths` (mm, increasing), stacking each slice's colour."""
     out = np.zeros((n, 3))
-    T = np.ones(n)
+    T = np.ones((n, 3))
     last = np.zeros(n, np.int8)
     prev = 0.0
     for d in depths:
@@ -97,9 +123,9 @@ def _composite(material_at, depths, n, col, kk):
         last = m
         a = 1 - np.exp(-kk[m] * step)
         a[m == 0] = 0
-        out += (T * a)[:, None] * col[m]
+        out += T * a * col[m]
         T *= 1 - a
-    out += T[:, None] * col[last]                 # whatever light is left sees the deepest material
+    out += T * col[last]                 # whatever light is left sees the deepest material
     return (_lin_to_srgb(out) * 255).astype(np.uint8)
 
 

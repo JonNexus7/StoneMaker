@@ -225,10 +225,19 @@ def validate(r):
             raise RecipeError("TD for %s must be a positive number" % role)
         if f.get("name") is not None and (not isinstance(f["name"], str) or len(f["name"]) > 120):
             raise RecipeError("filament name for %s must be text up to 120 characters" % role)
+        if f.get("optics") is not None and not _optics_ok(f["optics"]):
+            raise RecipeError("measured optics for %s must be {color: #RRGGBB, k: [red, green, blue] above 0}" % role)
     for k in ("name", "author", "notes", "status"):
         v = getattr(r, k)
         if not isinstance(v, str) or len(v) > 2000:
             raise RecipeError("%s must be text up to 2000 characters" % k)
+
+
+def _optics_ok(o):
+    """Optics measured from a calibration coupon: the colour a filament tends to when thick and its reach per channel."""
+    return (isinstance(o, dict) and _hex_ok(o.get("color")) and isinstance(o.get("k"), list) and len(o["k"]) == 3
+            and all(_num(x) and 0 < x <= 100 for x in o["k"])
+            and (o.get("source") is None or (isinstance(o["source"], str) and len(o["source"]) <= 200)))
 
 
 def _hex_ok(c):

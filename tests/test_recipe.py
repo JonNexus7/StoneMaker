@@ -114,3 +114,14 @@ def test_assign_tools_skips_empty_tools():
     tools = [DEFAULT_FILAMENTS["marble"][k] for k in ("clear", "core", "accent")]   # tools 2, 3, 4 loaded; 1 empty
     got = assign_tools(wanted, tools, numbers=[2, 3, 4])
     assert {k: t for k, (t, _) in got.items()} == {"clear": 2, "core": 3, "accent": 4}
+
+
+def test_measured_optics_are_kept_and_checked(tmp_path):
+    r = load_preset("jade/icy")
+    r.filaments["skin"]["optics"] = {"color": "#445750", "k": [3.0, 1.98, 2.72], "source": "coupon"}
+    r.save(tmp_path / "r.stone.json")
+    assert Recipe.load(tmp_path / "r.stone.json").filaments["skin"]["optics"]["k"] == [3.0, 1.98, 2.72]
+    bad = r.to_dict()
+    bad["filaments"]["skin"]["optics"] = {"color": "#445750", "k": [3.0, -1, 2.72]}
+    with pytest.raises(RecipeError):
+        Recipe.from_dict(bad)

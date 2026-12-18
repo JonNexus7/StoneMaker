@@ -47,7 +47,8 @@ def _mesh_xml(V, F):
 
 
 def write_3mf(path, parts, title="StoneMaker print", bed_center=(135.0, 135.0)):
-    """parts: list of dicts {name, slot, V, F, infill (e.g. '100%'), pattern (optional)}; empty parts are skipped."""
+    """parts: list of dicts {name, slot, V, F, infill (e.g. '100%'), pattern and settings (optional: {Orca key: value})};
+    empty parts are skipped."""
     parts = [p for p in parts if len(p["F"])]
     if not parts:
         raise ValueError("nothing to write")
@@ -82,6 +83,8 @@ def write_3mf(path, parts, title="StoneMaker print", bed_center=(135.0, 135.0)):
         cfg.append('      <metadata key="sparse_infill_density" value="%s"/>\n' % p.get("infill", "100%"))
         if p.get("pattern"):
             cfg.append('      <metadata key="sparse_infill_pattern" value="%s"/>\n' % p["pattern"])
+        for key, value in (p.get("settings") or {}).items():     # any other per-part slicer setting
+            cfg.append('      <metadata key=%s value=%s/>\n' % (quoteattr(key), quoteattr(str(value))))
         cfg.append('      <mesh_stat face_count="%d" edges_fixed="0" degenerate_facets="0" facets_removed="0" facets_reversed="0" backwards_edges="0"/>\n' % len(p["F"]))
         cfg.append("    </part>\n")
     cfg.append('  </object>\n  <plate>\n    <metadata key="plater_id" value="1"/>\n    <metadata key="plater_name" value=""/>\n'
