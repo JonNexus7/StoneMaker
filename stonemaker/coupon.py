@@ -100,9 +100,13 @@ def read_photo(img_bgr, log=print):
         # stand out most in the red channel, which green filament absorbs
         corners, ids = (), None
         for chan in (cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), img[:, :, 2], img[:, :, 1], img[:, :, 0]):
-            c, i, _ = det.detectMarkers(chan)
-            if i is not None and (ids is None or len(i) > len(ids)):
-                corners, ids = c, i
+            c, i, rej = det.detectMarkers(chan)
+            c, i = list(c), ([] if i is None else i.ravel().tolist())
+            for rc, ri in _rescue(chan, rej):                     # markers one misprinted bit away
+                c.append(rc)
+                i.append(ri)
+            if i and (ids is None or len(i) > len(ids)):
+                corners, ids = c, np.array(i)
         found = {}
         for c, i in zip(corners if ids is not None else [], ids.ravel() if ids is not None else []):
             w = which_marker(int(i))
@@ -126,6 +130,51 @@ def read_photo(img_bgr, log=print):
         results[(fam, tile)] = _measure(img, fam, Hm)
         log("found %s %s tile (%d of 4 markers%s)" % (fam, tile.upper(), n, ", mirrored photo" if mirrored else ""))
     return results
+
+
+_CODES = None
+
+
+def _codes():
+    """Inner 4x4 bits of each of our marker ids, every rotation and mirror image: [(bits, id, rot, mirrored)]."""
+    global _CODES
+    if _CODES is None:
+        import cv2
+        d = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
+        _CODES = []
+        for mid in (i for ids in MARKER_IDS.values() for i in ids):
+            b = (cv2.aruco.generateImageMarker(d, mid, 6) > 0)[1:5, 1:5]
+            for fl in (False, True):
+                for rot in range(4):
+                    _CODES.append((np.rot90(np.fliplr(b) if fl else b, rot), mid, rot, fl))
+    return _CODES
+
+
+def _rescue(chan, rejected):
+    """Read marker-shaped squares OpenCV rejected. Small isolated features on a printed top surface can come out
+    smudged, which flips one bit; accept a square when exactly one of our codes (counting rotations and mirror
+    images) is within one bit of it, so a smudge can never turn it into a different marker or a mirrored one."""
+    import cv2
+    S, n = 60, 6
+    out = []
+    for q in rejected:
+        q = q.reshape(4, 2).astype(np.float32)
+        Hq = cv2.getPerspectiveTransform(q, np.float32([[0, 0], [S, 0], [S, S], [0, S]]))
+        w = cv2.warpPerspective(chan, Hq, (S, S))
+        _, b = cv2.threshold(w, 0, 1, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        c = S // n
+        bits = np.array([[b[i * c + 2:(i + 1) * c - 2, j * c + 2:(j + 1) * c - 2].mean() > 0.5 for j in range(n)]
+                         for i in range(n)])
+        if bits[0].sum() + bits[-1].sum() + bits[1:-1, 0].sum() + bits[1:-1, -1].sum() > 1:
+            continue                                              # the dark border must be (nearly) intact
+        near = [(mid, rot) for code, mid, rot, fl in _codes() if (code != bits[1:5, 1:5]).sum() <= 1 and not fl
+                ] + [None for code, mid, rot, fl in _codes() if (code != bits[1:5, 1:5]).sum() <= 1 and fl]
+        if len(near) != 1 or near[0] is None:
+            continue
+        mid, rot = near[0]
+        # the square's corners start at its top-left as seen; roll them so they start at the marker's own top-left
+        out.append((np.roll(q, rot, axis=0).reshape(1, 4, 2), mid))
+    return out
 
 
 def _homography(fam, marks):

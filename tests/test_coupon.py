@@ -1,3 +1,4 @@
+import pytest
 import numpy as np
 
 from stonemaker import coupon as C
@@ -36,3 +37,29 @@ def test_fit_recovers_a_clear_filament_with_both_backings():
     dark_row = col * (1 - t) + back * t
     got_col, got_k, rms = C._fit([(white_row, white_row[0]), (dark_row, dark_row[0])])
     assert abs(got_k - k) < 1e-3 and np.allclose(got_col, col, atol=1e-3) and rms < 1e-4
+
+
+def test_rescue_one_bad_bit():
+    """A marker with any one misprinted bit is either read as itself, corners in the right order, or not at all."""
+    cv2 = pytest.importorskip("cv2")
+    from stonemaker.coupon import _rescue
+    d = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_50)
+    cell, pad = 20, 40
+    rescued = total = 0
+    for mid in [i for ids in C.MARKER_IDS.values() for i in ids]:
+        base = cv2.aruco.generateImageMarker(d, mid, 6 * cell)
+        for bi in range(16):
+            m = base.copy()
+            y, x = (1 + bi // 4) * cell, (1 + bi % 4) * cell
+            m[y:y + cell, x:x + cell] = 255 - m[y:y + cell, x:x + cell]
+            img = cv2.copyMakeBorder(m, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=255)
+            s = 6 * cell
+            q = np.float32([[pad, pad], [pad + s, pad], [pad + s, pad + s], [pad, pad + s]])
+            for r in range(4):
+                out = _rescue(img, [np.roll(q, r, axis=0).reshape(1, 4, 2)])
+                total += 1
+                if out:
+                    assert out[0][1] == mid
+                    assert np.allclose(out[0][0].reshape(4, 2), q)
+                    rescued += 1
+    assert rescued > 0.9 * total
