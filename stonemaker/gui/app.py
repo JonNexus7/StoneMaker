@@ -1,4 +1,5 @@
 """StoneMaker desktop app: pick a look, tune it with sliders, preview it on your model, make the 3MF."""
+import json
 import copy
 import os
 import sys
@@ -478,8 +479,11 @@ class LibraryDialog(QDialog):
 
 # ------------------------------------------------------------------ main window
 class MainWindow(QMainWindow):
+    update_signal = Signal(object)       # the latest release, from the background update check
+
     def __init__(self):
         super().__init__()
+        self.update_signal.connect(self._update_checked)
         self.setWindowTitle("%s %s" % (APP, __version__))
         self.resize(1400, 900)
         self.settings = QSettings(APP, APP)
@@ -536,6 +540,11 @@ class MainWindow(QMainWindow):
         spacer = QWidget()
         spacer.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         tb.addWidget(spacer)
+        self.update_action = act("Update available", self.show_update)
+        self.update_action.setVisible(False)
+        btn = tb.widgetForAction(self.update_action)
+        if btn is not None:
+            btn.setStyleSheet("color:#1f6f43; font-weight:bold")
         act("About", self.about)
 
     def _build_body(self):
@@ -1662,7 +1671,85 @@ class MainWindow(QMainWindow):
         box.setText("<b>StoneMaker %s</b><br>Layered-filament jade, marble and granite looks for multi-tool printers."
                     "<br><br>Free and open source under GPL-3.0.<br><a href='%s'>%s</a><br><br>"
                     "If it's useful to you, you can <a href='%s'>support it on Ko-fi</a>." % (__version__, REPO, REPO, KOFI))
+        check = QCheckBox("Check for new versions (asks GitHub once a day; nothing about you is sent)")
+        check.setChecked(self._checking_updates())
+        box.setCheckBox(check)
         box.exec()
+        if check.isChecked() != self._checking_updates():
+            self.settings.setValue("check_updates", "true" if check.isChecked() else "false")
+            if check.isChecked():
+                self.check_updates(force=True)
+
+    # ---------- new versions
+    def _checking_updates(self):
+        return str(self.settings.value("check_updates", "true")).lower() == "true"
+
+    def check_updates(self, force=False):
+        """Ask GitHub for the latest release in the background, at most once a day, and show the toolbar button if
+        it's newer than this one (and not skipped). Offline or blocked: nothing happens."""
+        import threading
+        import time
+        from .. import updates
+        try:                                      # known from an earlier check: show it straight away
+            self._update_found(json.loads(self.settings.value("update_latest") or "null"))
+        except ValueError:
+            pass
+        if not self._checking_updates():
+            return
+        last = float(self.settings.value("update_checked", 0) or 0)
+        if not force and time.time() - last < 24 * 3600:
+            return
+
+        def run():
+            try:
+                rel = updates.latest()
+            except Exception:
+                return
+            self.update_signal.emit(rel)
+        threading.Thread(target=run, daemon=True).start()
+
+    def _update_checked(self, rel):
+        import time
+        self.settings.setValue("update_checked", time.time())
+        self.settings.setValue("update_latest", json.dumps(rel))
+        self._update_found(rel)
+
+    def _update_found(self, rel):
+        from .. import updates
+        try:
+            tag = rel["tag"]
+        except (TypeError, KeyError):
+            return
+        if not updates.newer(tag) or self.settings.value("update_skip") == tag:
+            self.update_action.setVisible(False)
+            return
+        self.update = rel
+        self.update_action.setText("Update available: %s" % tag.lstrip("v"))
+        self.update_action.setToolTip("StoneMaker %s is out (you have %s). Click for the download." % (tag.lstrip("v"), __version__))
+        if not self.update_action.isVisible():
+            self.update_action.setVisible(True)
+            self.log("StoneMaker %s is available (you have %s): click Update available at the top right."
+                     % (tag.lstrip("v"), __version__))
+
+    def show_update(self):
+        rel = getattr(self, "update", None)
+        if not rel:
+            return
+        box = QMessageBox(self)
+        box.setWindowTitle("New version")
+        box.setTextFormat(Qt.RichText)
+        box.setText("<b>%s</b> is available. You have StoneMaker %s.<br><br>Download the new installer from its release "
+                    "page and run it: it replaces this version and keeps your settings and filaments."
+                    % (rel.get("name") or rel["tag"], __version__))
+        get = box.addButton("Download", QMessageBox.AcceptRole)
+        skip = box.addButton("Skip this version", QMessageBox.DestructiveRole)
+        box.addButton("Later", QMessageBox.RejectRole)
+        box.exec()
+        if box.clickedButton() is get:
+            QDesktopServices.openUrl(QUrl(rel.get("url") or REPO + "/releases/latest"))
+        elif box.clickedButton() is skip:
+            self.settings.setValue("update_skip", rel["tag"])
+            self.update_action.setVisible(False)
 
     def closeEvent(self, e):
         if self.making and QMessageBox.question(self, APP, "A 3MF is still being made. Quit anyway?") != QMessageBox.Yes:
@@ -1740,6 +1827,7 @@ def main():
         app.setWindowIcon(QIcon(str(icon)))
     w = MainWindow()
     w.show()
+    QTimer.singleShot(4000, w.check_updates)      # after the window is up; quietly does nothing when offline
     if len(sys.argv) > 1 and os.path.exists(sys.argv[1]):
         w.set_model(sys.argv[1])
     return app.exec()
