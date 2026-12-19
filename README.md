@@ -62,7 +62,7 @@ The 3D view has a **ViewCube** in the corner, like CAD tools: click a face, edge
 
 **Save recipe**, **Open recipe**, **Copy share code** and **Paste share code** save and share your settings (see [Recipes](#recipes-save-and-share-your-settings)).
 
-**Windows:** [download StoneMaker-Setup.exe](https://github.com/JonNexus7/StoneMaker/releases/latest/download/StoneMaker-Setup.exe) and run it. It installs for your user account only (no admin rights needed), adds StoneMaker to the Start menu, and can be removed from **Settings → Apps** like any other app. Windows may warn that the installer is from an unknown publisher, because it isn't code-signed yet: click **More info → Run anyway**. Your settings and filament list are kept when you update or reinstall.
+**Windows:** [download StoneMaker-Setup.exe](https://github.com/JonNexus7/StoneMaker/releases/latest/download/StoneMaker-Setup.exe) and run it. It installs for your user account only (no admin rights needed), adds StoneMaker to the Start menu, and can be removed from **Settings → Apps** like any other app. Windows may warn that the installer is from an unknown publisher, because it isn't code-signed yet: click **More info → Run anyway**. Your settings and filament list are kept when you update or reinstall. Once a day the app asks GitHub whether there's a newer release, and if there is, an **Update available** button appears at the top right (nothing about you is sent; untick the check in **About** to stop it).
 
 Prefer not to install? The Releases page also has **StoneMaker-windows.zip**: right-click it, choose **Properties**, tick **Unblock**, then extract it and run **StoneMaker** from the folder.
 
