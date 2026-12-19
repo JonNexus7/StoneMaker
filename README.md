@@ -149,7 +149,7 @@ The translucent layers are the part that's hard to substitute: the depth comes f
 
 ### Calibrate your filaments
 
-Printed translucent filament is darker and less clear than its TD suggests, and it varies with the printer and settings. **Calibrate…** in the app's Filaments panel saves a small two-tile coupon printed with your loaded filaments. Print it, photograph both tiles lying flat in soft light (no direct sun or flash), and load the photo: StoneMaker reads the coupon and the preview then shows those filaments as they really print. The recommended Polymaker translucents come already measured this way on a Snapmaker U1.
+Printed translucent filament is darker and less clear than its TD suggests, and it varies with the printer and settings. **Calibrate…** in the app's Filaments panel saves a small two-tile coupon printed with your loaded filaments. Print it, photograph both tiles lying flat in soft light (no direct sun or flash), and load the photo: StoneMaker reads the coupon and the preview then shows those filaments as they really print. The recommended Polymaker translucents (jade, natural, green and grey) come already measured this way on a Snapmaker U1.
 
 ## Recipes: save and share your settings
 

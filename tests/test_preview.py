@@ -21,7 +21,8 @@ def test_measured_optics_match_names_from_presets_and_library():
     from stonemaker.preview import measured_optics
     assert measured_optics("Polymaker Translucent Jade PLA")["color"] == "#445750"
     assert measured_optics("Polymaker Panchroma Translucent PLA Translucent Natural") is not None
-    assert measured_optics("Polymaker Translucent Grey PLA") is None
+    assert measured_optics("Polymaker Translucent Grey PLA")["color"] == "#6C6C6B"
+    assert measured_optics("Polymaker Translucent Red PLA") is None
     assert measured_optics("Generic Translucent Green") is None and measured_optics(None) is None
 
 

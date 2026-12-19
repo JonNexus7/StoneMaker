@@ -18,7 +18,13 @@ from .voxel import load_model, voxelize
 
 # TD guesses for roles a recipe gives no TD for (mm): opaque things stop light fast, natural barely
 DEFAULT_TD = {"skin": 12.0, "clear": 100.0, "core": 3.5, "accent": 6.0, "dark": 1.0, "flake": 1.0}
-REFLECT = 0.12           # front-lit colour saturates at roughly this share of the TD
+# Printed and front-lit, a filament uses light up faster than its TD suggests: light goes in and back out, and line
+# boundaries and voids scatter it. From calibration coupons printed on a Snapmaker U1 (December 2026): Translucent
+# Jade (TD 20) and Translucent Grey (TD 11.5) need 0.045 and 0.077, so this is their geometric mean, within about 30%
+# of both; TD alone doesn't predict printed density well, which is what calibrating is for. Translucent Natural (TD 21)
+# measured the same on two coupons and gives CLEAR_REFLECT.
+REFLECT = 0.059          # tinted filaments: reach = ln10 / (TD x REFLECT)
+CLEAR_REFLECT = 0.63     # clear (uncoloured) filaments
 CLEAR_TD = 15.0          # at or above this TD an uncoloured filament counts as clear
 CLEAR_CHROMA = 0.2       # ...if its colour is this close to grey (max - min of its sRGB, 0-1); natural is about 0.09
 MAX_DEPTH = 3.5          # mm looked into; anything deeper counts as the last material seen
@@ -96,7 +102,7 @@ def filament_optics(f, role):
     # filament counts as clear: Translucent Jade measures TD 20 but is strongly tinted, and treated as clear it
     # previewed almost white.
     clear = td >= CLEAR_TD and (max(rgb) - min(rgb)) < CLEAR_CHROMA
-    return _srgb_to_lin(rgb), np.full(3, np.log(10) / (td * (1.0 if clear else REFLECT)))
+    return _srgb_to_lin(rgb), np.full(3, np.log(10) / (td * (CLEAR_REFLECT if clear else REFLECT)))
 
 
 def _optics(recipe):

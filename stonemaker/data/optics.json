@@ -1,11 +1,45 @@
 {
   "about": "Measured optics for the preview: per filament, the colour it tends to when thick and its reach per colour channel (red, green, blue, in 1/mm), from a photo of a printed calibration coupon (TOP tile). A filament matches when its name contains every word of 'match'.",
   "filaments": [
-    {"match": "polymaker translucent jade", "color": "#445750", "k": [3.0, 1.98, 2.72],
-     "source": "jade coupon v3, Snapmaker U1, 2026-12-18"},
-    {"match": "polymaker translucent natural", "color": "#ADAB98", "k": [0.15, 0.14, 0.2],
-     "source": "jade coupon v3, Snapmaker U1, 2026-12-18"},
-    {"match": "polymaker translucent green", "color": "#0F3220", "k": [10.95, 3.24, 9.56],
-     "source": "jade coupon v3, Snapmaker U1, 2026-12-18"}
+    {
+      "match": "polymaker translucent jade",
+      "color": "#445750",
+      "k": [
+        3.0,
+        1.98,
+        2.72
+      ],
+      "source": "jade coupon v3, Snapmaker U1, 2026-12-18"
+    },
+    {
+      "match": "polymaker translucent natural",
+      "color": "#B2AE99",
+      "k": [
+        0.155,
+        0.155,
+        0.21
+      ],
+      "source": "jade and stone coupons v3, Snapmaker U1, 2026-12-18"
+    },
+    {
+      "match": "polymaker translucent green",
+      "color": "#0F3220",
+      "k": [
+        10.95,
+        3.24,
+        9.56
+      ],
+      "source": "jade coupon v3, Snapmaker U1, 2026-12-18"
+    },
+    {
+      "match": "polymaker translucent grey",
+      "color": "#6C6C6B",
+      "k": [
+        2.31,
+        2.53,
+        3.01
+      ],
+      "source": "stone coupon v3, Snapmaker U1, 2026-12-18"
+    }
   ]
 }
