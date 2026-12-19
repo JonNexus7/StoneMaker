@@ -151,6 +151,8 @@ The translucent layers are the part that's hard to substitute: the depth comes f
 
 Printed translucent filament is darker and less clear than its TD suggests, and it varies with the printer and settings. **Calibrate…** in the app's Filaments panel saves a small two-tile coupon printed with your loaded filaments. Print it, photograph both tiles lying flat in soft light (no direct sun or flash), and load the photo: StoneMaker reads the coupon and the preview then shows those filaments as they really print. The recommended Polymaker translucents (jade, natural, green and grey) come already measured this way on a Snapmaker U1.
 
+With your filaments measured, **Match this look to my filaments** (on by default, under Used by this look) keeps each preset looking as it was designed: if your translucent filament is clearer or denser than the one the preset was tuned with, its layers print thicker or thinner (between half and double) so the look keeps the same depth. Colours stay your filaments' own, so a red or blue translucent gives a red or blue version of the same look. Filaments that haven't been measured are left as they are.
+
 ## Recipes: save and share your settings
 
 A **recipe** is every setting plus the filament for each role, saved as a small `.stone.json` file. The built-in presets are recipes too. Recipes never contain your model or anything painted on it, so sharing one never shares a model.

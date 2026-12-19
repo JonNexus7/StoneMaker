@@ -893,6 +893,7 @@ class MainWindow(QMainWindow):
                 self.assignment[role] = (t, share if not warn else warn + "; " + share)
 
     def _build_filaments(self):
+        self.match_note = None                   # rebuilt below
         while self.fil_grid.count():
             item = self.fil_grid.takeAt(0)
             if item.widget():
@@ -992,7 +993,62 @@ class MainWindow(QMainWindow):
             g.addWidget(box, r, 1, 1, 3)
             g.addWidget(st, r, 4)
             self._show_status(role)
+        r += 1
+        match = QCheckBox("Match this look to my filaments")
+        match.setChecked(self._matching())
+        match.setToolTip("This look was tuned with particular filaments. If yours are clearer or denser (measured with "
+                         "Calibrate…), the translucent layers are made thicker or thinner so the look keeps the same "
+                         "depth. Colours stay your filaments' own.")
+        match.toggled.connect(self._set_matching)
+        g.addWidget(match, r, 0, 1, 5)
+        r += 1
+        self.match_note = QLabel()
+        self.match_note.setWordWrap(True)
+        g.addWidget(self.match_note, r, 0, 1, 5)
+        self._show_match()
         g.setColumnStretch(2, 1)
+
+    # ---------- matching the look to the loaded filaments
+    MATCH_WORDS = {"skin": "jade skin", "clear": "natural", "accent": "accent", "core": "white", "dark": "dark",
+                   "flake": "flakes"}
+
+    def _matching(self):
+        return str(self.settings.value("match", "true")).lower() == "true"
+
+    def _set_matching(self, on):
+        self.settings.setValue("match", "true" if on else "false")
+        self._show_match()
+        self.request_preview()
+
+    def _match_factors(self):
+        from ..match import factors
+        return factors(self.wanted, self.recipe.filaments, self.used)
+
+    def _show_match(self):
+        from ..match import describe
+        note = getattr(self, "match_note", None)
+        if note is None:
+            return
+        fs = self._match_factors()
+        if not fs:
+            text = "Your filaments match the ones this look was made with: nothing to change."
+        else:
+            text = describe(fs, self.MATCH_WORDS)
+            text = text[0].upper() + text[1:] + "."
+            if not self._matching():
+                text = "Off. With it on: " + text[0].lower() + text[1:]
+        note.setText("<span style='color:#666'>%s</span>" % text)
+
+    def _matched(self, name=None):
+        """The recipe to preview or make: with the look matched to the loaded filaments, if that's on."""
+        from ..match import apply, scale
+        params = copy.deepcopy(self.recipe.params)
+        if self._matching():
+            params = apply(self.recipe.engine, params, scale(self._match_factors()))
+        rec = Recipe(self.recipe.engine, params, copy.deepcopy(self.recipe.filaments))
+        if name is not None:
+            rec.name = name
+        return rec
 
     def _show_status(self, role):
         t, warn = self.assignment[role]
@@ -1017,6 +1073,7 @@ class MainWindow(QMainWindow):
         self._sync_recipe_filaments()
         for role in self.used:
             self._show_status(role)
+        self._show_match()
         if key == "name":
             QTimer.singleShot(0, self._build_filaments)        # not while the edit box is still emitting
         else:
@@ -1046,6 +1103,7 @@ class MainWindow(QMainWindow):
         self.assignment[role] = (t, None)
         self._sync_recipe_filaments()
         self._show_status(role)
+        self._show_match()
         self._touched()
         self.request_preview()
 
@@ -1233,7 +1291,7 @@ class MainWindow(QMainWindow):
         self.busy("Updating preview…")
         self.view_status.setText("Updating preview…")
         self.view_status.show()
-        rec = Recipe(self.recipe.engine, copy.deepcopy(self.recipe.params), copy.deepcopy(self.recipe.filaments))
+        rec = self._matched()
         self.workers.submit("preview", "preview", (self.model_path, rec, self.scale_spin.value() / 100, self.display),
                             self._preview_ready, self._preview_failed)
 
@@ -1504,7 +1562,11 @@ class MainWindow(QMainWindow):
         self.cancel_button.show()
         self._make_tick()
         self.busy("Making 3MF… this takes from half a minute to several minutes")
-        rec = Recipe(self.recipe.engine, copy.deepcopy(self.recipe.params), copy.deepcopy(self.recipe.filaments), self.recipe.name)
+        rec = self._matched(self.recipe.name)
+        fs = self._match_factors()
+        if self._matching() and fs:
+            from ..match import describe
+            self.log("Matched to your filaments: %s" % describe(fs, self.MATCH_WORDS))
         self.workers.submit("make", "make", (self.model_path, rec, out, self.scale_spin.value() / 100,
                                              self.voxel_spin.value() or None, bed), self._made, self._make_failed)
 
