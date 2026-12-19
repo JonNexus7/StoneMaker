@@ -6,7 +6,8 @@ HERE = Path(__file__).parent
 
 ORDER = ["jade/glass", "jade/icy", "jade/glutinous", "jade/fine-bean", "jade/bean", "jade/moss-in-snow",
          "jade/emerald-vein", "jade/oil-green", "jade/celadon",
-         "marble/calacatta", "marble/carrara", "marble/nero-marquina", "marble/bardiglio", "granite/fine"]
+         "marble/calacatta", "marble/carrara", "marble/nero-marquina", "marble/bardiglio", "granite/fine",
+         "granite/salt-and-pepper", "granite/bianco-sardo", "granite/impala"]
 
 
 def list_presets():

@@ -118,6 +118,11 @@ A 26 mm test dome takes about 30 seconds. Big models take several minutes: an 80
 | `marble/nero-marquina` | Black body with white veins and soft grey edges |
 | `marble/calacatta` | White body with bold grey veins and a black spine (*draft*) |
 | `granite/fine` | Fine white granite with grey quartz and small black flakes |
+| `granite/salt-and-pepper` | White granite evenly peppered with black |
+| `granite/bianco-sardo` | Light grey granite: white, pale grey quartz and scattered black |
+| `granite/impala` | Dark granite: glassy grey and black with a few white flecks |
+
+Granites print a thin wall of natural over everything (**Natural wall**, 0.45 mm). It smooths the surface and adds a sheen, at the cost of slightly softer colours. You can set it to 0, but then every grain is a separate island at the surface and the print comes out rough and blobby.
 
 ## Filament roles
 

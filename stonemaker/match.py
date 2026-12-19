@@ -126,6 +126,8 @@ def apply(engine, params, s):
     elif engine == "granite":
         for mineral, layers in (p.get("layers") or {}).items():
             p["layers"][mineral] = _stack(layers, s)
+        if p.get("wall"):
+            p["wall"] = round(min(max(p["wall"] * s.get("clear", 1.0), 0.0), 1.2), 3)
     return p
 
 
