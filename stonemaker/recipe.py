@@ -162,10 +162,15 @@ def _check_layers(layers, roles, where):
 def validate(r):
     mod = engines.get(r.engine)
     roles = mod.ROLES
-    unknown = set(r.params) - set(mod.PARAMS)
+    from .paint import KEY, valid
+    if KEY in r.params and not valid(r.params[KEY]):
+        raise RecipeError("keep-clear painting must be a list of [x, y, z, radius]")
+    unknown = set(r.params) - set(mod.PARAMS) - {KEY}
     if unknown:
         raise RecipeError("unknown settings for %s: %s" % (r.engine, ", ".join(sorted(unknown))))
     for k, v in r.params.items():
+        if k == KEY:
+            continue
         dflt = mod.PARAMS[k][0]
         if dflt is None:
             if v is not None and not _num(v):

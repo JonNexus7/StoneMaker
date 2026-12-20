@@ -484,6 +484,8 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.update_signal.connect(self._update_checked)
+        from .painting import Painter
+        self.painter = Painter(self)
         self.setWindowTitle("%s %s" % (APP, __version__))
         self.resize(1400, 900)
         self.settings = QSettings(APP, APP)
@@ -705,6 +707,30 @@ class MainWindow(QMainWindow):
             b.setFocusPolicy(Qt.NoFocus)
             b.toggled.connect(lambda on, k=key: (self.settings.setValue(k, on), self.redraw()))
             vbar.addWidget(b)
+        self.paint_btn = QPushButton("Keep clear")
+        self.paint_btn.setCheckable(True)
+        self.paint_btn.setFixedHeight(26)
+        self.paint_btn.setFocusPolicy(Qt.NoFocus)
+        self.paint_btn.setToolTip("Paint areas that should stay plain: no veins, black flakes or spots there (a face, "
+                                  "eyes, hands). Drag on the model to paint, Shift-drag to erase. While this is on, "
+                                  "dragging paints instead of turning the view; the wheel still zooms.")
+        self.paint_btn.toggled.connect(self._paint_mode)
+        vbar.addWidget(self.paint_btn)
+        self.brush_spin = QDoubleSpinBox()
+        self.brush_spin.setRange(0.5, 50)
+        self.brush_spin.setDecimals(1)
+        self.brush_spin.setSuffix(" mm")
+        self.brush_spin.setValue(4.0)
+        self.brush_spin.setToolTip("Brush size (radius)")
+        self.brush_spin.setFixedHeight(26)
+        self.brush_spin.hide()
+        vbar.addWidget(self.brush_spin)
+        self.paint_clear_btn = QPushButton("Clear painting")
+        self.paint_clear_btn.setFixedHeight(26)
+        self.paint_clear_btn.setFocusPolicy(Qt.NoFocus)
+        self.paint_clear_btn.clicked.connect(self._clear_painting)
+        self.paint_clear_btn.hide()
+        vbar.addWidget(self.paint_clear_btn)
         vl.addLayout(vbar)
         self.plotter = QtInteractor(view_holder)
         self.plotter.set_background("#ececec")
@@ -1054,6 +1080,9 @@ class MainWindow(QMainWindow):
         params = copy.deepcopy(self.recipe.params)
         if self._matching():
             params = apply(self.recipe.engine, params, scale(self._match_factors()))
+        if self.painter.dabs:
+            from ..paint import KEY
+            params[KEY] = self.painter.dabs_now()
         rec = Recipe(self.recipe.engine, params, copy.deepcopy(self.recipe.filaments))
         if name is not None:
             rec.name = name
@@ -1127,6 +1156,29 @@ class MainWindow(QMainWindow):
             self._sync_recipe_filaments()
             self._build_filaments()
             self.request_preview()
+
+    # ---------- keep-clear painting
+    def _paint_mode(self, on):
+        if on and not self.model_path:
+            self.paint_btn.setChecked(False)
+            return
+        if on and self.brush_spin.value() == 4.0 and self.mesh_bounds is not None:
+            self.brush_spin.setValue(round(max(1.0, 0.03 * self._model_size()), 1))   # about 3% of the model
+        self.brush_spin.setVisible(on)
+        self.paint_clear_btn.setVisible(on)
+        self.painter.set_on(on)
+        if on:
+            self.statusBar().showMessage("Painting: drag to mark areas to keep plain, Shift-drag to erase. "
+                                         "Click Keep clear again to turn the view.")
+
+    def _clear_painting(self):
+        if self.painter.dabs and QMessageBox.question(self, APP, "Clear the painting on this model?") == QMessageBox.Yes:
+            self.painter.clear()
+
+    def painting_changed(self):
+        n = len(self.painter.dabs)
+        self.paint_btn.setText("Keep clear •" if n else "Keep clear")
+        self.request_preview()
 
     def calibrate(self):
         from .calibrate import CalibrateDialog
@@ -1237,6 +1289,8 @@ class MainWindow(QMainWindow):
 
     def set_model(self, path, label=None):
         self.model_path = path
+        self.painter.open(path)
+        self.paint_btn.setText("Keep clear •" if self.painter.dabs else "Keep clear")
         self.model_label.setText(label or Path(path).name)
         self.first_view = True
         self.load_display()
@@ -1359,10 +1413,12 @@ class MainWindow(QMainWindow):
         # bright enough that the preview colours read true (a dimmer setup greyed the pale jades), with a soft highlight
         look = dict(smooth_shading=True, ambient=0.15, diffuse=0.8, specular=0.2, specular_power=30)
         if colors is None or not self.colours_btn.isChecked():
-            self.plotter.add_mesh(mesh, color="#d9d9d9", **look)
+            base = np.tile(np.array([217, 217, 217], np.uint8), (len(V), 1))
         else:
-            mesh["rgb"] = colors
-            self.plotter.add_mesh(mesh, scalars="rgb", rgb=True, **look)
+            base = np.asarray(colors)[:, :3]
+        mesh["rgb"] = base
+        actor = self.plotter.add_mesh(mesh, scalars="rgb", rgb=True, **look)
+        self.painter.shown(actor.mapper.dataset, base)     # the copy that's drawn (smooth shading makes one)
         self.mesh_bounds = np.array(mesh.bounds)
         self._add_floor()
         self._set_shadows(self.shadows_btn.isChecked())

@@ -50,7 +50,7 @@ You can use it to:
 
 It is a classical algorithm (noise fields, distance transforms and mesh booleans), not machine learning, so the same recipe always gives the same result.
 
-> **Status: early.** There's a desktop app with sliders and a preview, and a command-line tool. Bias painting comes next. Every preset marked *tested* has been printed on a Snapmaker U1.
+> **Status: early.** There's a desktop app with sliders and a preview, and a command-line tool. Every preset marked *tested* has been printed on a Snapmaker U1.
 
 ## The app
 
@@ -159,6 +159,10 @@ Printed translucent filament is darker and less clear than its TD suggests, and 
 
 With your filaments measured, **Match this look to my filaments** (on by default, under Used by this look) keeps each preset looking as it was designed: if your translucent filament is clearer or denser than the one the preset was tuned with, its layers print thicker or thinner (between half and double) so the look keeps the same depth. Colours stay your filaments' own, so a red or blue translucent gives a red or blue version of the same look. Filaments that haven't been measured are left as they are.
 
+### Keep areas clear
+
+Veins and black flakes land wherever the pattern puts them, which can mean a dark vein across a statue's mouth. Click **Keep clear** above the preview and drag over the areas that should stay plain, such as a face, eyes or hands (Shift-drag erases; the brush size is next to the button). There the look prints without veins, flakes or spots, and the pattern frays out naturally at the edge of the painted area; everywhere else stays exactly as it was. The painting belongs to the model, not the look: it's kept for that model and comes back whenever you open it, whichever look you choose.
+
 ## Recipes: save and share your settings
 
 A **recipe** is every setting plus the filament for each role, saved as a small `.stone.json` file. The built-in presets are recipes too. Recipes never contain your model or anything painted on it, so sharing one never shares a model.
@@ -216,7 +220,7 @@ Code layout: `stonemaker/engines/` (jade, marble, granite), `recipe.py` (recipe 
 
 ## Roadmap
 
-- Bias painting in the app: whiter / greener with opacity, gradient, vein and keep-clear brushes
+- More painting brushes: pull veins or colour toward an area (whiter / greener, gradients), as well as keeping it clear
 - Mac and Linux app downloads
 - The next round of Calacatta
 - Make a sample card of your own looks from inside the app

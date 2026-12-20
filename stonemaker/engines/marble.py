@@ -56,8 +56,15 @@ CHUNK = 2_000_000          # points worked on at once: keeps memory flat however
 
 
 def _pattern(P, p):
-    """The vein distance field of every feature at points P (the slow part; it doesn't depend on depth)."""
-    return [np.min([_rel(P, net, p) for net in f["nets"]], axis=0) for f in p["features"]]
+    """The vein distance field of every feature at points P (the slow part; it doesn't depend on depth).
+    Keep clear: where painted, no feature reaches, so only the plain body shows."""
+    from ..paint import KEY, mask
+    rels = [np.min([_rel(P, net, p) for net in f["nets"]], axis=0) for f in p["features"]]
+    if p.get(KEY):
+        m = mask(P, p[KEY])
+        if m.any():
+            rels = [np.where(m, np.inf, r) for r in rels]
+    return rels
 
 
 def _assign(rels, tn, p):
