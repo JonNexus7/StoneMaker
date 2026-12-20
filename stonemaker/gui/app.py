@@ -28,7 +28,7 @@ REPO = "https://github.com/JonNexus7/StoneMaker"
 
 # Friendly names for the settings people touch most; anything else falls back to its key.
 LABELS = {
-    "nat_share": "Waxy white share", "nat_skin": "Clear over white", "min_w": "Narrowest white patch",
+    "wall": "Natural wall", "nat_share": "Waxy white share", "nat_skin": "Clear over white", "min_w": "Narrowest white patch",
     "min_patch": "Smallest white patch", "feather": "Feather toward white", "dither": "Speckled edge width",
     "flat_deg": "Flat-top angle", "size_mm": "Cloud size", "size_frac": "Cloud size (share of model)",
     "grad": "Whiter low, greener high", "veinw": "Soft veining", "core_min": "Core no shallower than",
