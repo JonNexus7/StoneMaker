@@ -121,6 +121,7 @@ A 26 mm test dome takes about 30 seconds. Big models take several minutes: an 80
 | `granite/salt-and-pepper` | White granite evenly peppered with black |
 | `granite/bianco-sardo` | Light grey granite: white, pale grey quartz and scattered black |
 | `granite/impala` | Dark granite: glassy grey and black with a few white flecks |
+| `granite/coarse-white` | Big white and grey crystals with clumped black flakes |
 
 Granites print a thin wall of natural over everything (**Natural wall**, 0.45 mm). It smooths the surface and adds a sheen, at the cost of slightly softer colours. You can set it to 0, but then every grain is a separate island at the surface and the print comes out rough and blobby.
 
@@ -217,7 +218,7 @@ Code layout: `stonemaker/engines/` (jade, marble, granite), `recipe.py` (recipe 
 
 - Bias painting in the app: whiter / greener with opacity, gradient, vein and keep-clear brushes
 - Mac and Linux app downloads
-- More granites (Bianco Sardo, Impala, coarse, salt-and-pepper), and the next round of Calacatta
+- The next round of Calacatta
 - Make a sample card of your own looks from inside the app
 - An option for the Classic wall generator (skins at least one line wide)
 - A slicer plugin
