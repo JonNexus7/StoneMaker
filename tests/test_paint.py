@@ -47,7 +47,7 @@ def test_saved_per_model_by_contents(tmp_path, monkeypatch):
     a.write_bytes(b"model one")
     b.write_bytes(b"model one")                                    # same contents: same painting
     paint.save(a, [[1, 2, 3, 4]])
-    assert paint.load(b) == [[1, 2, 3, 4]]
+    assert paint.load(b) == [[1, 2, 3, 4, 0, 0, 0, 1, paint.CLEAR]]        # older dabs come back filled in
     paint.save(a, [])
     assert paint.load(a) == []
     assert paint.scaled([[1, 2, 3, 4]], 2.0) == [[2, 4, 6, 8]]
@@ -189,3 +189,18 @@ def test_after_a_stroke_the_tint_is_redrawn_only_nearby_and_matches_a_full_redra
     quick = pa.painted.copy()
     pa._recolour()
     assert np.allclose(quick, pa.painted) and quick[:, 1].max() == 0.7 and quick[:, 2].max() == 1.0
+
+
+def test_a_painting_can_mix_dabs_from_older_versions(tmp_path, monkeypatch):
+    """Painting carried on from an earlier version mixes 8-number dabs (no brush type) with today's 9-number ones."""
+    old = [0, 0, 0, 2, 0, 0, 1, 1.0]
+    rich = [10, 0, 0, 2, 0, 0, 1, 0.5, paint.RICH]
+    assert paint.valid([old, rich]) and paint.valid([[0, 0, 0, 2], rich])
+    F = paint.fields([[0, 0, 0], [10, 0, 0]], [old, rich])
+    assert np.allclose(F[:, 0], [1, 0, 0]) and np.allclose(F[:, 1], [0, 0, 0.5])
+    import stonemaker.filamentdb as fdb
+    monkeypatch.setattr(fdb, "user_dir", lambda: tmp_path)
+    model = tmp_path / "m.stl"
+    model.write_bytes(b"solid m")
+    paint.save(model, [old, rich])
+    assert paint.load(model) == [old + [paint.CLEAR], rich]             # loaded with all nine numbers

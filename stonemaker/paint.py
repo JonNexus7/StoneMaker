@@ -19,30 +19,33 @@ BRUSHES = ("Keep clear", "White", "Rich")
 REACH = 6.0          # how deep a dab clears straight into the model (mm): below every look's layers
 
 
+def full(dabs):
+    """The dabs as an (n, 9) array, older ones filled in (a painting can mix them: one painted before brushes had a
+    strength or a type, carried on with today's): no surface direction (a ball), full strength, keep clear."""
+    if dabs is None or len(dabs) == 0:
+        return np.zeros((0, 9))
+    pad = (0.0, 0.0, 0.0, 1.0, CLEAR)                             # nx, ny, nz, strength, brush
+    rows = []
+    for d in dabs:
+        d = [float(v) for v in d]
+        if len(d) not in (4, 7, 8, 9):
+            raise ValueError("a dab has %d numbers" % len(d))
+        rows.append(d + list(pad[len(d) - 4:]))
+    return np.array(rows, float)
+
+
 def valid(dabs):
     """True if dabs is a list of [x, y, z, r], [x, y, z, r, nx, ny, nz], [..., strength] or [..., strength, brush]
-    (n: which way the surface faces; strength 0-1; brush 0, 1 or 2), with r > 0, small enough to keep in a recipe."""
+    (n: which way the surface faces; strength 0-1; brush 0, 1 or 2), with r > 0, small enough to keep in a recipe.
+    Rows of different lengths may be mixed."""
     try:
-        a = np.asarray(dabs, float)
+        if len(dabs) == 0:
+            return True
+        a = full(dabs)
     except (TypeError, ValueError):
         return False
-    if a.size == 0:
-        return True
-    return (a.ndim == 2 and a.shape[1] in (4, 7, 8, 9) and len(a) <= MAX_DABS and np.isfinite(a).all()
-            and (a[:, 3] > 0).all() and (a.shape[1] < 8 or ((a[:, 7] > 0) & (a[:, 7] <= 1)).all())
-            and (a.shape[1] < 9 or np.isin(a[:, 8], (CLEAR, WHITE, RICH)).all()))
-
-
-def full(dabs):
-    """The dabs as an (n, 9) array, older ones filled in: no surface direction (a ball), full strength, keep clear."""
-    D = np.asarray(dabs, float).reshape(len(dabs), -1)
-    if D.shape[1] == 4:
-        D = np.hstack([D, np.zeros((len(D), 3))])
-    if D.shape[1] == 7:
-        D = np.hstack([D, np.ones((len(D), 1))])
-    if D.shape[1] == 8:
-        D = np.hstack([D, np.zeros((len(D), 1))])
-    return D
+    return (len(a) <= MAX_DABS and np.isfinite(a).all() and (a[:, 3] > 0).all()
+            and ((a[:, 7] > 0) & (a[:, 7] <= 1)).all() and np.isin(a[:, 8], (CLEAR, WHITE, RICH)).all())
 
 
 def fields(P, dabs):
@@ -119,7 +122,7 @@ def load(model_path):
     import json
     try:
         d = json.loads(_file(model_path).read_text("utf-8"))
-        return d["keep_clear"] if valid(d["keep_clear"]) else []
+        return full(d["keep_clear"]).tolist() if valid(d["keep_clear"]) else []   # every dab with all 9 numbers
     except (OSError, ValueError, KeyError, TypeError):
         return []
 

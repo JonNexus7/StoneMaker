@@ -139,7 +139,8 @@ class Painter:
             style.OnMouseWheelBackward()
 
     def _show_ring(self, hit):
-        """The brush outline: a ring on the surface under the cursor, tilted to the surface; red while erasing."""
+        """The brush outline: a ring on the surface under the cursor, tilted to the surface, in the brush's colour;
+        red while erasing."""
         import pyvista as pv
         if hit is None or not self.on:
             if self.ring_actor is not None:
@@ -162,7 +163,8 @@ class Painter:
         else:
             self.ring.points[:] = pts
             self.ring.Modified()
-        self.ring_actor.GetProperty().SetColor((0.85, 0.2, 0.2) if erasing else (0.18, 0.43, 0.84))
+        tint = TINTS[self.win.brush_box.currentIndex()] * 0.8 / 255   # the brush's colour, red while erasing
+        self.ring_actor.GetProperty().SetColor((0.85, 0.2, 0.2) if erasing else tuple(tint))
         self.ring_actor.SetVisibility(True)
         self.win.plotter.render()
 

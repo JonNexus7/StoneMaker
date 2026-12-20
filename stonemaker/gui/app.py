@@ -734,6 +734,7 @@ class MainWindow(QMainWindow):
         self.brush_box.setFocusPolicy(Qt.NoFocus)
         self.brush_box.hide()
         vbar.addWidget(self.brush_box)
+        self.brush_box.currentIndexChanged.connect(lambda i: self.painter.refresh_ring())
         self.brush_spin = QDoubleSpinBox()
         self.brush_spin.setRange(0.5, 50)
         self.brush_spin.setDecimals(1)
