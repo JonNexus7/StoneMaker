@@ -251,8 +251,8 @@ class Painter:
             gap = np.linalg.norm(p - self.stroke)
             if gap < r * 0.3:
                 return
-            n = int(gap / (r * 0.4))
-            pts = [self.stroke + (p - self.stroke) * (k + 1) / (n + 1) for k in range(n)] + [p]
+            steps = int(gap / (r * 0.4))         # (not n: that's the surface normal)
+            pts = [self.stroke + (p - self.stroke) * (k + 1) / (steps + 1) for k in range(steps)] + [p]
         for q in pts:
             if len(self.dabs) >= paint.MAX_DABS:
                 break

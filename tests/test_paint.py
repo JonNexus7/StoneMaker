@@ -2,6 +2,7 @@ import copy
 
 import numpy as np
 import pytest
+from scipy.spatial import cKDTree
 
 from stonemaker import paint
 from stonemaker.recipe import Recipe, RecipeError
@@ -112,3 +113,20 @@ def test_part_strength_thins_granite_grain_by_grain():
         c = np.asarray(make_preview(path, x, 1.0, display=disp).colors)[:, :3]
         dark[s] = (c[top].max(1) < 70).mean()
     assert dark[1.0] == 0 and 0.35 * dark[None] < dark[0.4] < 0.85 * dark[None]
+
+
+def test_dragging_the_brush_paints_a_continuous_stroke():
+    """A drag paints between the mouse positions, not only where the button went down."""
+    pytest.importorskip("vtkmodules")                                    # the app's 3D view (not in the test-only setup)
+    from types import SimpleNamespace
+    from stonemaker.gui.painting import Painter
+    spin = lambda v: SimpleNamespace(value=lambda: v)                    # noqa: E731
+    win = SimpleNamespace(brush_spin=spin(2.0), strength_spin=spin(60), scale_spin=spin(100))
+    pa = Painter(win)
+    pts = np.random.default_rng(0).uniform(-10, 10, (2000, 3))
+    pa.vtree, pa.painted, pa._apply = cKDTree(pts), np.zeros(len(pts)), lambda: None
+    up = np.array([0.0, 0.0, 1.0])
+    pa._dab((np.array([0.0, 0, 0]), up))                                 # button down
+    pa._dab((np.array([5.0, 0, 0]), up))                                 # a quick drag
+    assert paint.valid(pa.dabs) and len(pa.dabs) > 3
+    assert max(d[0] for d in pa.dabs) == 5.0 and all(d[4:] == [0, 0, 1, 0.6] for d in pa.dabs)
