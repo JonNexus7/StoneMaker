@@ -1,7 +1,7 @@
 """Keep-clear painting on the 3D preview: drag to paint, Shift-drag to erase, Ctrl + wheel or [ ] for the brush size.
 
-While painting, left-drag paints instead of turning the view (the mouse wheel still zooms, the middle button still
-pans); a ring on the surface shows the brush, and painted areas show as a blue tint. On release the painting is saved
+While painting, left-drag paints; right-drag (or Alt + left-drag) turns the view, the wheel zooms, the middle button
+pans and the view cube works as usual. A ring on the surface shows the brush, and painted areas show as a blue tint. On release the painting is saved
 for the model and the preview updates.
 """
 import numpy as np
@@ -36,6 +36,9 @@ class Painter:
         self.style = None
         self.old_style = None
         self.locator = None              # fast lookups of the surface under the cursor
+        self.last_hit = None             # the surface point under the cursor, for redrawing the ring
+        self._cube = False               # this press went to the view cube
+        self._rotating = False           # this press turns the view (right button, or Alt + left)
         self.ring = None                 # brush outline on the surface
         self.ring_actor = None
 
@@ -95,6 +98,8 @@ class Painter:
             self.style.AddObserver("LeftButtonPressEvent", self._down)
             self.style.AddObserver("MouseMoveEvent", self._move)
             self.style.AddObserver("LeftButtonReleaseEvent", self._up)
+            self.style.AddObserver("RightButtonPressEvent", self._rot_down)       # right-drag turns the view
+            self.style.AddObserver("RightButtonReleaseEvent", self._rot_up)
             self.style.AddObserver("MouseWheelForwardEvent", lambda o, e: self._wheel(o, 1.15))
             self.style.AddObserver("MouseWheelBackwardEvent", lambda o, e: self._wheel(o, 1 / 1.15))
             iren.SetInteractorStyle(self.style)
@@ -108,7 +113,8 @@ class Painter:
         """Ctrl + wheel changes the brush size, as in Orca; the wheel alone zooms."""
         if self.win.plotter.iren.interactor.GetControlKey():
             self.win._brush_step(f)
-            self._show_ring(self._pick(normal=True))
+            self.last_hit = self._pick(normal=True)
+            self._show_ring(self.last_hit)
         elif f > 1:
             style.OnMouseWheelForward()
         else:
@@ -169,14 +175,40 @@ class Painter:
             n = -n
         return p, n / (np.linalg.norm(n) + 1e-12)
 
+    def refresh_ring(self):
+        """Redraw the brush outline where the cursor last was (after the size changes from the keyboard)."""
+        self._show_ring(self.last_hit)
+
+    def _rot_down(self, obj, event):
+        self._rotating = True
+        self._show_ring(None)
+        obj.OnLeftButtonDown()           # the trackball's own rotate (Shift: pan), started from the right button
+
+    def _rot_up(self, obj, event):
+        self._rotating = False
+        obj.OnLeftButtonUp()
+
     def _down(self, obj, event):
         iren = self.win.plotter.iren.interactor
+        cube = getattr(self.win, "viewcube", None)
+        x, y = iren.GetEventPosition()
+        if cube is not None and cube._hit(x, y) is not None:     # a click in the view cube's corner is for the cube
+            self._cube = True
+            cube._press()
+            return
+        if iren.GetAltKey():                                       # Alt + left-drag turns the view (trackpads)
+            self._rot_down(obj, event)
+            return
         self.erasing = bool(iren.GetShiftKey())
         self.stroke = None
         self._dab(self._pick())
 
     def _move(self, obj, event):
+        if self._rotating or self._cube:
+            obj.OnMouseMove()            # turning the view (the cube turns it itself)
+            return
         hit = self._pick(normal=True)
+        self.last_hit = hit
         self._show_ring(hit)
         if self.stroke is None and not self._pressed:
             obj.OnMouseMove()            # not painting: let the view respond as usual (the middle button pans)
@@ -184,6 +216,13 @@ class Painter:
         self._dab(None if hit is None else hit[0])
 
     def _up(self, obj, event):
+        if self._cube:
+            self._cube = False
+            self.win.viewcube._release()
+            return
+        if self._rotating:
+            self._rot_up(obj, event)
+            return
         self._pressed = False
         if self.stroke is not None or self.erasing:
             self.stroke = None

@@ -712,8 +712,8 @@ class MainWindow(QMainWindow):
         self.paint_btn.setFixedHeight(26)
         self.paint_btn.setFocusPolicy(Qt.NoFocus)
         self.paint_btn.setToolTip("Paint areas that should stay plain: no veins, black flakes or spots there (a face, "
-                                  "eyes, hands). Drag on the model to paint, Shift-drag to erase, Ctrl + wheel or [ and ] change the brush size. While this is on, "
-                                  "dragging paints instead of turning the view; the wheel still zooms.")
+                                  "eyes, hands). Drag on the model to paint, Shift-drag to erase, Ctrl + wheel or [ and ] change the brush size. "
+                                  "Right-drag (or Alt + drag) turns the view; the wheel zooms.")
         self.paint_btn.toggled.connect(self._paint_mode)
         vbar.addWidget(self.paint_btn)
         self.brush_spin = QDoubleSpinBox()
@@ -1173,13 +1173,13 @@ class MainWindow(QMainWindow):
         self.painter.set_on(on)
         if on:
             self.statusBar().showMessage("Painting: drag to mark areas to keep plain, Shift-drag to erase, Ctrl + wheel "
-                                         "for the brush size. "
-                                         "Click Keep clear again to turn the view.")
+                                         "for the brush size, right-drag (or Alt + drag) to turn the view.")
 
     def _brush_step(self, f):
         if self.paint_btn.isChecked():
             self.brush_spin.setValue(round(self.brush_spin.value() * f, 1))
             self.statusBar().showMessage("Brush %.1f mm" % self.brush_spin.value(), 1500)
+            self.painter.refresh_ring()
 
     def _clear_painting(self):
         if self.painter.dabs and QMessageBox.question(self, APP, "Clear the painting on this model?") == QMessageBox.Yes:
