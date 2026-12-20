@@ -36,13 +36,28 @@ def test_saved_per_model_by_contents(tmp_path, monkeypatch):
     assert paint.scaled([[1, 2, 3, 4]], 2.0) == [[2, 4, 6, 8]]
 
 
+def _dome():
+    """The app's 26 mm test dome, made here so the tests don't need the app's Qt libraries."""
+    import tempfile
+    from pathlib import Path
+
+    import manifold3d as mf
+    import trimesh
+    p = Path(tempfile.gettempdir()) / "stonemaker-test-dome-tests.stl"
+    if not p.exists():
+        R = 13.0
+        dome = mf.Manifold.sphere(1.0, 160).scale([R, R, R]) ^ mf.Manifold.cube([4 * R, 4 * R, 2 * R]).translate([-2 * R, -2 * R, 0])
+        m = dome.to_mesh()
+        trimesh.Trimesh(np.asarray(m.vert_properties)[:, :3], np.asarray(m.tri_verts)).export(p)
+    return str(p)
+
+
 @pytest.mark.parametrize("preset", ["granite/impala", "granite/salt-and-pepper", "marble/bardiglio",
                                     "marble/nero-marquina", "jade/emerald-vein", "jade/moss-in-snow"])
 def test_painting_keeps_the_area_plain_and_changes_nothing_else(preset):
-    from stonemaker.gui.app import _test_dome
     from stonemaker.presets import load_preset
     from stonemaker.preview import display_mesh, make_preview
-    path = _test_dome()
+    path = _dome()
     disp = display_mesh(path)
     V = np.asarray(disp.vertices)
     dist = np.linalg.norm(V - [0, 0, 13], axis=1)
