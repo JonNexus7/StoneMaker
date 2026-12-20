@@ -712,7 +712,7 @@ class MainWindow(QMainWindow):
         self.paint_btn.setFixedHeight(26)
         self.paint_btn.setFocusPolicy(Qt.NoFocus)
         self.paint_btn.setToolTip("Paint areas that should stay plain: no veins, black flakes or spots there (a face, "
-                                  "eyes, hands). Drag on the model to paint, Shift-drag to erase. While this is on, "
+                                  "eyes, hands). Drag on the model to paint, Shift-drag to erase, [ and ] change the brush size. While this is on, "
                                   "dragging paints instead of turning the view; the wheel still zooms.")
         self.paint_btn.toggled.connect(self._paint_mode)
         vbar.addWidget(self.paint_btn)
@@ -721,7 +721,7 @@ class MainWindow(QMainWindow):
         self.brush_spin.setDecimals(1)
         self.brush_spin.setSuffix(" mm")
         self.brush_spin.setValue(4.0)
-        self.brush_spin.setToolTip("Brush size (radius)")
+        self.brush_spin.setToolTip("Brush size (radius). [ and ] make it smaller and bigger.")
         self.brush_spin.setFixedHeight(26)
         self.brush_spin.hide()
         vbar.addWidget(self.brush_spin)
@@ -731,6 +731,10 @@ class MainWindow(QMainWindow):
         self.paint_clear_btn.clicked.connect(self._clear_painting)
         self.paint_clear_btn.hide()
         vbar.addWidget(self.paint_clear_btn)
+        from PySide6.QtGui import QShortcut
+        for key, f in (("[", 1 / 1.15), ("]", 1.15)):        # brush size, as in Photoshop
+            sc = QShortcut(QKeySequence(key), self)
+            sc.activated.connect(lambda f=f: self._brush_step(f))
         vl.addLayout(vbar)
         self.plotter = QtInteractor(view_holder)
         self.plotter.set_background("#ececec")
@@ -1170,6 +1174,11 @@ class MainWindow(QMainWindow):
         if on:
             self.statusBar().showMessage("Painting: drag to mark areas to keep plain, Shift-drag to erase. "
                                          "Click Keep clear again to turn the view.")
+
+    def _brush_step(self, f):
+        if self.paint_btn.isChecked():
+            self.brush_spin.setValue(round(self.brush_spin.value() * f, 1))
+            self.statusBar().showMessage("Brush %.1f mm" % self.brush_spin.value(), 1500)
 
     def _clear_painting(self):
         if self.painter.dabs and QMessageBox.question(self, APP, "Clear the painting on this model?") == QMessageBox.Yes:
