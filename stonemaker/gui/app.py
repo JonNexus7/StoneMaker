@@ -1428,7 +1428,10 @@ class MainWindow(QMainWindow):
             base = np.asarray(colors)[:, :3]
         mesh["rgb"] = base
         actor = self.plotter.add_mesh(mesh, scalars="rgb", rgb=True, **look)
-        self.painter.shown(actor.mapper.dataset, base)     # the copy that's drawn (smooth shading makes one)
+        try:
+            self.painter.shown(actor.mapper.dataset, base)     # the copy that's drawn (smooth shading makes one)
+        except Exception as e:                                  # painting must never stop the model showing
+            self.log("Keep-clear painting isn't available: %s" % e)
         self.mesh_bounds = np.array(mesh.bounds)
         self._add_floor()
         self._set_shadows(self.shadows_btn.isChecked())

@@ -38,3 +38,14 @@ def test_preview_layering_matches_the_coupon_model():
         t = np.exp(-kk[1] * d)
         want = (_lin_to_srgb(col[1] * (1 - t) + t) * 255).astype(int)
         assert np.abs(got.astype(int) - want).max() <= 2
+
+
+def test_app_code_never_imports_all_of_vtk():
+    """'import vtk' loads every VTK module, and the Windows build leaves unused ones out: in the app it fails (the
+    first keep-clear build stuck at 'Loading model…'). Import the classes needed from vtkmodules.* instead."""
+    import re
+    from pathlib import Path
+    root = Path(__file__).parent.parent / "stonemaker"
+    bad = [str(f.relative_to(root)) for f in root.rglob("*.py")
+           if re.search(r"^\s*(import vtk\b|from vtk import)", f.read_text("utf-8"), re.M)]
+    assert not bad, bad

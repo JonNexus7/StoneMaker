@@ -6,6 +6,13 @@ for the model and the preview updates.
 """
 import numpy as np
 from scipy.spatial import cKDTree
+# only the VTK modules used here: 'import vtk' loads every module, and the Windows build leaves unused ones out
+from vtkmodules.vtkCommonDataModel import vtkCellLocator
+from vtkmodules.vtkInteractionStyle import vtkInteractorStyleTrackballCamera
+try:
+    from vtkmodules.vtkCommonCore import reference as _ref
+except ImportError:                      # older VTK
+    from vtkmodules.vtkCommonCore import mutable as _ref
 
 from .. import paint
 
@@ -51,11 +58,10 @@ class Painter:
     # ---------- the mesh on show
     def shown(self, mesh, base_rgb):
         """show_mesh() calls this with the mesh it just added and the colours it shows without the tint."""
-        import vtk
         self.mesh = mesh
         self.base = np.asarray(base_rgb, float)
         self.vtree = cKDTree(np.asarray(mesh.points))
-        self.locator = vtk.vtkCellLocator()
+        self.locator = vtkCellLocator()
         self.locator.SetDataSet(mesh)
         self.locator.BuildLocator()
         self.ring_actor = None           # the view was cleared with the old mesh
@@ -81,12 +87,11 @@ class Painter:
 
     # ---------- painting mode
     def set_on(self, on):
-        import vtk
         self.on = on
         iren = self.win.plotter.iren.interactor
         if on:
             self.old_style = iren.GetInteractorStyle()
-            self.style = vtk.vtkInteractorStyleTrackballCamera()
+            self.style = vtkInteractorStyleTrackballCamera()
             self.style.AddObserver("LeftButtonPressEvent", self._down)
             self.style.AddObserver("MouseMoveEvent", self._move)
             self.style.AddObserver("LeftButtonReleaseEvent", self._up)
@@ -141,7 +146,6 @@ class Painter:
         """The point on the model under the cursor (and the surface normal there), or None. Casts the ray from the
         camera through the cursor into the mesh's index: about 0.1 ms even on a 350,000-face statue, so the brush
         outline keeps up with the mouse (VTK's own picker took about 40 ms)."""
-        import vtk
         if self.locator is None or self.mesh is None:
             return None
         ren = self.win.plotter.renderer
@@ -153,7 +157,7 @@ class Painter:
             w = ren.GetWorldPoint()
             return np.array(w[:3]) / w[3]
         p0, p1 = world(0.0), world(1.0)
-        t, X, pc, sub, cid = vtk.mutable(0.0), [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], vtk.mutable(0), vtk.mutable(0)
+        t, X, pc, sub, cid = _ref(0.0), [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], _ref(0), _ref(0)
         if not self.locator.IntersectWithLine(p0, p1, 1e-6, t, X, pc, sub, cid):
             return None
         p = np.array(X)
