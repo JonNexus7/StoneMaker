@@ -1,0 +1,79 @@
+{
+  "format": "stonemaker-recipe",
+  "version": 1,
+  "name": "Coarse white granite",
+  "engine": "granite",
+  "author": "StoneMaker",
+  "notes": "Big crystals: white and glassy feldspar about 4-5 mm across, grey quartz and large black biotite flakes that clump.",
+  "status": "tested",
+  "filaments": {
+    "flake": {
+      "slot": 1,
+      "name": "Black PLA",
+      "color": "#1A1A1A",
+      "td": null
+    },
+    "clear": {
+      "slot": 2,
+      "name": "Polymaker Translucent Natural PLA",
+      "color": "#E8E6D0",
+      "td": 21.0
+    },
+    "core": {
+      "slot": 3,
+      "name": "Opaque white PLA",
+      "color": "#FFFFFF",
+      "td": 3.7
+    },
+    "accent": {
+      "slot": 4,
+      "name": "Polymaker Translucent Grey PLA",
+      "color": "#9199A4",
+      "td": 11.5
+    }
+  },
+  "params": {
+    "grain": 4.5,
+    "flake": 2.0,
+    "flake_share": 0.1,
+    "chalky": 0.35,
+    "glassy": 0.3,
+    "cluster": 0.35,
+    "seed": 11,
+    "depth": 3.0,
+    "layers": {
+      "chalky": [],
+      "glassy": [
+        [
+          "clear",
+          0.0,
+          0.7
+        ]
+      ],
+      "quartz": [
+        [
+          "accent",
+          0.0,
+          0.8
+        ],
+        [
+          "clear",
+          0.8,
+          1.6
+        ]
+      ],
+      "biotite": [
+        [
+          "clear",
+          0.0,
+          0.4
+        ],
+        [
+          "flake",
+          0.4,
+          1.6
+        ]
+      ]
+    }
+  }
+}

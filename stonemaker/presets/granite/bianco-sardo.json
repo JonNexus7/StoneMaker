@@ -1,0 +1,79 @@
+{
+  "format": "stonemaker-recipe",
+  "version": 1,
+  "name": "Bianco Sardo",
+  "engine": "granite",
+  "author": "StoneMaker",
+  "notes": "Light grey Sardinian granite: medium grains of white feldspar, pale grey quartz and scattered black biotite.",
+  "status": "tested",
+  "filaments": {
+    "flake": {
+      "slot": 1,
+      "name": "Black PLA",
+      "color": "#1A1A1A",
+      "td": null
+    },
+    "clear": {
+      "slot": 2,
+      "name": "Polymaker Translucent Natural PLA",
+      "color": "#E8E6D0",
+      "td": 21.0
+    },
+    "core": {
+      "slot": 3,
+      "name": "Opaque white PLA",
+      "color": "#FFFFFF",
+      "td": 3.7
+    },
+    "accent": {
+      "slot": 4,
+      "name": "Polymaker Translucent Grey PLA",
+      "color": "#9199A4",
+      "td": 11.5
+    }
+  },
+  "params": {
+    "grain": 2.2,
+    "flake": 1.1,
+    "flake_share": 0.11,
+    "chalky": 0.36,
+    "glassy": 0.32,
+    "cluster": 0.15,
+    "seed": 3,
+    "depth": 3.0,
+    "layers": {
+      "chalky": [],
+      "glassy": [
+        [
+          "clear",
+          0.0,
+          0.5
+        ]
+      ],
+      "quartz": [
+        [
+          "accent",
+          0.0,
+          0.4
+        ],
+        [
+          "clear",
+          0.4,
+          1.0
+        ]
+      ],
+      "biotite": [
+        [
+          "clear",
+          0.0,
+          0.4
+        ],
+        [
+          "flake",
+          0.4,
+          1.4
+        ]
+      ]
+    }
+  }
+}

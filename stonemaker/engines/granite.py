@@ -25,6 +25,9 @@ PARAMS = {
     "cluster":   (0.18, 0.0, 1.0, "", "How much grains of a kind clump together"),
     "seed":      (1, 0, 9999, "", "Pattern seed"),
     "depth":     (3.0, 2.0, 6.0, "mm", "Depth down to which layers are drawn (deeper is core)"),
+    "wall":      (0.45, 0.0, 1.2, "mm", "Natural wall over everything: smooths the surface and adds a sheen, slightly "
+                  "muting the colours. 0 turns it off, but then every grain is its own island at the surface and the "
+                  "print comes out rough and blobby"),
     "layers": ({
         "chalky": [],
         "glassy": [["clear", 0.0, 0.5]],
@@ -75,21 +78,40 @@ def _minerals(grains, P):
     return C
 
 
+def layers(p):
+    """Each mineral's layers with the natural wall on top: every mineral starts with at least `wall` mm of clear, and
+    whatever was there is pushed down by the difference. One continuous loop of natural at the surface prints smooth;
+    without it each grain is a separate island with its own starts, stops and tool-change ooze."""
+    w = float(p.get("wall") or 0.0)
+    out = {}
+    for name, L in p["layers"].items():
+        L = [list(x) for x in L]
+        if w <= 0:
+            out[name] = L
+        elif L and L[0][0] == "clear" and L[0][1] == 0:
+            shift = max(L[0][2], w) - L[0][2]
+            out[name] = [["clear", 0.0, L[0][2] + shift]] + [[r, a + shift, b + shift] for r, a, b in L[1:]]
+        else:
+            out[name] = [["clear", 0.0, w]] + [[r, a + w, b + w] for r, a, b in L]
+    return out
+
+
 def _assign(C, tn, p):
     m = np.full(len(C), CODE["core"], np.int8)
+    stacks = layers(p)
     for k, name in enumerate(("chalky", "glassy", "quartz", "biotite")):
-        for role, z0, z1 in p["layers"].get(name, []):
+        for role, z0, z1 in stacks.get(name, []):
             m[(C == k) & (tn >= z0) & (tn < z1)] = CODE[role]
     return m
 
 
 def needed_depth(p):
-    return max([z1 for layers in p["layers"].values() for _, _, z1 in layers] + [0.0])
+    return max([z1 for L in layers(p).values() for _, _, z1 in L] + [0.0])
 
 
 def used_roles(p):
     """The roles this recipe actually prints."""
-    used = {"core"} | {role for layers in p["layers"].values() for role, _, _ in layers}
+    used = {"core"} | {role for L in layers(p).values() for role, _, _ in L}
     return [r for r in ROLES if r in used]
 
 
