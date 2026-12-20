@@ -161,6 +161,10 @@ def generate(model, grid, p, log=print, look=None):
     dnat = cKDTree(SP[nat]).query(SP, distance_upper_bound=max(p["vnear"], 0.01))[0] if nat.any() else np.full(len(SP), np.inf)
     vsk_hi = VSKIN if p["vskin_max"] is None else p["vskin_max"]
     okv = jm & (dnat > p["vnear"]) & (reach >= vsk_hi + VEDGE * (vmode == "marble") + VMAX + 0.6) & (SP[:, 2] > lo[2])
+    okv_all = okv                             # where accents could go without painting: shares are taken from it,
+    if p.get("keep_clear"):                   # so painting changes nothing outside the painted area
+        from ..paint import mask
+        okv = okv & ~mask(SP, p["keep_clear"])
 
     def keep_big(vm):
         vv = np.zeros(inside.shape, bool)
@@ -215,7 +219,7 @@ def generate(model, grid, p, log=print, look=None):
         if vmode == "all":
             g[okv] = VMIN + (VMAX - VMIN) * np.clip(0.5 + rs[okv] * 2, 0, 1)
         else:
-            thr = np.quantile(rs[okv], 1 - min(0.9, p["vshare"] / max(okv.mean(), 1e-3)))
+            thr = np.quantile(rs[okv_all], 1 - min(0.9, p["vshare"] / max(okv_all.mean(), 1e-3)))
             vm = keep_big(okv & (rs > thr))
             if vm.any():
                 prof = np.clip((rs - thr) / max(1e-6, rs[vm].max() - thr), 0, 1)

@@ -1,0 +1,220 @@
+"""Keep-clear painting on the 3D preview: drag to paint, Shift-drag to erase, Ctrl + wheel or [ ] for the brush size.
+
+While painting, left-drag paints instead of turning the view (the mouse wheel still zooms, the middle button still
+pans); a ring on the surface shows the brush, and painted areas show as a blue tint. On release the painting is saved
+for the model and the preview updates.
+"""
+import numpy as np
+from scipy.spatial import cKDTree
+
+from .. import paint
+
+TINT = np.array([70, 140, 235], float)    # painted areas while painting
+TINT_SHARE = 0.45
+
+
+class Painter:
+    def __init__(self, win):
+        self.win = win
+        self.dabs = []                   # [x, y, z, r] at 100% scale
+        self.model = None
+        self.on = False
+        self.stroke = None               # last point of the current stroke (at the current scale)
+        self.erasing = False
+        self._pressed = False
+        self.mesh = None                 # the pyvista mesh on show, and its colours without the tint
+        self.base = None
+        self.vtree = None
+        self.painted = None
+        self.style = None
+        self.old_style = None
+        self.locator = None              # fast lookups of the surface under the cursor
+        self.ring = None                 # brush outline on the surface
+        self.ring_actor = None
+
+    # ---------- per model
+    def open(self, model_path):
+        self.model = model_path
+        self.dabs = paint.load(model_path) if model_path else []
+
+    def scale(self):
+        return self.win.scale_spin.value() / 100
+
+    def dabs_now(self):
+        """The painting at the model's current scale, for the recipe handed to the preview and Make."""
+        return paint.scaled(self.dabs, self.scale())
+
+    def clear(self):
+        self.dabs = []
+        self._changed()
+
+    # ---------- the mesh on show
+    def shown(self, mesh, base_rgb):
+        """show_mesh() calls this with the mesh it just added and the colours it shows without the tint."""
+        import vtk
+        self.mesh = mesh
+        self.base = np.asarray(base_rgb, float)
+        self.vtree = cKDTree(np.asarray(mesh.points))
+        self.locator = vtk.vtkCellLocator()
+        self.locator.SetDataSet(mesh)
+        self.locator.BuildLocator()
+        self.ring_actor = None           # the view was cleared with the old mesh
+        self._recolour()
+
+    def _recolour(self):
+        if self.mesh is None:
+            return
+        self.painted = np.zeros(self.mesh.n_points, bool)
+        if self.on and self.dabs:
+            for d in self.dabs_now():
+                self.painted[self.vtree.query_ball_point(d[:3], d[3] * 0.8)] = True
+        self._apply()
+
+    def _apply(self):
+        c = self.base.copy()
+        if self.on:
+            c[self.painted] = c[self.painted] * (1 - TINT_SHARE) + TINT * TINT_SHARE
+        arr = self.mesh.point_data["rgb"]           # change the drawn colours in place: a new array isn't redrawn
+        arr[:] = c.astype(np.uint8)
+        self.mesh.GetPointData().GetArray("rgb").Modified()
+        self.win.plotter.render()
+
+    # ---------- painting mode
+    def set_on(self, on):
+        import vtk
+        self.on = on
+        iren = self.win.plotter.iren.interactor
+        if on:
+            self.old_style = iren.GetInteractorStyle()
+            self.style = vtk.vtkInteractorStyleTrackballCamera()
+            self.style.AddObserver("LeftButtonPressEvent", self._down)
+            self.style.AddObserver("MouseMoveEvent", self._move)
+            self.style.AddObserver("LeftButtonReleaseEvent", self._up)
+            self.style.AddObserver("MouseWheelForwardEvent", lambda o, e: self._wheel(o, 1.15))
+            self.style.AddObserver("MouseWheelBackwardEvent", lambda o, e: self._wheel(o, 1 / 1.15))
+            iren.SetInteractorStyle(self.style)
+        elif self.old_style is not None:
+            iren.SetInteractorStyle(self.old_style)
+            self.style = None
+        self._show_ring(None)
+        self._recolour()
+
+    def _wheel(self, style, f):
+        """Ctrl + wheel changes the brush size, as in Orca; the wheel alone zooms."""
+        if self.win.plotter.iren.interactor.GetControlKey():
+            self.win._brush_step(f)
+            self._show_ring(self._pick(normal=True))
+        elif f > 1:
+            style.OnMouseWheelForward()
+        else:
+            style.OnMouseWheelBackward()
+
+    def _show_ring(self, hit):
+        """The brush outline: a ring on the surface under the cursor, tilted to the surface; red while erasing."""
+        import pyvista as pv
+        if hit is None or not self.on:
+            if self.ring_actor is not None:
+                self.ring_actor.SetVisibility(False)
+                self.win.plotter.render()
+            return
+        p, n = hit
+        r = self.win.brush_spin.value()
+        n = n / (np.linalg.norm(n) + 1e-9)
+        a = np.cross(n, [0, 0, 1] if abs(n[2]) < 0.9 else [1, 0, 0])
+        a /= np.linalg.norm(a)
+        b = np.cross(n, a)
+        t = np.linspace(0, 2 * np.pi, 65)
+        pts = p + n * 0.05 * r + r * (np.outer(np.cos(t), a) + np.outer(np.sin(t), b))
+        erasing = bool(self.win.plotter.iren.interactor.GetShiftKey())
+        if self.ring_actor is None:
+            self.ring = pv.lines_from_points(pts)
+            self.ring_actor = self.win.plotter.add_mesh(self.ring, color="#2f6fd6", line_width=2, pickable=False,
+                                                        lighting=False, reset_camera=False)
+        else:
+            self.ring.points[:] = pts
+            self.ring.Modified()
+        self.ring_actor.GetProperty().SetColor((0.85, 0.2, 0.2) if erasing else (0.18, 0.43, 0.84))
+        self.ring_actor.SetVisibility(True)
+        self.win.plotter.render()
+
+    def _pick(self, normal=False):
+        """The point on the model under the cursor (and the surface normal there), or None. Casts the ray from the
+        camera through the cursor into the mesh's index: about 0.1 ms even on a 350,000-face statue, so the brush
+        outline keeps up with the mouse (VTK's own picker took about 40 ms)."""
+        import vtk
+        if self.locator is None or self.mesh is None:
+            return None
+        ren = self.win.plotter.renderer
+        x, y = self.win.plotter.iren.interactor.GetEventPosition()
+
+        def world(z):
+            ren.SetDisplayPoint(x, y, z)
+            ren.DisplayToWorld()
+            w = ren.GetWorldPoint()
+            return np.array(w[:3]) / w[3]
+        p0, p1 = world(0.0), world(1.0)
+        t, X, pc, sub, cid = vtk.mutable(0.0), [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], vtk.mutable(0), vtk.mutable(0)
+        if not self.locator.IntersectWithLine(p0, p1, 1e-6, t, X, pc, sub, cid):
+            return None
+        p = np.array(X)
+        if not normal:
+            return p
+        tri = np.asarray(self.mesh.get_cell(cid.get()).points)
+        n = np.cross(tri[1] - tri[0], tri[2] - tri[0])
+        if np.dot(n, p0 - p) < 0:
+            n = -n
+        return p, n / (np.linalg.norm(n) + 1e-12)
+
+    def _down(self, obj, event):
+        iren = self.win.plotter.iren.interactor
+        self.erasing = bool(iren.GetShiftKey())
+        self.stroke = None
+        self._dab(self._pick())
+
+    def _move(self, obj, event):
+        hit = self._pick(normal=True)
+        self._show_ring(hit)
+        if self.stroke is None and not self._pressed:
+            obj.OnMouseMove()            # not painting: let the view respond as usual (the middle button pans)
+            return
+        self._dab(None if hit is None else hit[0])
+
+    def _up(self, obj, event):
+        self._pressed = False
+        if self.stroke is not None or self.erasing:
+            self.stroke = None
+            self._changed()
+
+    def _dab(self, p):
+        self._pressed = True
+        if p is None:
+            return
+        r = self.win.brush_spin.value()
+        s = self.scale()
+        if self.erasing:
+            keep = [d for d in self.dabs if np.linalg.norm(np.array(d[:3]) * s - p) > r]
+            if len(keep) != len(self.dabs):
+                self.dabs = keep
+                self._recolour()
+            self.stroke = p
+            return
+        pts = [p]
+        if self.stroke is not None:              # fill the gap from a quick mouse move
+            gap = np.linalg.norm(p - self.stroke)
+            if gap < r * 0.3:
+                return
+            n = int(gap / (r * 0.4))
+            pts = [self.stroke + (p - self.stroke) * (k + 1) / (n + 1) for k in range(n)] + [p]
+        for q in pts:
+            if len(self.dabs) >= paint.MAX_DABS:
+                break
+            self.dabs.append([float(q[0] / s), float(q[1] / s), float(q[2] / s), float(r / s)])
+            self.painted[self.vtree.query_ball_point(q, r * 0.8)] = True
+        self.stroke = p
+        self._apply()
+
+    def _changed(self):
+        if self.model:
+            paint.save(self.model, self.dabs)
+        self._recolour()
+        self.win.painting_changed()

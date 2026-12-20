@@ -78,6 +78,19 @@ def _minerals(grains, P):
     return C
 
 
+def _plain(C, P, p):
+    """Keep clear: where painted, quartz and biotite grains become the recipe's main feldspar (chalky or glassy,
+    whichever there is more of), so only plain feldspar shows there."""
+    from ..paint import KEY, mask
+    if not p.get(KEY):
+        return C
+    m = mask(P, p[KEY])
+    if m.any():
+        C = C.copy()
+        C[m & (C >= 2)] = 0 if p["chalky"] >= p["glassy"] else 1
+    return C
+
+
 def layers(p):
     """Each mineral's layers with the natural wall on top: every mineral starts with at least `wall` mm of clear, and
     whatever was there is pushed down by the difference. One continuous loop of natural at the surface prints smooth;
@@ -119,7 +132,7 @@ def sampler(model, p):
     """Material at any points and depths, without a voxel grid (used by the preview)."""
     bb = np.asarray(model.bounding_box(), float)
     grains = _grains(bb[:3], bb[3:], p)
-    return (lambda P: _minerals(grains, P)), (lambda C, tn: _assign(C, tn, p))
+    return (lambda P: _plain(_minerals(grains, P), P, p)), (lambda C, tn: _assign(C, tn, p))
 
 
 def generate(model, grid, p, log=print):
@@ -133,7 +146,7 @@ def generate(model, grid, p, log=print):
         ii = np.unravel_index(idx, grid.inside.shape)
         P = np.stack([grid.xs[ii[0]], grid.ys[ii[1]], grid.zs[ii[2]]], 1)
         tn = grid.t.ravel()[idx] + grid.h / 2          # voxel-centre depth: the convention the stone presets were tuned with
-        C = _minerals(grains, P)
+        C = _plain(_minerals(grains, P), P, p)
         m = _assign(C, tn, p)
         counts += np.bincount(C[tn < grid.h * 1.6], minlength=4)[:4]
         mat.ravel()[idx] = m
