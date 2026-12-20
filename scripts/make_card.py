@@ -37,7 +37,8 @@ FAMILIES = {
                  title="3D LAYERED JADE", card_slot=4, text_slot=3,
                  slots={1: "Translucent jade", 2: "Translucent natural", 3: "Opaque white", 4: "Translucent green"}),
     "stone": dict(rows=[["marble/calacatta", "marble/carrara", "marble/nero-marquina"],
-                        ["marble/bardiglio", "granite/fine"]],
+                        ["marble/bardiglio", "granite/fine", "granite/salt-and-pepper"],
+                        ["granite/bianco-sardo", "granite/impala", "granite/coarse-white"]],
                   title="3D LAYERED STONE", card_slot=3, text_slot=1,
                   slots={1: "Black", 2: "Translucent natural", 3: "Opaque white", 4: "Translucent grey"}),
 }
@@ -124,13 +125,22 @@ def main():
     rows = fam["rows"]
 
     dome_path = test_dome()
+    # columns far enough apart that neighbouring labels (5.4 mm text) keep at least 5 mm between them
+    def label(name):
+        return name[:-5] if name.endswith(" jade") else name    # the card's title already says jade
+
+    def width(name):
+        b = text_shape(label(name), 5.4).bounds
+        return b[2] - b[0]
+    widths = [[width(load_preset(p).name) for p in row] for row in rows]
+    px = max([PX] + [(a + b) / 2 + 5.0 for row in widths for a, b in zip(row, row[1:])])
     slots = {1: [], 2: [], 3: [], 4: []}
     centres, names = [], []
     n = 0
     for r, row in enumerate(rows):
         for c, preset in enumerate(row):
             n += 1
-            x = (c - (len(row) - 1) / 2) * PX
+            x = (c - (len(row) - 1) / 2) * px
             y = ((len(rows) - 1) / 2 - r) * PY - 3.0
             name, parts = dome_parts(preset, dome_path)
             print("%d  %-14s slots %s" % (n, name, sorted(parts)))
@@ -140,13 +150,13 @@ def main():
             for slot, m in parts.items():
                 slots[slot].append(m.translate([x, y, 0]) - cut)
             centres.append((x, y))
-            names.append(name[:-5] if name.endswith(" jade") else name)    # the card's title already says jade
+            names.append(label(name))
 
     labels = unary_union([on_baseline(text_shape(nm, 5.4), x, y - R - 7.0) for nm, (x, y) in zip(names, centres)])
     title = centred(text_shape(fam["title"], 7.5), 0, (len(rows) - 1) / 2 * PY - 3.0 + R + 8.0)
     txt = unary_union([labels, title])
     tb = txt.bounds
-    W = max(3 * PX + 2, 2 * max(-tb[0], tb[2]) + 2 * 4.0)     # wide enough for the widest label, 4 mm margin
+    W = max(3 * px + 2, 2 * max(-tb[0], tb[2]) + 2 * 4.0)     # wide enough for the widest label, 4 mm margin
     top, bot = title.bounds[3] + 4.0, labels.bounds[1] - 4.0
     card = mf.Manifold.cube([W, top - bot, T_CARD]).translate([-W / 2, bot, 0])
     rad = 5.0                                             # rounded corners
