@@ -1,7 +1,9 @@
-"""Keep-clear painting on the 3D preview: drag to paint, Shift-drag to erase, Ctrl + wheel or [ ] for the brush size.
+"""Painting on the 3D preview (keep clear, white, rich): drag to paint, Shift-drag to erase, Ctrl + wheel or [ ] for
+the brush size.
 
 While painting, left-drag paints; right-drag (or Alt + left-drag) turns the view, the wheel zooms, the middle button
-pans and the view cube works as usual. A ring on the surface shows the brush, and painted areas show as a blue tint. On release the painting is saved
+pans and the view cube works as usual. A ring on the surface shows the brush, and painted areas show tinted in the
+brush's colour (blue keep clear, amber white, magenta rich), lighter for a weaker brush. On release the painting is saved
 for the model and the preview updates.
 """
 import numpy as np
@@ -16,14 +18,14 @@ except ImportError:                      # older VTK
 
 from .. import paint
 
-TINT = np.array([70, 140, 235], float)    # painted areas while painting
+TINTS = np.array([[70, 140, 235], [245, 185, 40], [215, 60, 200]], float)   # keep clear, white, rich
 TINT_SHARE = 0.45
 
 
 class Painter:
     def __init__(self, win):
         self.win = win
-        self.dabs = []                   # [x, y, z, r] at 100% scale
+        self.dabs = []                   # [x, y, z, r, nx, ny, nz, strength, brush] at 100% scale
         self.model = None
         self.on = False
         self.stroke = None               # last point of the current stroke (at the current scale)
@@ -73,18 +75,17 @@ class Painter:
     def _recolour(self):
         if self.mesh is None:
             return
-        self.painted = np.zeros(self.mesh.n_points)                 # strength per vertex, 0-1
+        self.painted = np.zeros((self.mesh.n_points, 3))           # strength per vertex and brush, 0-1
         if self.on and self.dabs:
-            for d in self.dabs_now():
-                i = self.vtree.query_ball_point(d[:3], d[3])
-                self.painted[i] = np.maximum(self.painted[i], d[7] if len(d) > 7 else 1.0)
+            self.painted = paint.fields(np.asarray(self.mesh.points), self.dabs_now()).T
         self._apply()
 
     def _apply(self):
         c = self.base.copy()
-        if self.on:                       # the tint is as strong as the painting: lighter for a weaker brush
-            a = (self.painted * TINT_SHARE)[:, None]
-            c = c * (1 - a) + TINT * a
+        if self.on:                       # tinted in each brush's colour, lighter for a weaker brush
+            for b in range(3):
+                a = (self.painted[:, b] * TINT_SHARE)[:, None]
+                c = c * (1 - a) + TINTS[b] * a
         arr = self.mesh.point_data["rgb"]           # change the drawn colours in place: a new array isn't redrawn
         arr[:] = c.astype(np.uint8)
         self.mesh.GetPointData().GetArray("rgb").Modified()
@@ -238,6 +239,7 @@ class Painter:
         p, n = hit
         r = self.win.brush_spin.value()
         st = self.win.strength_spin.value() / 100
+        br = self.win.brush_box.currentIndex()
         s = self.scale()
         if self.erasing:
             keep = [d for d in self.dabs if np.linalg.norm(np.array(d[:3]) * s - p) > r]
@@ -257,9 +259,10 @@ class Painter:
             if len(self.dabs) >= paint.MAX_DABS:
                 break
             self.dabs.append([float(q[0] / s), float(q[1] / s), float(q[2] / s), float(r / s)] + [float(v) for v in n]
-                             + [st])
+                             + [st, float(br)])
             i = self.vtree.query_ball_point(q, r)
-            self.painted[i] = np.maximum(self.painted[i], st)
+            self.painted[i] = 0                  # the last stroke wins
+            self.painted[i, br] = st
         self.stroke = p
         self._apply()
 

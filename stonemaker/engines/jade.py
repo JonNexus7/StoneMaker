@@ -68,11 +68,12 @@ def generate(model, grid, p, log=print, look=None):
     nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-9
     del sm
     log("surface voxels %d" % len(SP))
-    kc = None                                 # keep clear: how strongly each surface voxel is painted, 0-1
-    if p.get("keep_clear"):
-        from ..paint import strength
-        kc = strength(SP, p["keep_clear"])
-        if not kc.any():
+    kc = None                                 # painting: how strongly each surface voxel is painted, 0-1,
+    if p.get("keep_clear"):                   # kept clear (kc), white (kw) and rich (kr); pa: painted at all
+        from ..paint import fields
+        kc, kw, kr = fields(SP, p["keep_clear"])
+        pa = (kc + kw + kr) > 0
+        if not pa.any():
             kc = None
 
     # ---- cloud pattern on the surface ----
@@ -99,13 +100,16 @@ def generate(model, grid, p, log=print, look=None):
     np.maximum.at(reach, idx[inside], np.minimum(t[inside], 4.5))
     reach = ndimage.maximum_filter(reach.reshape(inside.shape), size=int(round(1.0 / h)) | 1)[shell]
     can_nat = (reach >= p["nat_skin"] + 0.8) & (SP[:, 2] > lo[2])          # never on the bed face
-    def patches(cut):
-        """The waxy-white patches on the surface; cut: keep-clear strength per surface voxel, or None."""
-        if p["nat_share"] > 0 and can_nat.any():
+    def patches(cut, grow=None):
+        """The waxy-white patches on the surface; cut: how strongly they're painted away (keep clear and rich),
+        grow: how strongly painted white, per surface voxel, or None."""
+        if (p["nat_share"] > 0 or grow is not None) and can_nat.any():
             thr = np.quantile(smooth[can_nat], min(0.98, p["nat_share"] / max(can_nat.mean(), 1e-3)))
             nat = (smooth <= thr) & can_nat
             if cut is not None:                   # painted: white patches shrink toward their centres, gone at full
                 nat &= smooth <= thr - cut * (thr - smooth.min() + 1e-6)
+            if grow is not None:              # painted white: patches spread out from their centres, all white at full
+                nat |= (smooth <= thr + grow * (smooth.max() - thr + 1e-6)) & can_nat
         else:
             nat = np.zeros(len(SP), bool)
         natv = np.zeros(inside.shape, bool)
@@ -148,12 +152,14 @@ def generate(model, grid, p, log=print, look=None):
             natv[shell] = nat
         if cut is not None:                       # filling and dithering never bring white back where fully painted
             nat &= cut < 1
+        if grow is not None:
+            nat |= (grow >= 1) & can_nat
         return nat
 
     log("thin-part rule: waxy white allowed on %.0f%% of the surface" % (100 * can_nat.mean()))
     nat0 = nat = patches(None)
     if kc is not None:                        # painted: worked out again, and used only where the brush reaches, so
-        nat = np.where(kc > 0, patches(kc), nat0)   # patch choices that depend on the whole surface stay as they were
+        nat = np.where(pa, patches(kc + kr, kw), nat0)   # patch choices that depend on the whole surface stay as they were
     natv = np.zeros(inside.shape, bool)
     natv[shell] = nat
     log("waxy white on %.1f%% of the surface" % (100 * nat.mean()))
@@ -170,12 +176,13 @@ def generate(model, grid, p, log=print, look=None):
         ref = np.sort(score[~nat0])
         u = (np.searchsorted(ref, score[jm]) + 0.5) / max(ref.size, 1)
     d[jm] = np.interp(u, dU, dM)
-    if kc is not None:                        # painted: the jade evens out toward the look's typical depth
-        d[jm] = d[jm] * (1 - kc[jm]) + np.interp(0.5, dU, dM) * kc[jm]
+    if kc is not None:                        # kept clear: the jade evens out toward the look's typical depth;
+        a, b = kc[jm], kr[jm]                 # rich: toward its deepest
+        d[jm] = d[jm] * (1 - a - b) + np.interp(0.5, dU, dM) * a + max(dM) * b
     if nat.any() and p["feather"] > 0:
         dn, _ = cKDTree(SP[nat]).query(SP[jm], distance_upper_bound=p["feather"])
         if kc is not None and nat0.any():     # outside the painting, thin toward the white as unpainted
-            out = kc[jm] == 0
+            out = ~pa[jm]
             dn[out] = cKDTree(SP[nat0]).query(SP[jm][out], distance_upper_bound=p["feather"])[0]
         dn = np.minimum(dn, p["feather"]) / p["feather"]
         d[jm] = np.minimum(d[jm], dM[0] + (dM[-1] - dM[0]) * dn)
@@ -196,7 +203,7 @@ def generate(model, grid, p, log=print, look=None):
 
     okv = okv_all = accent_ok(nat0)           # where accents could go without painting: shares are taken from it,
     if kc is not None:                        # so nothing changes outside the painting
-        okv = np.where(kc > 0, accent_ok(nat), okv_all) & (kc < 1)   # full strength: no accent at all
+        okv = np.where(pa, accent_ok(nat), okv_all) & (kc < 1)   # kept clear at full strength: no accent at all
 
     def keep_big(vm):
         vv = np.zeros(inside.shape, bool)
@@ -256,9 +263,15 @@ def generate(model, grid, p, log=print, look=None):
             if vm.any():
                 prof = np.clip((rs - thr) / max(1e-6, rs[vm].max() - thr), 0, 1)
                 g[vm] = VMIN + (VMAX - VMIN) * prof[vm] ** 0.7
-    if kc is not None and kc.any():           # part strength: accent veins and spots thinner (paler), thin ones gone
-        g = (g * (1 - np.clip(kc, 0, 1))).astype(np.float32)
-        g[g < 0.1] = 0
+    if kc is not None:
+        if kc.any():                          # kept clear: accent veins and spots thinner (paler), thin ones gone
+            g = (g * (1 - np.clip(kc, 0, 1))).astype(np.float32)
+            g[g < 0.1] = 0
+        rich = (kr > 0) & ~nat & room         # rich: accent spreads under the whole area, thicker with the strength
+        if rich.any():
+            g[rich] = np.maximum(g[rich], (VMAX * kr[rich]).astype(np.float32))
+            g[g < 0.1] = 0
+            vprof[rich] = np.maximum(vprof[rich], kr[rich])
         vprof[g == 0] = 0
     log("accent on %.1f%% of the surface" % (100 * (g > 0).mean()))
     del val, wgt

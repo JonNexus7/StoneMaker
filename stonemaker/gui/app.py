@@ -707,15 +707,33 @@ class MainWindow(QMainWindow):
             b.setFocusPolicy(Qt.NoFocus)
             b.toggled.connect(lambda on, k=key: (self.settings.setValue(k, on), self.redraw()))
             vbar.addWidget(b)
-        self.paint_btn = QPushButton("Keep clear")
+        self.paint_btn = QPushButton("Paint")
         self.paint_btn.setCheckable(True)
         self.paint_btn.setFixedHeight(26)
         self.paint_btn.setFocusPolicy(Qt.NoFocus)
-        self.paint_btn.setToolTip("Paint areas that should stay plain: no veins, black flakes or spots there (a face, "
-                                  "eyes, hands). Drag on the model to paint, Shift-drag to erase, Ctrl + wheel or [ and ] change the brush size. "
-                                  "Right-drag (or Alt + drag) turns the view; the wheel zooms.")
+        self.paint_btn.setToolTip("Paint where the look should change: Keep clear for plain areas with no veins, black "
+                                  "flakes or spots (a face, eyes, hands), White toward the look's lightest part, Rich "
+                                  "for more pattern and deeper colour. Drag on the model to paint, Shift-drag to erase, "
+                                  "Ctrl + wheel or [ and ] change the brush size. Right-drag (or Alt + drag) turns the "
+                                  "view; the wheel zooms.")
         self.paint_btn.toggled.connect(self._paint_mode)
         vbar.addWidget(self.paint_btn)
+        from ..paint import BRUSHES
+        from .painting import TINTS
+        from PySide6.QtGui import QPixmap
+        self.brush_box = QComboBox()
+        for name, tint in zip(BRUSHES, TINTS):
+            pm = QPixmap(12, 12)
+            pm.fill(QColor(*[int(v) for v in tint]))
+            self.brush_box.addItem(QIcon(pm), name)
+        self.brush_box.setToolTip("Which brush: Keep clear (plain: no veins, flakes or spots), White (toward the "
+                                  "look's lightest: white feldspar, the lighter of marble's body and veins, jade's "
+                                  "waxy white) or Rich (more pattern: black grains, wider veins, deeper green jade). "
+                                  "The last stroke wins where brushes overlap. Keys C, W and R pick them.")
+        self.brush_box.setFixedHeight(26)
+        self.brush_box.setFocusPolicy(Qt.NoFocus)
+        self.brush_box.hide()
+        vbar.addWidget(self.brush_box)
         self.brush_spin = QDoubleSpinBox()
         self.brush_spin.setRange(0.5, 50)
         self.brush_spin.setDecimals(1)
@@ -731,9 +749,10 @@ class MainWindow(QMainWindow):
         self.strength_spin.setValue(100)
         self.strength_spin.setSuffix(" %")
         self.strength_spin.setPrefix("Strength ")
-        self.strength_spin.setToolTip("How much of the dark pattern the brush takes away. 100%: none left (plain). "
-                                      "Less leaves some: granite keeps that share of its dark grains, marble and jade "
-                                      "veins get thinner. Keys 1-9 set 10-90%, 0 sets 100%, as in Photoshop.")
+        self.strength_spin.setToolTip("How far the brush moves the look. Keep clear at 100%: no pattern left (plain); "
+                                      "less leaves some (granite keeps that share of its dark grains, veins get "
+                                      "thinner). White and Rich likewise go part of the way. Keys 1-9 set 10-90%, 0 "
+                                      "sets 100%, as in Photoshop.")
         self.strength_spin.setFixedHeight(26)
         self.strength_spin.hide()
         vbar.addWidget(self.strength_spin)
@@ -750,6 +769,9 @@ class MainWindow(QMainWindow):
         for k in range(10):                                   # strength: 1-9 for 10-90%, 0 for 100%, as in Photoshop
             sc = QShortcut(QKeySequence(str(k)), self)
             sc.activated.connect(lambda k=k: self._strength_key(k))
+        for i, key in enumerate("CWR"):                       # brush: C keep clear, W white, R rich
+            sc = QShortcut(QKeySequence(key), self)
+            sc.activated.connect(lambda i=i: self._brush_key(i))
         vl.addLayout(vbar)
         self.plotter = QtInteractor(view_holder)
         self.plotter.set_background("#ececec")
@@ -1183,13 +1205,14 @@ class MainWindow(QMainWindow):
             return
         if on and self.brush_spin.value() == 4.0 and self.mesh_bounds is not None:
             self.brush_spin.setValue(round(max(1.0, 0.03 * self._model_size()), 1))   # about 3% of the model
+        self.brush_box.setVisible(on)
         self.brush_spin.setVisible(on)
         self.strength_spin.setVisible(on)
         self.paint_clear_btn.setVisible(on)
         self.painter.set_on(on)
         if on:
-            self.statusBar().showMessage("Painting: drag to mark areas to keep plain, Shift-drag to erase, Ctrl + wheel "
-                                         "for the brush size, right-drag (or Alt + drag) to turn the view.")
+            self.statusBar().showMessage("Painting: drag to paint with the chosen brush (C, W, R), Shift-drag to erase, "
+                                         "Ctrl + wheel for the brush size, right-drag (or Alt + drag) to turn the view.")
 
     def _brush_step(self, f):
         if self.paint_btn.isChecked():
@@ -1202,13 +1225,18 @@ class MainWindow(QMainWindow):
             self.strength_spin.setValue(100 if k == 0 else 10 * k)
             self.statusBar().showMessage("Brush strength %d%%" % self.strength_spin.value(), 1500)
 
+    def _brush_key(self, i):
+        if self.paint_btn.isChecked() and not isinstance(QApplication.focusWidget(), (QLineEdit, QSpinBox, QDoubleSpinBox)):
+            self.brush_box.setCurrentIndex(i)
+            self.statusBar().showMessage("Brush: %s" % self.brush_box.currentText(), 1500)
+
     def _clear_painting(self):
         if self.painter.dabs and QMessageBox.question(self, APP, "Clear the painting on this model?") == QMessageBox.Yes:
             self.painter.clear()
 
     def painting_changed(self):
         n = len(self.painter.dabs)
-        self.paint_btn.setText("Keep clear •" if n else "Keep clear")
+        self.paint_btn.setText("Paint •" if n else "Paint")
         self.request_preview()
 
     def calibrate(self):
@@ -1321,7 +1349,7 @@ class MainWindow(QMainWindow):
     def set_model(self, path, label=None):
         self.model_path = path
         self.painter.open(path)
-        self.paint_btn.setText("Keep clear •" if self.painter.dabs else "Keep clear")
+        self.paint_btn.setText("Paint •" if self.painter.dabs else "Paint")
         self.model_label.setText(label or Path(path).name)
         self.first_view = True
         self.load_display()

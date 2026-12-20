@@ -121,12 +121,49 @@ def test_dragging_the_brush_paints_a_continuous_stroke():
     from types import SimpleNamespace
     from stonemaker.gui.painting import Painter
     spin = lambda v: SimpleNamespace(value=lambda: v)                    # noqa: E731
-    win = SimpleNamespace(brush_spin=spin(2.0), strength_spin=spin(60), scale_spin=spin(100))
+    win = SimpleNamespace(brush_spin=spin(2.0), strength_spin=spin(60), scale_spin=spin(100),
+                          brush_box=SimpleNamespace(currentIndex=lambda: 2))
     pa = Painter(win)
     pts = np.random.default_rng(0).uniform(-10, 10, (2000, 3))
-    pa.vtree, pa.painted, pa._apply = cKDTree(pts), np.zeros(len(pts)), lambda: None
+    pa.vtree, pa.painted, pa._apply = cKDTree(pts), np.zeros((len(pts), 3)), lambda: None
     up = np.array([0.0, 0.0, 1.0])
     pa._dab((np.array([0.0, 0, 0]), up))                                 # button down
     pa._dab((np.array([5.0, 0, 0]), up))                                 # a quick drag
     assert paint.valid(pa.dabs) and len(pa.dabs) > 3
-    assert max(d[0] for d in pa.dabs) == 5.0 and all(d[4:] == [0, 0, 1, 0.6] for d in pa.dabs)
+    assert max(d[0] for d in pa.dabs) == 5.0 and all(d[4:] == [0, 0, 1, 0.6, 2] for d in pa.dabs)
+    assert pa.painted[:, 2].max() == 0.6 and pa.painted[:, :2].max() == 0
+
+
+def test_the_last_stroke_wins_where_brushes_overlap():
+    P = np.array([[0.0, 0, 0], [4.0, 0, 0], [20.0, 0, 0]])
+    rich = [0, 0, 0, 5, 0, 0, 1, 1.0, paint.RICH]
+    white = [1, 0, 0, 1.5, 0, 0, 1, 0.5, paint.WHITE]
+    F = paint.fields(P, [rich, white])
+    assert np.allclose(F[:, 0], [0, 0.5, 0])                             # white over rich: white, at its strength
+    assert np.allclose(F[:, 1], [0, 0, 1])                               # rich where white didn't reach
+    assert not F[:, 2].any()                                             # nothing far away
+    assert np.allclose(paint.fields(P, [white, rich])[:, 0], [0, 0, 1])  # the other way round: rich
+    assert paint.valid([rich, white]) and not paint.valid([rich[:8] + [3]])
+
+
+def _top_colours(preset, brush, s=1.0):
+    import copy
+    from stonemaker.presets import load_preset
+    from stonemaker.preview import display_mesh, make_preview
+    path = _dome()
+    disp = display_mesh(path)
+    V = np.asarray(disp.vertices)
+    top = np.linalg.norm(V[:, :2], axis=1) < 3.5
+    r = copy.deepcopy(load_preset(preset))
+    if brush is not None:
+        r.params["keep_clear"] = [[0, 0, 13, 5, 0, 0, 1, s, brush]]
+    return np.asarray(make_preview(path, r, 1.0, display=disp).colors)[:, :3][top].astype(float)
+
+
+@pytest.mark.parametrize("preset", ["granite/salt-and-pepper", "marble/bardiglio", "marble/nero-marquina",
+                                    "jade/moss-in-snow", "jade/celadon"])
+def test_white_is_lighter_and_rich_darker(preset):
+    lum = lambda c: c.mean()                                             # noqa: E731
+    plain, white, rich = (_top_colours(preset, b) for b in (None, paint.WHITE, paint.RICH))
+    assert lum(white) > lum(plain) - 1 and lum(rich) < lum(plain) + 1
+    assert lum(white) - lum(rich) > 25
