@@ -76,7 +76,7 @@ class Painter:
         self.painted = np.zeros(self.mesh.n_points, bool)
         if self.on and self.dabs:
             for d in self.dabs_now():
-                self.painted[self.vtree.query_ball_point(d[:3], d[3] * 0.8)] = True
+                self.painted[self.vtree.query_ball_point(d[:3], d[3])] = True       # what's fully clear
         self._apply()
 
     def _apply(self):
@@ -201,7 +201,7 @@ class Painter:
             return
         self.erasing = bool(iren.GetShiftKey())
         self.stroke = None
-        self._dab(self._pick())
+        self._dab(self._pick(normal=True))
 
     def _move(self, obj, event):
         if self._rotating or self._cube:
@@ -213,7 +213,7 @@ class Painter:
         if self.stroke is None and not self._pressed:
             obj.OnMouseMove()            # not painting: let the view respond as usual (the middle button pans)
             return
-        self._dab(None if hit is None else hit[0])
+        self._dab(hit)
 
     def _up(self, obj, event):
         if self._cube:
@@ -228,10 +228,12 @@ class Painter:
             self.stroke = None
             self._changed()
 
-    def _dab(self, p):
+    def _dab(self, hit):
+        """hit: (point, surface normal) under the cursor, or None."""
         self._pressed = True
-        if p is None:
+        if hit is None:
             return
+        p, n = hit
         r = self.win.brush_spin.value()
         s = self.scale()
         if self.erasing:
@@ -251,8 +253,8 @@ class Painter:
         for q in pts:
             if len(self.dabs) >= paint.MAX_DABS:
                 break
-            self.dabs.append([float(q[0] / s), float(q[1] / s), float(q[2] / s), float(r / s)])
-            self.painted[self.vtree.query_ball_point(q, r * 0.8)] = True
+            self.dabs.append([float(q[0] / s), float(q[1] / s), float(q[2] / s), float(r / s)] + [float(v) for v in n])
+            self.painted[self.vtree.query_ball_point(q, r)] = True
         self.stroke = p
         self._apply()
 

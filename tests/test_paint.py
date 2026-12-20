@@ -7,17 +7,27 @@ from stonemaker import paint
 from stonemaker.recipe import Recipe, RecipeError
 
 
-def test_mask_is_clear_inside_frays_at_the_rim_and_stops_beyond():
-    P = np.stack(np.meshgrid(np.linspace(-6, 6, 121), np.linspace(-6, 6, 121), [0.0]), -1).reshape(-1, 3)
-    m = paint.mask(P, [[0, 0, 0, 5]])
+def test_mask_is_clear_inside_frays_just_outside_and_stops_beyond():
+    P = np.stack(np.meshgrid(np.linspace(-8, 8, 161), np.linspace(-8, 8, 161), [0.0]), -1).reshape(-1, 3)
     r = np.linalg.norm(P, axis=1)
-    assert m[r < 2.9].all() and not m[r > 5].any()
-    assert 0.05 < m[(r > 3.2) & (r < 4.8)].mean() < 0.95          # an irregular edge, not a hard circle
+    for dab in ([0, 0, 0, 5], [0, 0, 0, 5, 0, 0, 1]):
+        m = paint.mask(P, [dab])
+        assert m[r <= 5].all() and not m[r > 5 * (1 + paint.FRAY)].any()     # clear where the brush showed
+        assert 0.05 < m[(r > 5.3) & (r < 6.5)].mean() < 0.95               # an irregular edge just outside it
     assert not paint.mask(P, []).any()
 
 
+def test_a_dab_clears_straight_down_under_the_painted_surface():
+    """A small brush on the surface (facing +z) clears the layers under it too: a black flake 1.5 mm down, right
+    under the painted spot, is outside a 1 mm ball around the dab but inside its column."""
+    below = np.array([[0.0, 0.0, -1.5], [0.0, 0.0, -4.0], [0.5, 0.0, -2.0]])
+    assert paint.mask(below, [[0, 0, 0, 1.0, 0, 0, 1]]).all()
+    assert not paint.mask(below, [[0, 0, 0, 1.0]])[:2].any()                # an old dab without a direction: a ball
+    assert not paint.mask(np.array([[0.0, 0.0, -9.0], [0.0, 0.0, 2.0]]), [[0, 0, 0, 1.0, 0, 0, 1]]).any()
+
+
 def test_valid_and_recipes_accept_only_proper_painting():
-    assert paint.valid([[1, 2, 3, 4]]) and paint.valid([])
+    assert paint.valid([[1, 2, 3, 4]]) and paint.valid([[1, 2, 3, 4, 0, 0, 1]]) and paint.valid([])
     assert not paint.valid([[1, 2, 3]]) and not paint.valid([[1, 2, 3, -1]]) and not paint.valid("x")
     Recipe("granite", {"keep_clear": [[0, 0, 13, 5]]})
     with pytest.raises(RecipeError):
@@ -34,6 +44,7 @@ def test_saved_per_model_by_contents(tmp_path, monkeypatch):
     paint.save(a, [])
     assert paint.load(a) == []
     assert paint.scaled([[1, 2, 3, 4]], 2.0) == [[2, 4, 6, 8]]
+    assert paint.scaled([[1, 2, 3, 4, 0, 0, 1]], 2.0) == [[2, 4, 6, 8, 0, 0, 1]]        # directions don't scale
 
 
 def _dome():
@@ -60,13 +71,13 @@ def test_painting_keeps_the_area_plain_and_changes_nothing_else(preset):
     path = _dome()
     disp = display_mesh(path)
     V = np.asarray(disp.vertices)
-    dist = np.linalg.norm(V - [0, 0, 13], axis=1)
+    dist = np.linalg.norm(V[:, :2], axis=1)                              # across the dome from the painted top
     r = load_preset(preset)
     a = np.asarray(make_preview(path, r, 1.0, display=disp).colors)[:, :3].astype(float)
     r2 = copy.deepcopy(r)
-    r2.params["keep_clear"] = [[0, 0, 13, 7]]
+    r2.params["keep_clear"] = [[0, 0, 13, 5, 0, 0, 1]]                  # a 5 mm dab on top, surface facing up
     b = np.asarray(make_preview(path, r2, 1.0, display=disp).colors)[:, :3].astype(float)
-    assert np.abs(a[dist > 8] - b[dist > 8]).max() < 1e-6               # untouched outside the painting
+    assert np.abs(a[dist > 8.5] - b[dist > 8.5]).max() < 1e-6           # untouched beyond the painting and its fray
     plain = r2.params.copy()
     plain["features"] = [] if r.engine == "marble" else plain.get("features")
     if r.engine == "granite":                                            # no black flakes in the painted area
