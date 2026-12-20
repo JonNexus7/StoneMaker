@@ -18,6 +18,7 @@ except ImportError:                      # older VTK
 
 from .. import paint
 
+ERASE = 3                               # the brush picker's last entry: erase any painting
 TINTS = np.array([[70, 140, 235], [245, 185, 40], [215, 60, 200]], float)   # keep clear, white, rich
 TINT_SHARE = 0.45
 
@@ -155,7 +156,7 @@ class Painter:
         b = np.cross(n, a)
         t = np.linspace(0, 2 * np.pi, 65)
         pts = p + n * 0.05 * r + r * (np.outer(np.cos(t), a) + np.outer(np.sin(t), b))
-        erasing = bool(self.win.plotter.iren.interactor.GetShiftKey())
+        erasing = bool(self.win.plotter.iren.interactor.GetShiftKey()) or self._erase_brush()
         if self.ring_actor is None:
             self.ring = pv.lines_from_points(pts)
             self.ring_actor = self.win.plotter.add_mesh(self.ring, color="#2f6fd6", line_width=2, pickable=False,
@@ -163,7 +164,7 @@ class Painter:
         else:
             self.ring.points[:] = pts
             self.ring.Modified()
-        tint = TINTS[self.win.brush_box.currentIndex()] * 0.8 / 255   # the brush's colour, red while erasing
+        tint = TINTS[min(self.win.brush_box.currentIndex(), 2)] * 0.8 / 255   # the brush's colour, red erasing
         self.ring_actor.GetProperty().SetColor((0.85, 0.2, 0.2) if erasing else tuple(tint))
         self.ring_actor.SetVisibility(True)
         self.win.plotter.render()
@@ -195,6 +196,10 @@ class Painter:
             n = -n
         return p, n / (np.linalg.norm(n) + 1e-12)
 
+    def _erase_brush(self):
+        """True if the Erase brush is picked (Shift-drag erases with any brush)."""
+        return self.win.brush_box.currentIndex() == ERASE
+
     def refresh_ring(self):
         """Redraw the brush outline where the cursor last was (after the size changes from the keyboard)."""
         self._show_ring(self.last_hit)
@@ -219,7 +224,7 @@ class Painter:
         if iren.GetAltKey():                                       # Alt + left-drag turns the view (trackpads)
             self._rot_down(obj, event)
             return
-        self.erasing = bool(iren.GetShiftKey())
+        self.erasing = bool(iren.GetShiftKey()) or self._erase_brush()
         self.stroke = None
         self._dab(self._pick(normal=True))
 

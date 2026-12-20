@@ -204,3 +204,26 @@ def test_a_painting_can_mix_dabs_from_older_versions(tmp_path, monkeypatch):
     model.write_bytes(b"solid m")
     paint.save(model, [old, rich])
     assert paint.load(model) == [old + [paint.CLEAR], rich]             # loaded with all nine numbers
+
+
+def test_the_erase_brush_takes_painting_away():
+    pytest.importorskip("vtkmodules")
+    from types import SimpleNamespace
+    from stonemaker.gui.painting import ERASE, Painter
+    spin = lambda v: SimpleNamespace(value=lambda: v)                    # noqa: E731
+    pick = SimpleNamespace(i=2)
+    win = SimpleNamespace(brush_spin=spin(2.0), strength_spin=spin(100), scale_spin=spin(100),
+                          brush_box=SimpleNamespace(currentIndex=lambda: pick.i), painting_changed=lambda: None)
+    pa = Painter(win)
+    pts = np.random.default_rng(2).uniform(-10, 10, (2000, 3))
+    pa.vtree, pa.painted, pa._apply = cKDTree(pts), np.zeros((len(pts), 3)), lambda: None
+    up = np.array([0, 0, 1.0])
+    pa._dab((np.array([0.0, 0, 0]), up))
+    pa._dab((np.array([8.0, 0, 0]), up))
+    pa.stroke = None
+    pick.i = ERASE
+    assert pa._erase_brush()
+    pa.erasing = pa._erase_brush()
+    pa.mesh = None                                                       # (no mesh: no tint to redraw)
+    pa._dab((np.array([0.0, 0, 0]), up))
+    assert len(pa.dabs) and all(d[0] > 2 for d in pa.dabs)               # the dabs at the start are gone

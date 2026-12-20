@@ -730,10 +730,14 @@ class MainWindow(QMainWindow):
             pm = QPixmap(12, 12)
             pm.fill(QColor(*[int(v) for v in tint]))
             self.brush_box.addItem(QIcon(pm), name)
+        pm = QPixmap(12, 12)
+        pm.fill(QColor(217, 51, 51))
+        self.brush_box.addItem(QIcon(pm), "Erase")
         self.brush_box.setToolTip("Which brush: Keep clear (plain: no veins, flakes or spots), White (toward the "
                                   "look's lightest: white feldspar, the lighter of marble's body and veins, jade's "
                                   "waxy white) or Rich (more pattern: black grains, wider veins, deeper green jade). "
-                                  "The last stroke wins where brushes overlap. Keys C, W and R pick them.")
+                                  "The last stroke wins where brushes overlap. Erase takes away any painting (as Shift-drag "
+                                  "does with any brush). Keys C, W, R and E pick them.")
         self.brush_box.setFixedHeight(26)
         self.brush_box.setFocusPolicy(Qt.NoFocus)
         self.brush_box.hide()
@@ -774,7 +778,7 @@ class MainWindow(QMainWindow):
         for k in range(10):                                   # strength: 1-9 for 10-90%, 0 for 100%, as in Photoshop
             sc = QShortcut(QKeySequence(str(k)), self)
             sc.activated.connect(lambda k=k: self._strength_key(k))
-        for i, key in enumerate("CWR"):                       # brush: C keep clear, W white, R rich
+        for i, key in enumerate("CWRE"):                      # brush: C keep clear, W white, R rich, E erase
             sc = QShortcut(QKeySequence(key), self)
             sc.activated.connect(lambda i=i: self._brush_key(i))
         vl.addLayout(vbar)
@@ -1219,7 +1223,7 @@ class MainWindow(QMainWindow):
         self.paint_clear_btn.setVisible(on)
         self.painter.set_on(on)
         if on:
-            self.statusBar().showMessage("Painting: drag to paint with the chosen brush (C, W, R), Shift-drag to erase, "
+            self.statusBar().showMessage("Painting: drag to paint with the chosen brush (C, W, R; E erases), Shift-drag to erase, "
                                          "Ctrl + wheel for the brush size, right-drag (or Alt + drag) to turn the view.")
 
     def _brush_step(self, f):
