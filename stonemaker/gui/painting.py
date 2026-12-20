@@ -35,6 +35,7 @@ class Painter:
         self.base = None
         self.vtree = None
         self.painted = None
+        self.dirty = []                  # (point, radius) changed by the current stroke, to redraw the tint there
         self.style = None
         self.old_style = None
         self.locator = None              # fast lookups of the surface under the cursor
@@ -72,13 +73,27 @@ class Painter:
         self.ring_actor = None           # the view was cleared with the old mesh
         self._recolour()
 
-    def _recolour(self):
+    def _recolour(self, region=None):
+        """Work out the tint from the painting: everywhere, or only around region (a list of (point, radius) where
+        dabs were added or taken away since the last time), which is much quicker after a stroke."""
+        self.dirty = []
         if self.mesh is None:
             return
-        self.painted = np.zeros((self.mesh.n_points, 3))           # strength per vertex and brush, 0-1
-        if self.on and self.dabs:
-            self.painted = paint.fields(np.asarray(self.mesh.points), self.dabs_now()).T
+        if region is None or self.painted is None or len(self.painted) != self.mesh.n_points:
+            self.painted = np.zeros((self.mesh.n_points, 3))       # strength per vertex and brush, 0-1
+            if self.on and self.dabs:
+                self.painted = paint.fields(np.asarray(self.mesh.points), self.dabs_now()).T
+        elif region:
+            c = np.array([q for q, _ in region])
+            rad = np.array([r for _, r in region])
+            i = np.unique(np.concatenate([np.asarray(j, int) for j in self.vtree.query_ball_point(c, rad)]))
+            if len(i):
+                self.painted[i] = paint.fields(np.asarray(self.mesh.points)[i], self.dabs_now()).T
         self._apply()
+
+    def _reach(self, r):
+        """How far from a dab's centre its painting can reach: the fray, and the column straight into the model."""
+        return r * (1 + paint.FRAY) + paint.REACH
 
     def _apply(self):
         c = self.base.copy()
@@ -242,10 +257,10 @@ class Painter:
         br = self.win.brush_box.currentIndex()
         s = self.scale()
         if self.erasing:
-            keep = [d for d in self.dabs if np.linalg.norm(np.array(d[:3]) * s - p) > r]
-            if len(keep) != len(self.dabs):
-                self.dabs = keep
-                self._recolour()
+            gone = [d for d in self.dabs if np.linalg.norm(np.array(d[:3]) * s - p) <= r]
+            if gone:
+                self.dabs = [d for d in self.dabs if np.linalg.norm(np.array(d[:3]) * s - p) > r]
+                self._recolour([(np.array(d[:3]) * s, self._reach(d[3] * s)) for d in gone])
             self.stroke = p
             return
         pts = [p]
@@ -263,11 +278,12 @@ class Painter:
             i = self.vtree.query_ball_point(q, r)
             self.painted[i] = 0                  # the last stroke wins
             self.painted[i, br] = st
+            self.dirty.append((q, self._reach(r)))
         self.stroke = p
         self._apply()
 
     def _changed(self):
         if self.model:
             paint.save(self.model, self.dabs)
-        self._recolour()
+        self._recolour(self.dirty if self.dabs else None)   # only around this stroke
         self.win.painting_changed()

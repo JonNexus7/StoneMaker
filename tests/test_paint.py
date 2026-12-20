@@ -167,3 +167,25 @@ def test_white_is_lighter_and_rich_darker(preset):
     plain, white, rich = (_top_colours(preset, b) for b in (None, paint.WHITE, paint.RICH))
     assert lum(white) > lum(plain) - 1 and lum(rich) < lum(plain) + 1
     assert lum(white) - lum(rich) > 25
+
+
+def test_after_a_stroke_the_tint_is_redrawn_only_nearby_and_matches_a_full_redraw():
+    pytest.importorskip("vtkmodules")
+    from types import SimpleNamespace
+    from stonemaker.gui.painting import Painter
+    spin = lambda v: SimpleNamespace(value=lambda: v)                    # noqa: E731
+    win = SimpleNamespace(brush_spin=spin(2.0), strength_spin=spin(70), scale_spin=spin(100),
+                          brush_box=SimpleNamespace(currentIndex=lambda: 1), painting_changed=lambda: None)
+    pa = Painter(win)
+    pts = np.random.default_rng(1).uniform(-20, 20, (4000, 3))
+    pa.mesh = SimpleNamespace(n_points=len(pts), points=pts)
+    pa.vtree, pa._apply, pa.on = cKDTree(pts), lambda: None, True
+    pa.dabs = [[-15.0, 0, 0, 3, 0, 0, 1, 1.0, 2]]
+    pa._recolour()
+    pa._dab((np.array([0.0, 0, 0]), np.array([0, 0, 1.0])))
+    pa._dab((np.array([6.0, 0, 0]), np.array([0, 0, 1.0])))
+    pa.stroke = None
+    pa._changed()
+    quick = pa.painted.copy()
+    pa._recolour()
+    assert np.allclose(quick, pa.painted) and quick[:, 1].max() == 0.7 and quick[:, 2].max() == 1.0
