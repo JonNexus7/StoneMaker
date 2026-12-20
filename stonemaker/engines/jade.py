@@ -68,6 +68,12 @@ def generate(model, grid, p, log=print, look=None):
     nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-9
     del sm
     log("surface voxels %d" % len(SP))
+    kc = None                                 # keep clear: how strongly each surface voxel is painted, 0-1
+    if p.get("keep_clear"):
+        from ..paint import strength
+        kc = strength(SP, p["keep_clear"])
+        if not kc.any():
+            kc = None
 
     # ---- cloud pattern on the surface ----
     size = p["size_mm"] if p["size_mm"] else max(4.0, p["size_frac"] * ext.max())
@@ -93,61 +99,84 @@ def generate(model, grid, p, log=print, look=None):
     np.maximum.at(reach, idx[inside], np.minimum(t[inside], 4.5))
     reach = ndimage.maximum_filter(reach.reshape(inside.shape), size=int(round(1.0 / h)) | 1)[shell]
     can_nat = (reach >= p["nat_skin"] + 0.8) & (SP[:, 2] > lo[2])          # never on the bed face
-    if p["nat_share"] > 0 and can_nat.any():
-        nat = (smooth <= np.quantile(smooth[can_nat], min(0.98, p["nat_share"] / max(can_nat.mean(), 1e-3)))) & can_nat
-    else:
-        nat = np.zeros(len(SP), bool)
+    def patches(cut):
+        """The waxy-white patches on the surface; cut: keep-clear strength per surface voxel, or None."""
+        if p["nat_share"] > 0 and can_nat.any():
+            thr = np.quantile(smooth[can_nat], min(0.98, p["nat_share"] / max(can_nat.mean(), 1e-3)))
+            nat = (smooth <= thr) & can_nat
+            if cut is not None:                   # painted: white patches shrink toward their centres, gone at full
+                nat &= smooth <= thr - cut * (thr - smooth.min() + 1e-6)
+        else:
+            nat = np.zeros(len(SP), bool)
+        natv = np.zeros(inside.shape, bool)
+        natv[shell] = nat
+        r = max(1, int(round(p["min_w"] / 2 / h)))
+        band = ndimage.binary_dilation(shell, iterations=r + 1)
+        op = ball_opening(natv | (ndimage.binary_dilation(natv, iterations=r + 1) & band
+                                  & ~ndimage.binary_dilation(~natv & shell, iterations=r + 1)), r)
+        natv = op & shell
+        del op, band
+        lab, n = ndimage.label(natv, structure=np.ones((3, 3, 3)))
+        if n:
+            sz = ndimage.sum(natv, lab, range(1, n + 1)) * h * h
+            natv = np.isin(lab, 1 + np.nonzero(sz >= 3 * p["min_patch"] ** 2)[0])
+        holes = shell & ~natv
+        lab, n = ndimage.label(holes, structure=np.ones((3, 3, 3)))
+        if n:
+            sz = ndimage.sum(holes, lab, range(1, n + 1)) * h * h
+            natv |= np.isin(lab, 1 + np.nonzero(sz < 3 * p["min_w"] ** 2)[0])
+        del lab, holes
+        nat = natv[shell]
+        # dithered patch edges
+        D = p["dither"]
+        if D > 0 and nat.any() and (~nat).any():
+            din, _ = cKDTree(SP[~nat]).query(SP[nat], distance_upper_bound=D)
+            dout, _ = cKDTree(SP[nat]).query(SP[~nat], distance_upper_bound=D)
+            sd = np.empty(len(SP), np.float32)
+            sd[nat] = np.minimum(din, D)
+            sd[~nat] = -np.minimum(dout, D)
+            bnd = np.abs(sd) < D
+            pw = np.clip(0.5 + 0.5 * sd / D, 0, 1)
+            fn = vnoise(P[bnd] / 0.7 + 71.3) + 0.5 * vnoise(P[bnd] / 0.35 + 13.9)
+            u = np.empty(bnd.sum())
+            u[np.argsort(fn)] = (np.arange(bnd.sum()) + 0.5) / max(bnd.sum(), 1)
+            newn = nat.copy()
+            newn[bnd] = u < pw[bnd]
+            newn &= can_nat | nat
+            nat = newn
+            natv[:] = False
+            natv[shell] = nat
+        if cut is not None:                       # filling and dithering never bring white back where fully painted
+            nat &= cut < 1
+        return nat
+
     log("thin-part rule: waxy white allowed on %.0f%% of the surface" % (100 * can_nat.mean()))
+    nat0 = nat = patches(None)
+    if kc is not None:                        # painted: worked out again, and used only where the brush reaches, so
+        nat = np.where(kc > 0, patches(kc), nat0)   # patch choices that depend on the whole surface stay as they were
     natv = np.zeros(inside.shape, bool)
     natv[shell] = nat
-    r = max(1, int(round(p["min_w"] / 2 / h)))
-    band = ndimage.binary_dilation(shell, iterations=r + 1)
-    op = ball_opening(natv | (ndimage.binary_dilation(natv, iterations=r + 1) & band
-                              & ~ndimage.binary_dilation(~natv & shell, iterations=r + 1)), r)
-    natv = op & shell
-    del op, band
-    lab, n = ndimage.label(natv, structure=np.ones((3, 3, 3)))
-    if n:
-        sz = ndimage.sum(natv, lab, range(1, n + 1)) * h * h
-        natv = np.isin(lab, 1 + np.nonzero(sz >= 3 * p["min_patch"] ** 2)[0])
-    holes = shell & ~natv
-    lab, n = ndimage.label(holes, structure=np.ones((3, 3, 3)))
-    if n:
-        sz = ndimage.sum(holes, lab, range(1, n + 1)) * h * h
-        natv |= np.isin(lab, 1 + np.nonzero(sz < 3 * p["min_w"] ** 2)[0])
-    del lab, holes
-    nat = natv[shell]
-    # dithered patch edges
-    D = p["dither"]
-    if D > 0 and nat.any() and (~nat).any():
-        din, _ = cKDTree(SP[~nat]).query(SP[nat], distance_upper_bound=D)
-        dout, _ = cKDTree(SP[nat]).query(SP[~nat], distance_upper_bound=D)
-        sd = np.empty(len(SP), np.float32)
-        sd[nat] = np.minimum(din, D)
-        sd[~nat] = -np.minimum(dout, D)
-        bnd = np.abs(sd) < D
-        pw = np.clip(0.5 + 0.5 * sd / D, 0, 1)
-        fn = vnoise(P[bnd] / 0.7 + 71.3) + 0.5 * vnoise(P[bnd] / 0.35 + 13.9)
-        u = np.empty(bnd.sum())
-        u[np.argsort(fn)] = (np.arange(bnd.sum()) + 0.5) / max(bnd.sum(), 1)
-        newn = nat.copy()
-        newn[bnd] = u < pw[bnd]
-        newn &= can_nat | nat
-        nat = newn
-        natv[:] = False
-        natv[shell] = nat
     log("waxy white on %.1f%% of the surface" % (100 * nat.mean()))
 
     # ---- jade depth ----
     dU, dM = p["depth_u"], p["depth_mm"]
     d = np.zeros(len(SP), np.float32)
     jm = ~nat
-    o = np.argsort(score[jm])
-    u = np.empty(o.size)
-    u[o] = (np.arange(o.size) + 0.5) / max(o.size, 1)
+    if kc is None:
+        o = np.argsort(score[jm])
+        u = np.empty(o.size)
+        u[o] = (np.arange(o.size) + 0.5) / max(o.size, 1)
+    else:                                     # ranked among the unpainted jade, so depths elsewhere don't shift
+        ref = np.sort(score[~nat0])
+        u = (np.searchsorted(ref, score[jm]) + 0.5) / max(ref.size, 1)
     d[jm] = np.interp(u, dU, dM)
+    if kc is not None:                        # painted: the jade evens out toward the look's typical depth
+        d[jm] = d[jm] * (1 - kc[jm]) + np.interp(0.5, dU, dM) * kc[jm]
     if nat.any() and p["feather"] > 0:
         dn, _ = cKDTree(SP[nat]).query(SP[jm], distance_upper_bound=p["feather"])
+        if kc is not None and nat0.any():     # outside the painting, thin toward the white as unpainted
+            out = kc[jm] == 0
+            dn[out] = cKDTree(SP[nat0]).query(SP[jm][out], distance_upper_bound=p["feather"])[0]
         dn = np.minimum(dn, p["feather"]) / p["feather"]
         d[jm] = np.minimum(d[jm], dM[0] + (dM[-1] - dM[0]) * dn)
     flat = nrm[:, 2] > np.cos(np.radians(p["flat_deg"]))
@@ -158,15 +187,16 @@ def generate(model, grid, p, log=print, look=None):
     VEDGE = p["vedge"]
     g = np.zeros(len(SP), np.float32)
     vprof = np.zeros(len(SP), np.float32)
-    dnat = cKDTree(SP[nat]).query(SP, distance_upper_bound=max(p["vnear"], 0.01))[0] if nat.any() else np.full(len(SP), np.inf)
     vsk_hi = VSKIN if p["vskin_max"] is None else p["vskin_max"]
-    okv = jm & (dnat > p["vnear"]) & (reach >= vsk_hi + VEDGE * (vmode == "marble") + VMAX + 0.6) & (SP[:, 2] > lo[2])
-    okv_all = okv                             # where accents could go without painting: shares are taken from it,
-    kc = None                                 # so painting changes nothing outside the painted area
-    if p.get("keep_clear"):
-        from ..paint import strength
-        kc = strength(SP, p["keep_clear"])
-        okv = okv & (kc < 1)                  # full strength: no accent at all
+    room = (reach >= vsk_hi + VEDGE * (vmode == "marble") + VMAX + 0.6) & (SP[:, 2] > lo[2])
+
+    def accent_ok(nm):
+        dn_ = cKDTree(SP[nm]).query(SP, distance_upper_bound=max(p["vnear"], 0.01))[0] if nm.any() else np.full(len(SP), np.inf)
+        return ~nm & (dn_ > p["vnear"]) & room
+
+    okv = okv_all = accent_ok(nat0)           # where accents could go without painting: shares are taken from it,
+    if kc is not None:                        # so nothing changes outside the painting
+        okv = np.where(kc > 0, accent_ok(nat), okv_all) & (kc < 1)   # full strength: no accent at all
 
     def keep_big(vm):
         vv = np.zeros(inside.shape, bool)
