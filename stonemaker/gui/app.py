@@ -712,7 +712,7 @@ class MainWindow(QMainWindow):
         self.paint_btn.setFixedHeight(26)
         self.paint_btn.setFocusPolicy(Qt.NoFocus)
         self.paint_btn.setToolTip("Paint areas that should stay plain: no veins, black flakes or spots there (a face, "
-                                  "eyes, hands). Drag on the model to paint, Shift-drag to erase, [ and ] change the brush size. While this is on, "
+                                  "eyes, hands). Drag on the model to paint, Shift-drag to erase, Ctrl + wheel or [ and ] change the brush size. While this is on, "
                                   "dragging paints instead of turning the view; the wheel still zooms.")
         self.paint_btn.toggled.connect(self._paint_mode)
         vbar.addWidget(self.paint_btn)
@@ -721,7 +721,7 @@ class MainWindow(QMainWindow):
         self.brush_spin.setDecimals(1)
         self.brush_spin.setSuffix(" mm")
         self.brush_spin.setValue(4.0)
-        self.brush_spin.setToolTip("Brush size (radius). [ and ] make it smaller and bigger.")
+        self.brush_spin.setToolTip("Brush size (radius). Ctrl + mouse wheel, or [ and ], make it smaller and bigger.")
         self.brush_spin.setFixedHeight(26)
         self.brush_spin.hide()
         vbar.addWidget(self.brush_spin)
@@ -1172,7 +1172,8 @@ class MainWindow(QMainWindow):
         self.paint_clear_btn.setVisible(on)
         self.painter.set_on(on)
         if on:
-            self.statusBar().showMessage("Painting: drag to mark areas to keep plain, Shift-drag to erase. "
+            self.statusBar().showMessage("Painting: drag to mark areas to keep plain, Shift-drag to erase, Ctrl + wheel "
+                                         "for the brush size. "
                                          "Click Keep clear again to turn the view.")
 
     def _brush_step(self, f):

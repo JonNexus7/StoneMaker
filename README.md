@@ -161,7 +161,7 @@ With your filaments measured, **Match this look to my filaments** (on by default
 
 ### Keep areas clear
 
-Veins and black flakes land wherever the pattern puts them, which can mean a dark vein across a statue's mouth. Click **Keep clear** above the preview and drag over the areas that should stay plain, such as a face, eyes or hands (Shift-drag erases; **[** and **]** change the brush size, which is also next to the button). There the look prints without veins, flakes or spots, and the pattern frays out naturally at the edge of the painted area; everywhere else stays exactly as it was. The painting belongs to the model, not the look: it's kept for that model and comes back whenever you open it, whichever look you choose.
+Veins and black flakes land wherever the pattern puts them, which can mean a dark vein across a statue's mouth. Click **Keep clear** above the preview and drag over the areas that should stay plain, such as a face, eyes or hands (a ring on the model shows the brush; Shift-drag erases; **Ctrl + mouse wheel**, as in Orca, or **[** and **]** change the brush size, which is also next to the button). There the look prints without veins, flakes or spots, and the pattern frays out naturally at the edge of the painted area; everywhere else stays exactly as it was. The painting belongs to the model, not the look: it's kept for that model and comes back whenever you open it, whichever look you choose.
 
 ## Recipes: save and share your settings
 
