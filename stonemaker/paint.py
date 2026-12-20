@@ -7,7 +7,6 @@ to the recipe it hands to the preview and Make 3MF as params["keep_clear"].
 import numpy as np
 from scipy.spatial import cKDTree
 
-from .noise import PermNoise
 
 KEY = "keep_clear"
 MAX_DABS = 20000
@@ -16,32 +15,37 @@ REACH = 6.0          # how deep a dab clears straight into the model (mm): below
 
 
 def valid(dabs):
-    """True if dabs is a list of [x, y, z, r] or [x, y, z, r, nx, ny, nz] (n: which way the surface faces there), with
-    r > 0, small enough to keep in a recipe."""
+    """True if dabs is a list of [x, y, z, r], [x, y, z, r, nx, ny, nz] or [x, y, z, r, nx, ny, nz, strength]
+    (n: which way the surface faces; strength 0-1, how much of the dark pattern is taken away), with r > 0, small
+    enough to keep in a recipe."""
     try:
         a = np.asarray(dabs, float)
     except (TypeError, ValueError):
         return False
     if a.size == 0:
         return True
-    return a.ndim == 2 and a.shape[1] in (4, 7) and len(a) <= MAX_DABS and np.isfinite(a).all() and (a[:, 3] > 0).all()
+    return (a.ndim == 2 and a.shape[1] in (4, 7, 8) and len(a) <= MAX_DABS and np.isfinite(a).all()
+            and (a[:, 3] > 0).all() and (a.shape[1] < 8 or ((a[:, 7] > 0) & (a[:, 7] <= 1)).all()))
 
 
-def mask(P, dabs):
-    """True where points P (n, 3) are kept clear.
+def strength(P, dabs):
+    """How strongly points P (n, 3) are kept clear, 0 to 1: 1 means nothing dark at all, less lets that share of the
+    dark pattern stay (each engine thins it in its own way).
 
-    A dab with a surface direction clears a column straight into the model under the painted surface, down to REACH,
-    so layers under the surface (a black flake under the clear wall) are cleared as well as the surface itself.
-    Fully clear within the dab's radius (what the brush shows); beyond it the clear area frays out over FRAY of the
-    radius, so veins and flakes thin out and stop at a natural-looking edge instead of a hard circle."""
+    A dab with a surface direction reaches straight into the model under the painted surface, down to REACH, so
+    layers under the surface (a black flake under the clear wall) go with it. At full strength within the dab's
+    radius (what the brush shows); beyond it the strength fades out over FRAY of the radius. Overlapping dabs: the
+    strongest counts."""
     P = np.asarray(P, float)
-    out = np.zeros(len(P), bool)
+    out = np.zeros(len(P))
     if dabs is None or len(dabs) == 0 or len(P) == 0:
         return out
     D = np.asarray(dabs, float)
     if D.shape[1] == 4:                                           # older paintings: no surface direction, a ball
         D = np.hstack([D, np.zeros((len(D), 3))])
-    reach = np.where(np.abs(D[:, 4:]).sum(1) > 0, REACH, 0.0)
+    if D.shape[1] == 7:                                           # no strength: full
+        D = np.hstack([D, np.ones((len(D), 1))])
+    reach = np.where(np.abs(D[:, 4:7]).sum(1) > 0, REACH, 0.0)
     span = (D[:, 3] * (1 + FRAY) + reach).max()
     lo, hi = D[:, :3].min(0) - span, D[:, :3].max(0) + span
     near = np.nonzero(((P >= lo) & (P <= hi)).all(1))[0]          # only points near the painting are worked out
@@ -54,16 +58,19 @@ def mask(P, dabs):
     hit = idx < len(D)
     j = np.minimum(idx, len(D) - 1)
     rel = Q[:, None, :] - D[j, :3]                                # (points, dabs, 3)
-    n = D[j, 4:]
+    n = D[j, 4:7]
     along = -(rel * n).sum(2)                                     # depth below the painted surface, along its normal
     tang = np.sqrt(np.maximum((rel ** 2).sum(2) - along ** 2, 0))
     col = (np.abs(n).sum(2) > 0) & (along > -0.5) & (along < REACH)
     dist = np.where(col, tang, np.linalg.norm(rel, axis=2))
-    r = D[j, 3]
-    s = np.where(hit, np.clip((1 + FRAY - dist / r) / FRAY, 0, 1), 0).max(1)    # 1 within the radius, 0 past the fray
-    wobble = 0.5 + 0.45 * np.clip(PermNoise(97).fbm(Q / 1.6, 3) * 1.8, -1, 1)
-    out[near] = (s >= 1) | (s > wobble)
+    fall = np.clip((1 + FRAY - dist / D[j, 3]) / FRAY, 0, 1)      # 1 within the radius, 0 past the fade
+    out[near] = np.where(hit, fall * D[j, 7], 0).max(1)
     return out
+
+
+def mask(P, dabs):
+    """True where points are fully kept clear."""
+    return strength(P, dabs) >= 1
 
 
 # ---------- kept per model, in the user folder ----------

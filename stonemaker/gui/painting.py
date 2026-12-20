@@ -73,16 +73,18 @@ class Painter:
     def _recolour(self):
         if self.mesh is None:
             return
-        self.painted = np.zeros(self.mesh.n_points, bool)
+        self.painted = np.zeros(self.mesh.n_points)                 # strength per vertex, 0-1
         if self.on and self.dabs:
             for d in self.dabs_now():
-                self.painted[self.vtree.query_ball_point(d[:3], d[3])] = True       # what's fully clear
+                i = self.vtree.query_ball_point(d[:3], d[3])
+                self.painted[i] = np.maximum(self.painted[i], d[7] if len(d) > 7 else 1.0)
         self._apply()
 
     def _apply(self):
         c = self.base.copy()
-        if self.on:
-            c[self.painted] = c[self.painted] * (1 - TINT_SHARE) + TINT * TINT_SHARE
+        if self.on:                       # the tint is as strong as the painting: lighter for a weaker brush
+            a = (self.painted * TINT_SHARE)[:, None]
+            c = c * (1 - a) + TINT * a
         arr = self.mesh.point_data["rgb"]           # change the drawn colours in place: a new array isn't redrawn
         arr[:] = c.astype(np.uint8)
         self.mesh.GetPointData().GetArray("rgb").Modified()
@@ -235,6 +237,7 @@ class Painter:
             return
         p, n = hit
         r = self.win.brush_spin.value()
+        st = self.win.strength_spin.value() / 100
         s = self.scale()
         if self.erasing:
             keep = [d for d in self.dabs if np.linalg.norm(np.array(d[:3]) * s - p) > r]
@@ -253,8 +256,10 @@ class Painter:
         for q in pts:
             if len(self.dabs) >= paint.MAX_DABS:
                 break
-            self.dabs.append([float(q[0] / s), float(q[1] / s), float(q[2] / s), float(r / s)] + [float(v) for v in n])
-            self.painted[self.vtree.query_ball_point(q, r)] = True
+            self.dabs.append([float(q[0] / s), float(q[1] / s), float(q[2] / s), float(r / s)] + [float(v) for v in n]
+                             + [st])
+            i = self.vtree.query_ball_point(q, r)
+            self.painted[i] = np.maximum(self.painted[i], st)
         self.stroke = p
         self._apply()
 

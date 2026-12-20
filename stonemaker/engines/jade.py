@@ -162,9 +162,11 @@ def generate(model, grid, p, log=print, look=None):
     vsk_hi = VSKIN if p["vskin_max"] is None else p["vskin_max"]
     okv = jm & (dnat > p["vnear"]) & (reach >= vsk_hi + VEDGE * (vmode == "marble") + VMAX + 0.6) & (SP[:, 2] > lo[2])
     okv_all = okv                             # where accents could go without painting: shares are taken from it,
-    if p.get("keep_clear"):                   # so painting changes nothing outside the painted area
-        from ..paint import mask
-        okv = okv & ~mask(SP, p["keep_clear"])
+    kc = None                                 # so painting changes nothing outside the painted area
+    if p.get("keep_clear"):
+        from ..paint import strength
+        kc = strength(SP, p["keep_clear"])
+        okv = okv & (kc < 1)                  # full strength: no accent at all
 
     def keep_big(vm):
         vv = np.zeros(inside.shape, bool)
@@ -224,6 +226,10 @@ def generate(model, grid, p, log=print, look=None):
             if vm.any():
                 prof = np.clip((rs - thr) / max(1e-6, rs[vm].max() - thr), 0, 1)
                 g[vm] = VMIN + (VMAX - VMIN) * prof[vm] ** 0.7
+    if kc is not None and kc.any():           # part strength: accent veins and spots thinner (paler), thin ones gone
+        g = (g * (1 - np.clip(kc, 0, 1))).astype(np.float32)
+        g[g < 0.1] = 0
+        vprof[g == 0] = 0
     log("accent on %.1f%% of the surface" % (100 * (g > 0).mean()))
     del val, wgt
 

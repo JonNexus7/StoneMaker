@@ -7,14 +7,19 @@ from stonemaker import paint
 from stonemaker.recipe import Recipe, RecipeError
 
 
-def test_mask_is_clear_inside_frays_just_outside_and_stops_beyond():
+def test_strength_is_full_inside_fades_just_outside_and_stops_beyond():
     P = np.stack(np.meshgrid(np.linspace(-8, 8, 161), np.linspace(-8, 8, 161), [0.0]), -1).reshape(-1, 3)
     r = np.linalg.norm(P, axis=1)
-    for dab in ([0, 0, 0, 5], [0, 0, 0, 5, 0, 0, 1]):
-        m = paint.mask(P, [dab])
-        assert m[r <= 5].all() and not m[r > 5 * (1 + paint.FRAY)].any()     # clear where the brush showed
-        assert 0.05 < m[(r > 5.3) & (r < 6.5)].mean() < 0.95               # an irregular edge just outside it
-    assert not paint.mask(P, []).any()
+    for dab in ([0, 0, 0, 5], [0, 0, 0, 5, 0, 0, 1], [0, 0, 0, 5, 0, 0, 1, 1.0]):
+        f = paint.strength(P, [dab])
+        assert (f[r <= 5] == 1).all() and (f[r > 5 * (1 + paint.FRAY)] == 0).all()   # full where the brush showed
+        ring = f[(r > 5.3) & (r < 6.5)]
+        assert ((ring > 0) & (ring < 1)).all()                                        # fading just outside it
+    half = paint.strength(P, [[0, 0, 0, 5, 0, 0, 1, 0.4]])
+    assert np.allclose(half[r <= 5], 0.4) and not paint.mask(P, [[0, 0, 0, 5, 0, 0, 1, 0.4]]).any()
+    both = paint.strength(P, [[0, 0, 0, 5, 0, 0, 1, 0.4], [0, 0, 0, 3, 0, 0, 1, 0.9]])  # overlapping: the strongest
+    assert np.allclose(both[r <= 3], 0.9) and np.allclose(both[(r > 4.1) & (r <= 5)], 0.4)
+    assert not paint.strength(P, []).any()
 
 
 def test_a_dab_clears_straight_down_under_the_painted_surface():
@@ -28,6 +33,7 @@ def test_a_dab_clears_straight_down_under_the_painted_surface():
 
 def test_valid_and_recipes_accept_only_proper_painting():
     assert paint.valid([[1, 2, 3, 4]]) and paint.valid([[1, 2, 3, 4, 0, 0, 1]]) and paint.valid([])
+    assert paint.valid([[1, 2, 3, 4, 0, 0, 1, 0.5]]) and not paint.valid([[1, 2, 3, 4, 0, 0, 1, 0]])
     assert not paint.valid([[1, 2, 3]]) and not paint.valid([[1, 2, 3, -1]]) and not paint.valid("x")
     Recipe("granite", {"keep_clear": [[0, 0, 13, 5]]})
     with pytest.raises(RecipeError):
@@ -86,3 +92,23 @@ def test_painting_keeps_the_area_plain_and_changes_nothing_else(preset):
         body = np.asarray(make_preview(path, load_preset(preset).__class__(r.engine, plain, r.filaments), 1.0,
                                        display=disp).colors)[:, :3].astype(float)
         assert np.abs(b[dist < 3.5] - body[dist < 3.5]).max() < 1e-6
+
+
+def test_part_strength_thins_granite_grain_by_grain():
+    """At 40% about 40% of the black flakes and grey quartz go, whole grains at a time: the area stays granite."""
+    import copy
+    from stonemaker.presets import load_preset
+    from stonemaker.preview import display_mesh, make_preview
+    path = _dome()
+    disp = display_mesh(path)
+    V = np.asarray(disp.vertices)
+    top = np.linalg.norm(V[:, :2], axis=1) < 4
+    r = load_preset("granite/salt-and-pepper")
+    dark = {}
+    for s in (None, 0.4, 1.0):
+        x = copy.deepcopy(r)
+        if s:
+            x.params["keep_clear"] = [[0, 0, 13, 6, 0, 0, 1, s]]
+        c = np.asarray(make_preview(path, x, 1.0, display=disp).colors)[:, :3]
+        dark[s] = (c[top].max(1) < 70).mean()
+    assert dark[1.0] == 0 and 0.35 * dark[None] < dark[0.4] < 0.85 * dark[None]
