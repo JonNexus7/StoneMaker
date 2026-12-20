@@ -7,17 +7,33 @@ from stonemaker import paint
 from stonemaker.recipe import Recipe, RecipeError
 
 
-def test_mask_is_clear_inside_frays_at_the_rim_and_stops_beyond():
-    P = np.stack(np.meshgrid(np.linspace(-6, 6, 121), np.linspace(-6, 6, 121), [0.0]), -1).reshape(-1, 3)
-    m = paint.mask(P, [[0, 0, 0, 5]])
+def test_strength_is_full_inside_fades_just_outside_and_stops_beyond():
+    P = np.stack(np.meshgrid(np.linspace(-8, 8, 161), np.linspace(-8, 8, 161), [0.0]), -1).reshape(-1, 3)
     r = np.linalg.norm(P, axis=1)
-    assert m[r < 2.9].all() and not m[r > 5].any()
-    assert 0.05 < m[(r > 3.2) & (r < 4.8)].mean() < 0.95          # an irregular edge, not a hard circle
-    assert not paint.mask(P, []).any()
+    for dab in ([0, 0, 0, 5], [0, 0, 0, 5, 0, 0, 1], [0, 0, 0, 5, 0, 0, 1, 1.0]):
+        f = paint.strength(P, [dab])
+        assert (f[r <= 5] == 1).all() and (f[r > 5 * (1 + paint.FRAY)] == 0).all()   # full where the brush showed
+        ring = f[(r > 5.3) & (r < 6.5)]
+        assert ((ring > 0) & (ring < 1)).all()                                        # fading just outside it
+    half = paint.strength(P, [[0, 0, 0, 5, 0, 0, 1, 0.4]])
+    assert np.allclose(half[r <= 5], 0.4) and not paint.mask(P, [[0, 0, 0, 5, 0, 0, 1, 0.4]]).any()
+    both = paint.strength(P, [[0, 0, 0, 5, 0, 0, 1, 0.4], [0, 0, 0, 3, 0, 0, 1, 0.9]])  # overlapping: the strongest
+    assert np.allclose(both[r <= 3], 0.9) and np.allclose(both[(r > 4.1) & (r <= 5)], 0.4)
+    assert not paint.strength(P, []).any()
+
+
+def test_a_dab_clears_straight_down_under_the_painted_surface():
+    """A small brush on the surface (facing +z) clears the layers under it too: a black flake 1.5 mm down, right
+    under the painted spot, is outside a 1 mm ball around the dab but inside its column."""
+    below = np.array([[0.0, 0.0, -1.5], [0.0, 0.0, -4.0], [0.5, 0.0, -2.0]])
+    assert paint.mask(below, [[0, 0, 0, 1.0, 0, 0, 1]]).all()
+    assert not paint.mask(below, [[0, 0, 0, 1.0]])[:2].any()                # an old dab without a direction: a ball
+    assert not paint.mask(np.array([[0.0, 0.0, -9.0], [0.0, 0.0, 2.0]]), [[0, 0, 0, 1.0, 0, 0, 1]]).any()
 
 
 def test_valid_and_recipes_accept_only_proper_painting():
-    assert paint.valid([[1, 2, 3, 4]]) and paint.valid([])
+    assert paint.valid([[1, 2, 3, 4]]) and paint.valid([[1, 2, 3, 4, 0, 0, 1]]) and paint.valid([])
+    assert paint.valid([[1, 2, 3, 4, 0, 0, 1, 0.5]]) and not paint.valid([[1, 2, 3, 4, 0, 0, 1, 0]])
     assert not paint.valid([[1, 2, 3]]) and not paint.valid([[1, 2, 3, -1]]) and not paint.valid("x")
     Recipe("granite", {"keep_clear": [[0, 0, 13, 5]]})
     with pytest.raises(RecipeError):
@@ -34,6 +50,7 @@ def test_saved_per_model_by_contents(tmp_path, monkeypatch):
     paint.save(a, [])
     assert paint.load(a) == []
     assert paint.scaled([[1, 2, 3, 4]], 2.0) == [[2, 4, 6, 8]]
+    assert paint.scaled([[1, 2, 3, 4, 0, 0, 1]], 2.0) == [[2, 4, 6, 8, 0, 0, 1]]        # directions don't scale
 
 
 def _dome():
@@ -60,13 +77,13 @@ def test_painting_keeps_the_area_plain_and_changes_nothing_else(preset):
     path = _dome()
     disp = display_mesh(path)
     V = np.asarray(disp.vertices)
-    dist = np.linalg.norm(V - [0, 0, 13], axis=1)
+    dist = np.linalg.norm(V[:, :2], axis=1)                              # across the dome from the painted top
     r = load_preset(preset)
     a = np.asarray(make_preview(path, r, 1.0, display=disp).colors)[:, :3].astype(float)
     r2 = copy.deepcopy(r)
-    r2.params["keep_clear"] = [[0, 0, 13, 7]]
+    r2.params["keep_clear"] = [[0, 0, 13, 5, 0, 0, 1]]                  # a 5 mm dab on top, surface facing up
     b = np.asarray(make_preview(path, r2, 1.0, display=disp).colors)[:, :3].astype(float)
-    assert np.abs(a[dist > 8] - b[dist > 8]).max() < 1e-6               # untouched outside the painting
+    assert np.abs(a[dist > 8.5] - b[dist > 8.5]).max() < 1e-6           # untouched beyond the painting and its fray
     plain = r2.params.copy()
     plain["features"] = [] if r.engine == "marble" else plain.get("features")
     if r.engine == "granite":                                            # no black flakes in the painted area
@@ -75,3 +92,23 @@ def test_painting_keeps_the_area_plain_and_changes_nothing_else(preset):
         body = np.asarray(make_preview(path, load_preset(preset).__class__(r.engine, plain, r.filaments), 1.0,
                                        display=disp).colors)[:, :3].astype(float)
         assert np.abs(b[dist < 3.5] - body[dist < 3.5]).max() < 1e-6
+
+
+def test_part_strength_thins_granite_grain_by_grain():
+    """At 40% about 40% of the black flakes and grey quartz go, whole grains at a time: the area stays granite."""
+    import copy
+    from stonemaker.presets import load_preset
+    from stonemaker.preview import display_mesh, make_preview
+    path = _dome()
+    disp = display_mesh(path)
+    V = np.asarray(disp.vertices)
+    top = np.linalg.norm(V[:, :2], axis=1) < 4
+    r = load_preset("granite/salt-and-pepper")
+    dark = {}
+    for s in (None, 0.4, 1.0):
+        x = copy.deepcopy(r)
+        if s:
+            x.params["keep_clear"] = [[0, 0, 13, 6, 0, 0, 1, s]]
+        c = np.asarray(make_preview(path, x, 1.0, display=disp).colors)[:, :3]
+        dark[s] = (c[top].max(1) < 70).mean()
+    assert dark[1.0] == 0 and 0.35 * dark[None] < dark[0.4] < 0.85 * dark[None]

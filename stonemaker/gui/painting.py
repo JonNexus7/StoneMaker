@@ -1,7 +1,7 @@
 """Keep-clear painting on the 3D preview: drag to paint, Shift-drag to erase, Ctrl + wheel or [ ] for the brush size.
 
-While painting, left-drag paints instead of turning the view (the mouse wheel still zooms, the middle button still
-pans); a ring on the surface shows the brush, and painted areas show as a blue tint. On release the painting is saved
+While painting, left-drag paints; right-drag (or Alt + left-drag) turns the view, the wheel zooms, the middle button
+pans and the view cube works as usual. A ring on the surface shows the brush, and painted areas show as a blue tint. On release the painting is saved
 for the model and the preview updates.
 """
 import numpy as np
@@ -36,6 +36,9 @@ class Painter:
         self.style = None
         self.old_style = None
         self.locator = None              # fast lookups of the surface under the cursor
+        self.last_hit = None             # the surface point under the cursor, for redrawing the ring
+        self._cube = False               # this press went to the view cube
+        self._rotating = False           # this press turns the view (right button, or Alt + left)
         self.ring = None                 # brush outline on the surface
         self.ring_actor = None
 
@@ -70,16 +73,18 @@ class Painter:
     def _recolour(self):
         if self.mesh is None:
             return
-        self.painted = np.zeros(self.mesh.n_points, bool)
+        self.painted = np.zeros(self.mesh.n_points)                 # strength per vertex, 0-1
         if self.on and self.dabs:
             for d in self.dabs_now():
-                self.painted[self.vtree.query_ball_point(d[:3], d[3] * 0.8)] = True
+                i = self.vtree.query_ball_point(d[:3], d[3])
+                self.painted[i] = np.maximum(self.painted[i], d[7] if len(d) > 7 else 1.0)
         self._apply()
 
     def _apply(self):
         c = self.base.copy()
-        if self.on:
-            c[self.painted] = c[self.painted] * (1 - TINT_SHARE) + TINT * TINT_SHARE
+        if self.on:                       # the tint is as strong as the painting: lighter for a weaker brush
+            a = (self.painted * TINT_SHARE)[:, None]
+            c = c * (1 - a) + TINT * a
         arr = self.mesh.point_data["rgb"]           # change the drawn colours in place: a new array isn't redrawn
         arr[:] = c.astype(np.uint8)
         self.mesh.GetPointData().GetArray("rgb").Modified()
@@ -95,6 +100,8 @@ class Painter:
             self.style.AddObserver("LeftButtonPressEvent", self._down)
             self.style.AddObserver("MouseMoveEvent", self._move)
             self.style.AddObserver("LeftButtonReleaseEvent", self._up)
+            self.style.AddObserver("RightButtonPressEvent", self._rot_down)       # right-drag turns the view
+            self.style.AddObserver("RightButtonReleaseEvent", self._rot_up)
             self.style.AddObserver("MouseWheelForwardEvent", lambda o, e: self._wheel(o, 1.15))
             self.style.AddObserver("MouseWheelBackwardEvent", lambda o, e: self._wheel(o, 1 / 1.15))
             iren.SetInteractorStyle(self.style)
@@ -108,7 +115,8 @@ class Painter:
         """Ctrl + wheel changes the brush size, as in Orca; the wheel alone zooms."""
         if self.win.plotter.iren.interactor.GetControlKey():
             self.win._brush_step(f)
-            self._show_ring(self._pick(normal=True))
+            self.last_hit = self._pick(normal=True)
+            self._show_ring(self.last_hit)
         elif f > 1:
             style.OnMouseWheelForward()
         else:
@@ -169,31 +177,67 @@ class Painter:
             n = -n
         return p, n / (np.linalg.norm(n) + 1e-12)
 
+    def refresh_ring(self):
+        """Redraw the brush outline where the cursor last was (after the size changes from the keyboard)."""
+        self._show_ring(self.last_hit)
+
+    def _rot_down(self, obj, event):
+        self._rotating = True
+        self._show_ring(None)
+        obj.OnLeftButtonDown()           # the trackball's own rotate (Shift: pan), started from the right button
+
+    def _rot_up(self, obj, event):
+        self._rotating = False
+        obj.OnLeftButtonUp()
+
     def _down(self, obj, event):
         iren = self.win.plotter.iren.interactor
+        cube = getattr(self.win, "viewcube", None)
+        x, y = iren.GetEventPosition()
+        if cube is not None and cube._hit(x, y) is not None:     # a click in the view cube's corner is for the cube
+            self._cube = True
+            cube._press()
+            return
+        if iren.GetAltKey():                                       # Alt + left-drag turns the view (trackpads)
+            self._rot_down(obj, event)
+            return
         self.erasing = bool(iren.GetShiftKey())
         self.stroke = None
-        self._dab(self._pick())
+        self._dab(self._pick(normal=True))
 
     def _move(self, obj, event):
+        if self._rotating or self._cube:
+            obj.OnMouseMove()            # turning the view (the cube turns it itself)
+            return
         hit = self._pick(normal=True)
+        self.last_hit = hit
         self._show_ring(hit)
         if self.stroke is None and not self._pressed:
             obj.OnMouseMove()            # not painting: let the view respond as usual (the middle button pans)
             return
-        self._dab(None if hit is None else hit[0])
+        self._dab(hit)
 
     def _up(self, obj, event):
+        if self._cube:
+            self._cube = False
+            self.win.viewcube._release()
+            return
+        if self._rotating:
+            self._rot_up(obj, event)
+            return
         self._pressed = False
         if self.stroke is not None or self.erasing:
             self.stroke = None
             self._changed()
 
-    def _dab(self, p):
+    def _dab(self, hit):
+        """hit: (point, surface normal) under the cursor, or None."""
         self._pressed = True
-        if p is None:
+        if hit is None:
             return
+        p, n = hit
         r = self.win.brush_spin.value()
+        st = self.win.strength_spin.value() / 100
         s = self.scale()
         if self.erasing:
             keep = [d for d in self.dabs if np.linalg.norm(np.array(d[:3]) * s - p) > r]
@@ -212,8 +256,10 @@ class Painter:
         for q in pts:
             if len(self.dabs) >= paint.MAX_DABS:
                 break
-            self.dabs.append([float(q[0] / s), float(q[1] / s), float(q[2] / s), float(r / s)])
-            self.painted[self.vtree.query_ball_point(q, r * 0.8)] = True
+            self.dabs.append([float(q[0] / s), float(q[1] / s), float(q[2] / s), float(r / s)] + [float(v) for v in n]
+                             + [st])
+            i = self.vtree.query_ball_point(q, r)
+            self.painted[i] = np.maximum(self.painted[i], st)
         self.stroke = p
         self._apply()
 

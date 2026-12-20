@@ -712,8 +712,8 @@ class MainWindow(QMainWindow):
         self.paint_btn.setFixedHeight(26)
         self.paint_btn.setFocusPolicy(Qt.NoFocus)
         self.paint_btn.setToolTip("Paint areas that should stay plain: no veins, black flakes or spots there (a face, "
-                                  "eyes, hands). Drag on the model to paint, Shift-drag to erase, Ctrl + wheel or [ and ] change the brush size. While this is on, "
-                                  "dragging paints instead of turning the view; the wheel still zooms.")
+                                  "eyes, hands). Drag on the model to paint, Shift-drag to erase, Ctrl + wheel or [ and ] change the brush size. "
+                                  "Right-drag (or Alt + drag) turns the view; the wheel zooms.")
         self.paint_btn.toggled.connect(self._paint_mode)
         vbar.addWidget(self.paint_btn)
         self.brush_spin = QDoubleSpinBox()
@@ -725,6 +725,18 @@ class MainWindow(QMainWindow):
         self.brush_spin.setFixedHeight(26)
         self.brush_spin.hide()
         vbar.addWidget(self.brush_spin)
+        self.strength_spin = QSpinBox()
+        self.strength_spin.setRange(10, 100)
+        self.strength_spin.setSingleStep(10)
+        self.strength_spin.setValue(100)
+        self.strength_spin.setSuffix(" %")
+        self.strength_spin.setPrefix("Strength ")
+        self.strength_spin.setToolTip("How much of the dark pattern the brush takes away. 100%: none left (plain). "
+                                      "Less leaves some: granite keeps that share of its dark grains, marble and jade "
+                                      "veins get thinner. Keys 1-9 set 10-90%, 0 sets 100%, as in Photoshop.")
+        self.strength_spin.setFixedHeight(26)
+        self.strength_spin.hide()
+        vbar.addWidget(self.strength_spin)
         self.paint_clear_btn = QPushButton("Clear painting")
         self.paint_clear_btn.setFixedHeight(26)
         self.paint_clear_btn.setFocusPolicy(Qt.NoFocus)
@@ -735,6 +747,9 @@ class MainWindow(QMainWindow):
         for key, f in (("[", 1 / 1.15), ("]", 1.15)):        # brush size, as in Photoshop
             sc = QShortcut(QKeySequence(key), self)
             sc.activated.connect(lambda f=f: self._brush_step(f))
+        for k in range(10):                                   # strength: 1-9 for 10-90%, 0 for 100%, as in Photoshop
+            sc = QShortcut(QKeySequence(str(k)), self)
+            sc.activated.connect(lambda k=k: self._strength_key(k))
         vl.addLayout(vbar)
         self.plotter = QtInteractor(view_holder)
         self.plotter.set_background("#ececec")
@@ -1169,17 +1184,23 @@ class MainWindow(QMainWindow):
         if on and self.brush_spin.value() == 4.0 and self.mesh_bounds is not None:
             self.brush_spin.setValue(round(max(1.0, 0.03 * self._model_size()), 1))   # about 3% of the model
         self.brush_spin.setVisible(on)
+        self.strength_spin.setVisible(on)
         self.paint_clear_btn.setVisible(on)
         self.painter.set_on(on)
         if on:
             self.statusBar().showMessage("Painting: drag to mark areas to keep plain, Shift-drag to erase, Ctrl + wheel "
-                                         "for the brush size. "
-                                         "Click Keep clear again to turn the view.")
+                                         "for the brush size, right-drag (or Alt + drag) to turn the view.")
 
     def _brush_step(self, f):
         if self.paint_btn.isChecked():
             self.brush_spin.setValue(round(self.brush_spin.value() * f, 1))
             self.statusBar().showMessage("Brush %.1f mm" % self.brush_spin.value(), 1500)
+            self.painter.refresh_ring()
+
+    def _strength_key(self, k):
+        if self.paint_btn.isChecked() and not isinstance(QApplication.focusWidget(), (QLineEdit, QSpinBox, QDoubleSpinBox)):
+            self.strength_spin.setValue(100 if k == 0 else 10 * k)
+            self.statusBar().showMessage("Brush strength %d%%" % self.strength_spin.value(), 1500)
 
     def _clear_painting(self):
         if self.painter.dabs and QMessageBox.question(self, APP, "Clear the painting on this model?") == QMessageBox.Yes:

@@ -67,27 +67,35 @@ def _grains(lo, hi, p):
     return tree, w, cls, flakes
 
 
-def _minerals(grains, P):
-    """Which mineral (0 chalky, 1 glassy, 2 quartz, 3 biotite) each point lies in."""
+def _minerals(grains, P, ids=False):
+    """Which mineral (0 chalky, 1 glassy, 2 quartz, 3 biotite) each point lies in; with ids, also which grain or flake
+    (a number of its own for each)."""
     tree, w, cls, flakes = grains
     dd, nn = tree.query(P, k=6)
-    C = cls[nn[np.arange(len(P)), np.argmin(dd ** 2 - w[nn], 1)]]
+    g = nn[np.arange(len(P)), np.argmin(dd ** 2 - w[nn], 1)]
+    C = cls[g]
+    if ids:
+        gid = g.astype(np.int64)
     if flakes is not None:
         _, bi = flakes[0].query(P)
+        if ids:
+            gid = np.where(flakes[1][bi], len(cls) + bi, gid)
         C = np.where(flakes[1][bi], 3, C)
-    return C
+    return (C, gid) if ids else C
 
 
-def _plain(C, P, p):
+def _plain(C, gid, P, p):
     """Keep clear: where painted, quartz and biotite grains become the recipe's main feldspar (chalky or glassy,
-    whichever there is more of), so only plain feldspar shows there."""
-    from ..paint import KEY, mask
+    whichever there is more of). At part strength only that share of them does, whole grains at a time (each grain
+    has its own fixed random number), so the area stays granite, just lighter and finer-speckled."""
+    from ..paint import KEY, strength
     if not p.get(KEY):
         return C
-    m = mask(P, p[KEY])
-    if m.any():
+    f = strength(P, p[KEY])
+    if f.any():
+        u = ((gid * 2654435761 + 97) % 4294967296) / 4294967296.0
         C = C.copy()
-        C[m & (C >= 2)] = 0 if p["chalky"] >= p["glassy"] else 1
+        C[(u < f) & (C >= 2)] = 0 if p["chalky"] >= p["glassy"] else 1
     return C
 
 
@@ -132,7 +140,7 @@ def sampler(model, p):
     """Material at any points and depths, without a voxel grid (used by the preview)."""
     bb = np.asarray(model.bounding_box(), float)
     grains = _grains(bb[:3], bb[3:], p)
-    return (lambda P: _plain(_minerals(grains, P), P, p)), (lambda C, tn: _assign(C, tn, p))
+    return (lambda P: _plain(*_minerals(grains, P, ids=True), P, p)), (lambda C, tn: _assign(C, tn, p))
 
 
 def generate(model, grid, p, log=print):
@@ -146,7 +154,7 @@ def generate(model, grid, p, log=print):
         ii = np.unravel_index(idx, grid.inside.shape)
         P = np.stack([grid.xs[ii[0]], grid.ys[ii[1]], grid.zs[ii[2]]], 1)
         tn = grid.t.ravel()[idx] + grid.h / 2          # voxel-centre depth: the convention the stone presets were tuned with
-        C = _plain(_minerals(grains, P), P, p)
+        C = _plain(*_minerals(grains, P, ids=True), P, p)
         m = _assign(C, tn, p)
         counts += np.bincount(C[tn < grid.h * 1.6], minlength=4)[:4]
         mat.ravel()[idx] = m
