@@ -37,9 +37,9 @@ You can use it to:
 - pick from tested presets, or tune your own look with sliders and save it,
 - share your look with others as a recipe file or a one-line code.
 
-![Marble and granite looks printed with StoneMaker](docs/images/stone-reference-card.jpg)
+![Nine marble and granite looks printed with StoneMaker](docs/images/stone-looks.jpg)
 
-*Top row: Calacatta (draft), Carrara, Nero Marquina. Bottom row: Bardiglio, Fine granite.*
+*Top row: Carrara, Calacatta (draft) and Bardiglio marble. Middle row: Nero Marquina marble, Coarse white and Bianco Sardo granite. Bottom row: Salt and pepper, Fine and Impala granite.*
 
 <p align="center">
   <img src="docs/images/venus-calacatta-bardiglio.jpg" alt="Two 145 mm Venus statues printed with StoneMaker: Calacatta and Bardiglio" width="45%">
