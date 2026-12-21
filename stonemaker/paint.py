@@ -2,7 +2,7 @@
 "white" (toward the look's lightest part) and "rich" (more of the pattern, deeper colour).
 
 The painting is a list of brush dabs [x, y, z, radius, nx, ny, nz, strength, brush] (n: which way the surface faces;
-strength 0-1; brush 0 keep clear, 1 white, 2 rich) in the model's own frame (scaled, resting on z = 0, as both the
+strength 0-1; brush 0 keep clear, 1 white, 2 rich, 3 an eraser) in the model's own frame (scaled, resting on z = 0, as both the
 voxel grid and the preview use it). Older paintings have fewer columns: keep clear at full strength. It belongs to the
 model, not the look: the app keeps it per model and adds it to the recipe it hands to the preview and Make 3MF as
 params["keep_clear"].
@@ -14,7 +14,7 @@ from scipy.spatial import cKDTree
 KEY = "keep_clear"
 MAX_DABS = 20000
 FRAY = 0.35          # beyond a dab's radius the clear area frays out over this share of the radius
-CLEAR, WHITE, RICH = 0, 1, 2
+CLEAR, WHITE, RICH, ERASE = 0, 1, 2, 3     # ERASE: an eraser dab, taking away what earlier dabs painted
 BRUSHES = ("Keep clear", "White", "Rich")
 REACH = 6.0          # how deep a dab clears straight into the model (mm): below every look's layers
 
@@ -45,7 +45,7 @@ def valid(dabs):
     except (TypeError, ValueError):
         return False
     return (len(a) <= MAX_DABS and np.isfinite(a).all() and (a[:, 3] > 0).all()
-            and ((a[:, 7] > 0) & (a[:, 7] <= 1)).all() and np.isin(a[:, 8], (CLEAR, WHITE, RICH)).all())
+            and ((a[:, 7] > 0) & (a[:, 7] <= 1)).all() and np.isin(a[:, 8], (CLEAR, WHITE, RICH, ERASE)).all())
 
 
 def fields(P, dabs):
@@ -88,11 +88,35 @@ def fields(P, dabs):
             f = fall[:, c]
             if not f.any():
                 continue
+            rub = br[:, c] == ERASE           # an eraser takes away its strength's share of everything there
             for b in range(3):
                 mine = br[:, c] == b
-                S[b] = np.where(mine, S[b] + f * (st[:, c] - S[b]), S[b] * (1 - f))
+                S[b] = np.where(mine, S[b] + f * (st[:, c] - S[b]), S[b] * (1 - f * np.where(rub, st[:, c], 1)))
         out[:, sel] = S
     return out
+
+
+def prune(dabs):
+    """The painting without dabs that no longer do anything: painting dabs an eraser at full strength later covered
+    completely (with all of their fade, on much the same side of the model), and erasers with nothing left to take
+    away. Keeps a long session of painting and erasing from piling up dabs."""
+    if not len(dabs):
+        return []
+    D = full(dabs)
+    keep = np.ones(len(D), bool)
+    for e in np.nonzero((D[:, 8] == ERASE) & (D[:, 7] >= 1))[0]:
+        older = np.nonzero(keep[:e] & (D[:e, 8] != ERASE))[0]
+        if len(older):
+            d = np.linalg.norm(D[older, :3] - D[e, :3], axis=1)
+            same_side = (D[older, 4:7] * D[e, 4:7]).sum(1) > 0.8
+            keep[older[(d + D[older, 3] * (1 + FRAY) <= D[e, 3]) & same_side]] = False
+    paints = np.nonzero(keep & (D[:, 8] != ERASE))[0]
+    for e in np.nonzero(D[:, 8] == ERASE)[0]:                      # erasers with no earlier painting in reach
+        older = paints[paints < e]
+        reach = D[older, 3] * (1 + FRAY) + D[e, 3] * (1 + FRAY) + 2 * REACH
+        if not len(older) or (np.linalg.norm(D[older, :3] - D[e, :3], axis=1) > reach).all():
+            keep[e] = False
+    return [list(map(float, dabs[i])) if len(dabs[i]) == 9 else D[i].tolist() for i in np.nonzero(keep)[0]]
 
 
 def strength(P, dabs):

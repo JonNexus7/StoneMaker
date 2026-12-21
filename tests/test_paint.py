@@ -143,7 +143,7 @@ def test_the_last_stroke_wins_where_brushes_overlap():
     assert np.allclose(F[:, 1], [0, 0, 1])                               # rich where white didn't reach
     assert not F[:, 2].any()                                             # nothing far away
     assert np.allclose(paint.fields(P, [white, rich])[:, 0], [0, 0, 1])  # the other way round: rich
-    assert paint.valid([rich, white]) and not paint.valid([rich[:8] + [3]])
+    assert paint.valid([rich, white]) and not paint.valid([rich[:8] + [4]])
 
 
 def _top_colours(preset, brush, s=1.0):
@@ -224,6 +224,22 @@ def test_the_erase_brush_takes_painting_away():
     pick.i = ERASE
     assert pa._erase_brush()
     pa.erasing = pa._erase_brush()
-    pa.mesh = None                                                       # (no mesh: no tint to redraw)
     pa._dab((np.array([0.0, 0, 0]), up))
-    assert len(pa.dabs) and all(d[0] > 2 for d in pa.dabs)               # the dabs at the start are gone
+    assert pa.painted[np.linalg.norm(pts - [0, 0, 0], axis=1) < 2].max() == 0       # tint rubbed out at once
+    pa.stroke, pa.mesh = None, None                                      # (no mesh: no tint to redraw)
+    pa._changed()
+    F = paint.fields([[0, 0, 0], [1.5, 0, 0], [8, 0, 0]], pa.dabs)
+    assert F[:, 0].max() == 0 and F[:, 1].max() == 0 and F[2, 2] == 1   # gone under the eraser, kept beyond it
+
+
+def test_an_eraser_takes_away_exactly_where_it_goes_and_part_strength_fades():
+    P = np.array([[0.0, 0, 0], [3.0, 0, 0], [6.0, 0, 0]])
+    big = [0, 0, 0, 8, 0, 0, 1, 1.0, paint.WHITE]                        # one big dab
+    rub = [0, 0, 0, 2, 0, 0, 1, 1.0, paint.ERASE]
+    F = paint.fields(P, [big, rub])
+    assert np.allclose(F[1], [0, 1, 1])                                  # a small hole in the big dab, not all of it
+    half = paint.fields(P, [big, rub[:7] + [0.5, paint.ERASE]])
+    assert np.allclose(half[1], [0.5, 1, 1])
+    assert paint.fields(P, [rub, big])[1].min() == 1                     # an eraser before painting does nothing
+    assert paint.prune([big, rub]) == [big, rub] and paint.prune([rub]) == []
+    assert paint.prune([[0, 0, 0, 1, 0, 0, 1, 1.0, 1], rub]) == []       # covered completely: both go
