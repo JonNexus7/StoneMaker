@@ -145,6 +145,10 @@ def _test_dome():
 
 
 # ------------------------------------------------------------------ widgets
+STATUS_BUSY = "background:#fff4cc; color:#5a4500; padding:5px 8px; font-weight:600;"
+STATUS_IDLE = "background:transparent; color:#5a4500; padding:5px 8px; font-weight:600;"
+
+
 class NumberRow(QWidget):
     """Slider plus spin box for one numeric setting; optional on/off box for settings that can be unset."""
     changed = Signal()
@@ -678,9 +682,10 @@ class MainWindow(QMainWindow):
         vl = QVBoxLayout(view_holder)
         vl.setContentsMargins(0, 0, 0, 0)
         from pyvistaqt import QtInteractor
-        self.view_status = QLabel()
-        self.view_status.setStyleSheet("background:#fff4cc; color:#5a4500; padding:5px 8px; font-weight:600;")
-        self.view_status.hide()
+        self.view_status = QLabel(" ")         # always there (empty when idle), so the view never jumps up and down
+        self.view_status.setStyleSheet(STATUS_IDLE)
+        self.view_status.ensurePolished()
+        self.view_status.setFixedHeight(self.view_status.sizeHint().height())
         vl.addWidget(self.view_status)
         vbar = QHBoxLayout()
         vbar.setContentsMargins(6, 4, 6, 0)
@@ -1358,6 +1363,10 @@ class MainWindow(QMainWindow):
                 return
         self.set_model(_test_dome(), "Test dome (26 mm)")
 
+    def _status_idle(self):
+        self.view_status.setText(" ")
+        self.view_status.setStyleSheet(STATUS_IDLE)
+
     def set_model(self, path, label=None):
         self.model_path = path
         self.painter.open(path)
@@ -1376,7 +1385,7 @@ class MainWindow(QMainWindow):
         self.display = None
         self.busy("Loading model…")
         self.view_status.setText("Loading model…")
-        self.view_status.show()
+        self.view_status.setStyleSheet(STATUS_BUSY)
         self.workers.submit("preview", "display", (self.model_path, self.scale_spin.value() / 100),
                             self._display_ready, self._model_failed)
 
@@ -1389,7 +1398,7 @@ class MainWindow(QMainWindow):
         self.request_preview(now=True)
 
     def _model_failed(self, msg):
-        self.view_status.hide()
+        self._status_idle()
         self.idle()
         self.model_path = None
         self.model_label.setText("No model yet")
@@ -1424,14 +1433,14 @@ class MainWindow(QMainWindow):
         self.preview_dirty = False
         self.busy("Updating preview…")
         self.view_status.setText("Updating preview…")
-        self.view_status.show()
+        self.view_status.setStyleSheet(STATUS_BUSY)
         rec = self._matched()
         self.workers.submit("preview", "preview", (self.model_path, rec, self.scale_spin.value() / 100, self.display),
                             self._preview_ready, self._preview_failed)
 
     def _preview_ready(self, p):
         self.preview_busy = False
-        self.view_status.hide()
+        self._status_idle()
         self.show_mesh(p.vertices, p.faces, p.colors)
         self.idle("Preview updated (grid %.2f mm)." % p.voxel)
         if self.preview_dirty:
@@ -1439,7 +1448,7 @@ class MainWindow(QMainWindow):
 
     def _preview_failed(self, msg):
         self.preview_busy = False
-        self.view_status.hide()
+        self._status_idle()
         self.idle()
         self.log("Preview failed:\n" + msg)
         self.statusBar().showMessage("Preview failed; see the log below.")

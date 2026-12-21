@@ -18,7 +18,7 @@ except ImportError:                      # older VTK
 
 from .. import paint
 
-ERASE = 3                               # the brush picker's last entry: erase any painting
+ERASE = paint.ERASE                     # the brush picker's last entry: erase any painting
 TINTS = np.array([[70, 140, 235], [245, 185, 40], [215, 60, 200]], float)   # keep clear, white, rich
 TINT_SHARE = 0.45
 
@@ -263,13 +263,8 @@ class Painter:
         st = self.win.strength_spin.value() / 100
         br = self.win.brush_box.currentIndex()
         s = self.scale()
-        if self.erasing:
-            gone = [d for d in self.dabs if np.linalg.norm(np.array(d[:3]) * s - p) <= r]
-            if gone:
-                self.dabs = [d for d in self.dabs if np.linalg.norm(np.array(d[:3]) * s - p) > r]
-                self._recolour([(np.array(d[:3]) * s, self._reach(d[3] * s)) for d in gone])
-            self.stroke = p
-            return
+        if self.erasing:                         # an eraser dab, like painting: rubs out what's under the ring
+            br = paint.ERASE
         pts = [p]
         if self.stroke is not None:              # fill the gap from a quick mouse move
             gap = np.linalg.norm(p - self.stroke)
@@ -283,13 +278,17 @@ class Painter:
             self.dabs.append([float(q[0] / s), float(q[1] / s), float(q[2] / s), float(r / s)] + [float(v) for v in n]
                              + [st, float(br)])
             i = self.vtree.query_ball_point(q, r)
-            self.painted[i] = 0                  # the last stroke wins
-            self.painted[i, br] = st
+            if br == paint.ERASE:
+                self.painted[i] *= 1 - st
+            else:
+                self.painted[i] = 0              # the last stroke wins
+                self.painted[i, br] = st
             self.dirty.append((q, self._reach(r)))
         self.stroke = p
         self._apply()
 
     def _changed(self):
+        self.dabs = paint.prune(self.dabs)
         if self.model:
             paint.save(self.model, self.dabs)
         self._recolour(self.dirty if self.dabs else None)   # only around this stroke
