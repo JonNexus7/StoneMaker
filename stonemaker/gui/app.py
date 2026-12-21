@@ -145,8 +145,10 @@ def _test_dome():
 
 
 # ------------------------------------------------------------------ widgets
-STATUS_BUSY = "background:#fff4cc; color:#5a4500; padding:5px 8px; font-weight:600;"
-STATUS_IDLE = "background:transparent; color:#5a4500; padding:5px 8px; font-weight:600;"
+HINT = ("Preview is approximate: it shows pattern, scale and roughly how deep and how white areas look. "
+        "Judge final colours on a test print.")
+STATUS_BUSY = "background:#fff4cc; color:#5a4500; padding:4px; font-weight:600;"
+STATUS_IDLE = "color:#666; padding:4px;"
 
 
 class NumberRow(QWidget):
@@ -682,11 +684,6 @@ class MainWindow(QMainWindow):
         vl = QVBoxLayout(view_holder)
         vl.setContentsMargins(0, 0, 0, 0)
         from pyvistaqt import QtInteractor
-        self.view_status = QLabel(" ")         # always there (empty when idle), so the view never jumps up and down
-        self.view_status.setStyleSheet(STATUS_IDLE)
-        self.view_status.ensurePolished()
-        self.view_status.setFixedHeight(self.view_status.sizeHint().height())
-        vl.addWidget(self.view_status)
         vbar = QHBoxLayout()
         vbar.setContentsMargins(6, 4, 6, 0)
         for text, tip, fn in (("Fit", "Zoom so the model fills the view", lambda: self.fit_view()),
@@ -797,10 +794,11 @@ class MainWindow(QMainWindow):
         self.viewcube = ViewCube(self.plotter, self.animate_to, None)
         self.mesh_bounds = None
         self.anim = None
-        self.hint = QLabel("Preview is approximate: it shows pattern, scale and roughly how deep and how white areas "
-                           "look. Judge final colours on a test print.")
+        self.hint = QLabel(HINT)              # under the view; also shows Loading model… / Updating preview…
         self.hint.setWordWrap(True)
-        self.hint.setStyleSheet("color:#666; padding:4px;")
+        self.hint.setStyleSheet(STATUS_IDLE)
+        self.hint.setFixedHeight(2 * self.hint.fontMetrics().lineSpacing() + 12)   # the same height either way
+        self.view_status = self.hint
         vl.addWidget(self.hint)
         right.addWidget(view_holder)
         self.log_view = QPlainTextEdit()
@@ -1364,7 +1362,7 @@ class MainWindow(QMainWindow):
         self.set_model(_test_dome(), "Test dome (26 mm)")
 
     def _status_idle(self):
-        self.view_status.setText(" ")
+        self.view_status.setText(HINT)
         self.view_status.setStyleSheet(STATUS_IDLE)
 
     def set_model(self, path, label=None):
