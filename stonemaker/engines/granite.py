@@ -85,17 +85,22 @@ def _minerals(grains, P, ids=False):
 
 
 def _plain(C, gid, P, p):
-    """Keep clear: where painted, quartz and biotite grains become the recipe's main feldspar (chalky or glassy,
-    whichever there is more of). At part strength only that share of them does, whole grains at a time (each grain
-    has its own fixed random number), so the area stays granite, just lighter and finer-speckled."""
-    from ..paint import KEY, strength
+    """Painting, whole grains at a time (each grain has its own fixed random number, so at part strength that share
+    of the grains changes and the area stays granite):
+    keep clear: quartz and biotite become the recipe's main feldspar (chalky or glassy, whichever there is more of);
+    white: every other mineral becomes the white chalky feldspar;
+    rich: the feldspars become black biotite."""
+    from ..paint import KEY, fields
     if not p.get(KEY):
         return C
-    f = strength(P, p[KEY])
-    if f.any():
-        u = ((gid * 2654435761 + 97) % 4294967296) / 4294967296.0
-        C = C.copy()
-        C[(u < f) & (C >= 2)] = 0 if p["chalky"] >= p["glassy"] else 1
+    F = fields(P, p[KEY])
+    if not F.any():
+        return C
+    u = ((gid * 2654435761 + 97) % 4294967296) / 4294967296.0
+    C0, C = C, C.copy()
+    C[(u < F[0]) & (C0 >= 2)] = 0 if p["chalky"] >= p["glassy"] else 1
+    C[(u < F[1]) & (C0 != 0)] = 0
+    C[(u < F[2]) & (C0 <= 1)] = 3
     return C
 
 

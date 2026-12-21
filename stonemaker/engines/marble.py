@@ -55,16 +55,36 @@ def _rel(P, net, p):
 CHUNK = 2_000_000          # points worked on at once: keeps memory flat however big the model is
 
 
+LIGHT = {"dark": 0, "accent": 1, "clear": 2, "core": 2}       # how light each filament role looks in marble
+
+
+def _veins_lighter(f, p):
+    """True if this feature's veins are lighter than the body (white veins in black Nero Marquina)."""
+    body = p["body"]
+    b = min([LIGHT.get(r, 1) for r, _ in body["stack"] if r != "clear"] + [LIGHT.get(body["fill"], 1)])
+    inner = [z["layers"][0][0] for z in f.get("zones", []) if z["rel"][0] == 0 and z["layers"]]
+    role = inner[0] if inner else (f.get("feather") or {}).get("role", "dark")
+    return LIGHT.get(role, 1) > b
+
+
 def _pattern(P, p):
     """The vein distance field of every feature at points P (the slow part; it doesn't depend on depth).
-    Keep clear: where painted, veins narrow with the brush strength; at full strength only the plain body shows."""
-    from ..paint import KEY, strength
+    Painting: keep clear narrows the veins with the strength (gone at full strength: the plain body). White widens
+    veins lighter than the body and narrows darker ones, rich the other way round, so at full strength white gives
+    the lightest part of the look and rich the darkest (Nero Marquina: white veins everywhere or plain black)."""
+    from ..paint import KEY, fields
     rels = [np.min([_rel(P, net, p) for net in f["nets"]], axis=0) for f in p["features"]]
     if p.get(KEY):
-        s = strength(P, p[KEY])
-        if s.any():                      # veins narrow with the strength, and are gone at full strength
-            k = np.where(s >= 1, np.inf, 1 / np.maximum(1 - s, 1e-9))
-            rels = [r * k for r in rels]
+        F = fields(P, p[KEY])
+        if F.any():
+            out = []
+            for f, r in zip(p["features"], rels):
+                light = _veins_lighter(f, p)
+                narrow = F[0] + (F[2] if light else F[1])
+                wide = F[1] if light else F[2]
+                k = np.where(narrow >= 1, np.inf, (1 - np.clip(wide, 0, 1)) / np.maximum(1 - narrow, 1e-9))
+                out.append(np.where(narrow >= 1, np.inf, r * np.where(np.isinf(k), 0, k)))
+            rels = out
     return rels
 
 

@@ -1,7 +1,9 @@
-"""Keep-clear painting on the 3D preview: drag to paint, Shift-drag to erase, Ctrl + wheel or [ ] for the brush size.
+"""Painting on the 3D preview (keep clear, white, rich): drag to paint, Shift-drag to erase, Ctrl + wheel or [ ] for
+the brush size.
 
 While painting, left-drag paints; right-drag (or Alt + left-drag) turns the view, the wheel zooms, the middle button
-pans and the view cube works as usual. A ring on the surface shows the brush, and painted areas show as a blue tint. On release the painting is saved
+pans and the view cube works as usual. A ring on the surface shows the brush, and painted areas show tinted in the
+brush's colour (blue keep clear, amber white, magenta rich), lighter for a weaker brush. On release the painting is saved
 for the model and the preview updates.
 """
 import numpy as np
@@ -16,14 +18,15 @@ except ImportError:                      # older VTK
 
 from .. import paint
 
-TINT = np.array([70, 140, 235], float)    # painted areas while painting
+ERASE = 3                               # the brush picker's last entry: erase any painting
+TINTS = np.array([[70, 140, 235], [245, 185, 40], [215, 60, 200]], float)   # keep clear, white, rich
 TINT_SHARE = 0.45
 
 
 class Painter:
     def __init__(self, win):
         self.win = win
-        self.dabs = []                   # [x, y, z, r] at 100% scale
+        self.dabs = []                   # [x, y, z, r, nx, ny, nz, strength, brush] at 100% scale
         self.model = None
         self.on = False
         self.stroke = None               # last point of the current stroke (at the current scale)
@@ -33,6 +36,7 @@ class Painter:
         self.base = None
         self.vtree = None
         self.painted = None
+        self.dirty = []                  # (point, radius) changed by the current stroke, to redraw the tint there
         self.style = None
         self.old_style = None
         self.locator = None              # fast lookups of the surface under the cursor
@@ -70,21 +74,34 @@ class Painter:
         self.ring_actor = None           # the view was cleared with the old mesh
         self._recolour()
 
-    def _recolour(self):
+    def _recolour(self, region=None):
+        """Work out the tint from the painting: everywhere, or only around region (a list of (point, radius) where
+        dabs were added or taken away since the last time), which is much quicker after a stroke."""
+        self.dirty = []
         if self.mesh is None:
             return
-        self.painted = np.zeros(self.mesh.n_points)                 # strength per vertex, 0-1
-        if self.on and self.dabs:
-            for d in self.dabs_now():
-                i = self.vtree.query_ball_point(d[:3], d[3])
-                self.painted[i] = np.maximum(self.painted[i], d[7] if len(d) > 7 else 1.0)
+        if region is None or self.painted is None or len(self.painted) != self.mesh.n_points:
+            self.painted = np.zeros((self.mesh.n_points, 3))       # strength per vertex and brush, 0-1
+            if self.on and self.dabs:
+                self.painted = paint.fields(np.asarray(self.mesh.points), self.dabs_now()).T
+        elif region:
+            c = np.array([q for q, _ in region])
+            rad = np.array([r for _, r in region])
+            i = np.unique(np.concatenate([np.asarray(j, int) for j in self.vtree.query_ball_point(c, rad)]))
+            if len(i):
+                self.painted[i] = paint.fields(np.asarray(self.mesh.points)[i], self.dabs_now()).T
         self._apply()
+
+    def _reach(self, r):
+        """How far from a dab's centre its painting can reach: the fray, and the column straight into the model."""
+        return r * (1 + paint.FRAY) + paint.REACH
 
     def _apply(self):
         c = self.base.copy()
-        if self.on:                       # the tint is as strong as the painting: lighter for a weaker brush
-            a = (self.painted * TINT_SHARE)[:, None]
-            c = c * (1 - a) + TINT * a
+        if self.on:                       # tinted in each brush's colour, lighter for a weaker brush
+            for b in range(3):
+                a = (self.painted[:, b] * TINT_SHARE)[:, None]
+                c = c * (1 - a) + TINTS[b] * a
         arr = self.mesh.point_data["rgb"]           # change the drawn colours in place: a new array isn't redrawn
         arr[:] = c.astype(np.uint8)
         self.mesh.GetPointData().GetArray("rgb").Modified()
@@ -123,7 +140,8 @@ class Painter:
             style.OnMouseWheelBackward()
 
     def _show_ring(self, hit):
-        """The brush outline: a ring on the surface under the cursor, tilted to the surface; red while erasing."""
+        """The brush outline: a ring on the surface under the cursor, tilted to the surface, in the brush's colour;
+        red while erasing."""
         import pyvista as pv
         if hit is None or not self.on:
             if self.ring_actor is not None:
@@ -138,7 +156,7 @@ class Painter:
         b = np.cross(n, a)
         t = np.linspace(0, 2 * np.pi, 65)
         pts = p + n * 0.05 * r + r * (np.outer(np.cos(t), a) + np.outer(np.sin(t), b))
-        erasing = bool(self.win.plotter.iren.interactor.GetShiftKey())
+        erasing = bool(self.win.plotter.iren.interactor.GetShiftKey()) or self._erase_brush()
         if self.ring_actor is None:
             self.ring = pv.lines_from_points(pts)
             self.ring_actor = self.win.plotter.add_mesh(self.ring, color="#2f6fd6", line_width=2, pickable=False,
@@ -146,7 +164,8 @@ class Painter:
         else:
             self.ring.points[:] = pts
             self.ring.Modified()
-        self.ring_actor.GetProperty().SetColor((0.85, 0.2, 0.2) if erasing else (0.18, 0.43, 0.84))
+        tint = TINTS[min(self.win.brush_box.currentIndex(), 2)] * 0.8 / 255   # the brush's colour, red erasing
+        self.ring_actor.GetProperty().SetColor((0.85, 0.2, 0.2) if erasing else tuple(tint))
         self.ring_actor.SetVisibility(True)
         self.win.plotter.render()
 
@@ -177,6 +196,10 @@ class Painter:
             n = -n
         return p, n / (np.linalg.norm(n) + 1e-12)
 
+    def _erase_brush(self):
+        """True if the Erase brush is picked (Shift-drag erases with any brush)."""
+        return self.win.brush_box.currentIndex() == ERASE
+
     def refresh_ring(self):
         """Redraw the brush outline where the cursor last was (after the size changes from the keyboard)."""
         self._show_ring(self.last_hit)
@@ -201,7 +224,7 @@ class Painter:
         if iren.GetAltKey():                                       # Alt + left-drag turns the view (trackpads)
             self._rot_down(obj, event)
             return
-        self.erasing = bool(iren.GetShiftKey())
+        self.erasing = bool(iren.GetShiftKey()) or self._erase_brush()
         self.stroke = None
         self._dab(self._pick(normal=True))
 
@@ -238,12 +261,13 @@ class Painter:
         p, n = hit
         r = self.win.brush_spin.value()
         st = self.win.strength_spin.value() / 100
+        br = self.win.brush_box.currentIndex()
         s = self.scale()
         if self.erasing:
-            keep = [d for d in self.dabs if np.linalg.norm(np.array(d[:3]) * s - p) > r]
-            if len(keep) != len(self.dabs):
-                self.dabs = keep
-                self._recolour()
+            gone = [d for d in self.dabs if np.linalg.norm(np.array(d[:3]) * s - p) <= r]
+            if gone:
+                self.dabs = [d for d in self.dabs if np.linalg.norm(np.array(d[:3]) * s - p) > r]
+                self._recolour([(np.array(d[:3]) * s, self._reach(d[3] * s)) for d in gone])
             self.stroke = p
             return
         pts = [p]
@@ -257,14 +281,16 @@ class Painter:
             if len(self.dabs) >= paint.MAX_DABS:
                 break
             self.dabs.append([float(q[0] / s), float(q[1] / s), float(q[2] / s), float(r / s)] + [float(v) for v in n]
-                             + [st])
+                             + [st, float(br)])
             i = self.vtree.query_ball_point(q, r)
-            self.painted[i] = np.maximum(self.painted[i], st)
+            self.painted[i] = 0                  # the last stroke wins
+            self.painted[i, br] = st
+            self.dirty.append((q, self._reach(r)))
         self.stroke = p
         self._apply()
 
     def _changed(self):
         if self.model:
             paint.save(self.model, self.dabs)
-        self._recolour()
+        self._recolour(self.dirty if self.dabs else None)   # only around this stroke
         self.win.painting_changed()

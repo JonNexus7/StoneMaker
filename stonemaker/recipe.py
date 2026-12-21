@@ -164,7 +164,8 @@ def validate(r):
     roles = mod.ROLES
     from .paint import KEY, valid
     if KEY in r.params and not valid(r.params[KEY]):
-        raise RecipeError("keep-clear painting must be a list of [x, y, z, radius] or [x, y, z, radius, nx, ny, nz]")
+        raise RecipeError("painting must be a list of [x, y, z, radius], optionally followed by nx, ny, nz, strength (0-1) "
+                          "and brush (0 keep clear, 1 white, 2 rich)")
     unknown = set(r.params) - set(mod.PARAMS) - {KEY}
     if unknown:
         raise RecipeError("unknown settings for %s: %s" % (r.engine, ", ".join(sorted(unknown))))

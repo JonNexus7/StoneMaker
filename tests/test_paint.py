@@ -47,7 +47,7 @@ def test_saved_per_model_by_contents(tmp_path, monkeypatch):
     a.write_bytes(b"model one")
     b.write_bytes(b"model one")                                    # same contents: same painting
     paint.save(a, [[1, 2, 3, 4]])
-    assert paint.load(b) == [[1, 2, 3, 4]]
+    assert paint.load(b) == [[1, 2, 3, 4, 0, 0, 0, 1, paint.CLEAR]]        # older dabs come back filled in
     paint.save(a, [])
     assert paint.load(a) == []
     assert paint.scaled([[1, 2, 3, 4]], 2.0) == [[2, 4, 6, 8]]
@@ -121,12 +121,109 @@ def test_dragging_the_brush_paints_a_continuous_stroke():
     from types import SimpleNamespace
     from stonemaker.gui.painting import Painter
     spin = lambda v: SimpleNamespace(value=lambda: v)                    # noqa: E731
-    win = SimpleNamespace(brush_spin=spin(2.0), strength_spin=spin(60), scale_spin=spin(100))
+    win = SimpleNamespace(brush_spin=spin(2.0), strength_spin=spin(60), scale_spin=spin(100),
+                          brush_box=SimpleNamespace(currentIndex=lambda: 2))
     pa = Painter(win)
     pts = np.random.default_rng(0).uniform(-10, 10, (2000, 3))
-    pa.vtree, pa.painted, pa._apply = cKDTree(pts), np.zeros(len(pts)), lambda: None
+    pa.vtree, pa.painted, pa._apply = cKDTree(pts), np.zeros((len(pts), 3)), lambda: None
     up = np.array([0.0, 0.0, 1.0])
     pa._dab((np.array([0.0, 0, 0]), up))                                 # button down
     pa._dab((np.array([5.0, 0, 0]), up))                                 # a quick drag
     assert paint.valid(pa.dabs) and len(pa.dabs) > 3
-    assert max(d[0] for d in pa.dabs) == 5.0 and all(d[4:] == [0, 0, 1, 0.6] for d in pa.dabs)
+    assert max(d[0] for d in pa.dabs) == 5.0 and all(d[4:] == [0, 0, 1, 0.6, 2] for d in pa.dabs)
+    assert pa.painted[:, 2].max() == 0.6 and pa.painted[:, :2].max() == 0
+
+
+def test_the_last_stroke_wins_where_brushes_overlap():
+    P = np.array([[0.0, 0, 0], [4.0, 0, 0], [20.0, 0, 0]])
+    rich = [0, 0, 0, 5, 0, 0, 1, 1.0, paint.RICH]
+    white = [1, 0, 0, 1.5, 0, 0, 1, 0.5, paint.WHITE]
+    F = paint.fields(P, [rich, white])
+    assert np.allclose(F[:, 0], [0, 0.5, 0])                             # white over rich: white, at its strength
+    assert np.allclose(F[:, 1], [0, 0, 1])                               # rich where white didn't reach
+    assert not F[:, 2].any()                                             # nothing far away
+    assert np.allclose(paint.fields(P, [white, rich])[:, 0], [0, 0, 1])  # the other way round: rich
+    assert paint.valid([rich, white]) and not paint.valid([rich[:8] + [3]])
+
+
+def _top_colours(preset, brush, s=1.0):
+    import copy
+    from stonemaker.presets import load_preset
+    from stonemaker.preview import display_mesh, make_preview
+    path = _dome()
+    disp = display_mesh(path)
+    V = np.asarray(disp.vertices)
+    top = np.linalg.norm(V[:, :2], axis=1) < 3.5
+    r = copy.deepcopy(load_preset(preset))
+    if brush is not None:
+        r.params["keep_clear"] = [[0, 0, 13, 5, 0, 0, 1, s, brush]]
+    return np.asarray(make_preview(path, r, 1.0, display=disp).colors)[:, :3][top].astype(float)
+
+
+@pytest.mark.parametrize("preset", ["granite/salt-and-pepper", "marble/bardiglio", "marble/nero-marquina",
+                                    "jade/moss-in-snow", "jade/celadon"])
+def test_white_is_lighter_and_rich_darker(preset):
+    lum = lambda c: c.mean()                                             # noqa: E731
+    plain, white, rich = (_top_colours(preset, b) for b in (None, paint.WHITE, paint.RICH))
+    assert lum(white) > lum(plain) - 1 and lum(rich) < lum(plain) + 1
+    assert lum(white) - lum(rich) > 25
+
+
+def test_after_a_stroke_the_tint_is_redrawn_only_nearby_and_matches_a_full_redraw():
+    pytest.importorskip("vtkmodules")
+    from types import SimpleNamespace
+    from stonemaker.gui.painting import Painter
+    spin = lambda v: SimpleNamespace(value=lambda: v)                    # noqa: E731
+    win = SimpleNamespace(brush_spin=spin(2.0), strength_spin=spin(70), scale_spin=spin(100),
+                          brush_box=SimpleNamespace(currentIndex=lambda: 1), painting_changed=lambda: None)
+    pa = Painter(win)
+    pts = np.random.default_rng(1).uniform(-20, 20, (4000, 3))
+    pa.mesh = SimpleNamespace(n_points=len(pts), points=pts)
+    pa.vtree, pa._apply, pa.on = cKDTree(pts), lambda: None, True
+    pa.dabs = [[-15.0, 0, 0, 3, 0, 0, 1, 1.0, 2]]
+    pa._recolour()
+    pa._dab((np.array([0.0, 0, 0]), np.array([0, 0, 1.0])))
+    pa._dab((np.array([6.0, 0, 0]), np.array([0, 0, 1.0])))
+    pa.stroke = None
+    pa._changed()
+    quick = pa.painted.copy()
+    pa._recolour()
+    assert np.allclose(quick, pa.painted) and quick[:, 1].max() == 0.7 and quick[:, 2].max() == 1.0
+
+
+def test_a_painting_can_mix_dabs_from_older_versions(tmp_path, monkeypatch):
+    """Painting carried on from an earlier version mixes 8-number dabs (no brush type) with today's 9-number ones."""
+    old = [0, 0, 0, 2, 0, 0, 1, 1.0]
+    rich = [10, 0, 0, 2, 0, 0, 1, 0.5, paint.RICH]
+    assert paint.valid([old, rich]) and paint.valid([[0, 0, 0, 2], rich])
+    F = paint.fields([[0, 0, 0], [10, 0, 0]], [old, rich])
+    assert np.allclose(F[:, 0], [1, 0, 0]) and np.allclose(F[:, 1], [0, 0, 0.5])
+    import stonemaker.filamentdb as fdb
+    monkeypatch.setattr(fdb, "user_dir", lambda: tmp_path)
+    model = tmp_path / "m.stl"
+    model.write_bytes(b"solid m")
+    paint.save(model, [old, rich])
+    assert paint.load(model) == [old + [paint.CLEAR], rich]             # loaded with all nine numbers
+
+
+def test_the_erase_brush_takes_painting_away():
+    pytest.importorskip("vtkmodules")
+    from types import SimpleNamespace
+    from stonemaker.gui.painting import ERASE, Painter
+    spin = lambda v: SimpleNamespace(value=lambda: v)                    # noqa: E731
+    pick = SimpleNamespace(i=2)
+    win = SimpleNamespace(brush_spin=spin(2.0), strength_spin=spin(100), scale_spin=spin(100),
+                          brush_box=SimpleNamespace(currentIndex=lambda: pick.i), painting_changed=lambda: None)
+    pa = Painter(win)
+    pts = np.random.default_rng(2).uniform(-10, 10, (2000, 3))
+    pa.vtree, pa.painted, pa._apply = cKDTree(pts), np.zeros((len(pts), 3)), lambda: None
+    up = np.array([0, 0, 1.0])
+    pa._dab((np.array([0.0, 0, 0]), up))
+    pa._dab((np.array([8.0, 0, 0]), up))
+    pa.stroke = None
+    pick.i = ERASE
+    assert pa._erase_brush()
+    pa.erasing = pa._erase_brush()
+    pa.mesh = None                                                       # (no mesh: no tint to redraw)
+    pa._dab((np.array([0.0, 0, 0]), up))
+    assert len(pa.dabs) and all(d[0] > 2 for d in pa.dabs)               # the dabs at the start are gone
