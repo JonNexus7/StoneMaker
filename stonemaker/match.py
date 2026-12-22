@@ -123,6 +123,11 @@ def apply(engine, params, s):
                     fe["skin"] = [round(warp(x), 3) for x in fe["skin"]]
                 if "thick" in fe:
                     fe["thick"] = [round(x * s.get(fe.get("role", "accent"), 1.0), 3) for x in fe["thick"]]
+        c = p.get("clouds")
+        if c:
+            if "skin" in c:
+                c["skin"] = round(warp(c["skin"]), 3)
+            c["thick"] = round(c["thick"] * s.get(c.get("role", "accent"), 1.0), 3)
     elif engine == "granite":
         for mineral, layers in (p.get("layers") or {}).items():
             p["layers"][mineral] = _stack(layers, s)

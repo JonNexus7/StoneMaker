@@ -1,0 +1,110 @@
+{
+  "format": "stonemaker-recipe",
+  "version": 1,
+  "name": "Statuary",
+  "engine": "marble",
+  "author": "StoneMaker",
+  "notes": "Fine statuary marble, the best of Carrara: white with a sparse, pale version of the Carrara vein web and soft grey clouding, after Michelangelo's David and Kevin Francis Gray's Ghost Girl. Three filaments (natural, white, grey). Turn Vein strength down toward the near-flawless stone of Rodin's The Kiss.",
+  "status": "draft",
+  "filaments": {
+    "clear": {
+      "slot": 2,
+      "name": "Polymaker Translucent Natural PLA",
+      "color": "#E8E6D0",
+      "td": 21.0
+    },
+    "core": {
+      "slot": 3,
+      "name": "Opaque white PLA",
+      "color": "#FFFFFF",
+      "td": 3.7
+    },
+    "accent": {
+      "slot": 4,
+      "name": "Polymaker Translucent Grey PLA",
+      "color": "#9199A4",
+      "td": 11.5
+    }
+  },
+  "params": {
+    "pattern_scale": 1.0,
+    "width_scale": 1.0,
+    "turb_scale": 1.0,
+    "seed": 3,
+    "depth": 3.5,
+    "body": {
+      "stack": [
+        [
+          "clear",
+          0.4
+        ]
+      ],
+      "fill": "core"
+    },
+    "features": [
+      {
+        "nets": [
+          {
+            "type": "cells",
+            "size": 10,
+            "width": 0.22,
+            "dir": [
+              0.5,
+              0.5,
+              0.71
+            ],
+            "stretch": 3.0,
+            "warp": 0.3,
+            "warp_len": 2.5,
+            "turb": 0.15,
+            "keep": 0.3,
+            "vary": 0.7,
+            "pinch": 0.3,
+            "seed": 3.3
+          },
+          {
+            "type": "cells",
+            "size": 5,
+            "width": 0.16,
+            "dir": [
+              0.5,
+              0.5,
+              0.71
+            ],
+            "stretch": 4.0,
+            "warp": 0.3,
+            "warp_len": 2.5,
+            "turb": 0.15,
+            "keep": 0.12,
+            "vary": 0.6,
+            "pinch": 0.35,
+            "seed": 8.8
+          }
+        ],
+        "feather": {
+          "role": "accent",
+          "skin": [
+            0.4,
+            0.45
+          ],
+          "thick": [
+            0.2,
+            0.6
+          ],
+          "gamma": 0.8
+        }
+      }
+    ],
+    "halo": false,
+    "min_piece": 4.0,
+    "clouds": {
+      "role": "accent",
+      "skin": 0.4,
+      "thick": 0.3,
+      "scale": 35.0,
+      "above": 0.2,
+      "soft": 0.35,
+      "seed": 5.0
+    }
+  }
+}

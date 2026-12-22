@@ -4,7 +4,7 @@
   "name": "Nero Marquina",
   "engine": "marble",
   "author": "StoneMaker",
-  "notes": "Black body with white veins and fine cross-veins. Turn on Grey halo around veins for soft grey vein edges (adds a fourth tool on most layers).",
+  "notes": "Black marble crossed by a web of white veins, as cracks in black stone filled with white calcite.",
   "status": "tested",
   "filaments": {
     "dark": {
@@ -36,7 +36,7 @@
     "pattern_scale": 1.0,
     "width_scale": 1.0,
     "turb_scale": 1.0,
-    "seed": 0,
+    "seed": 22,
     "depth": 3.5,
     "body": {
       "stack": [
@@ -51,35 +51,40 @@
       {
         "nets": [
           {
+            "type": "cells",
+            "size": 22,
+            "width": 0.6,
             "dir": [
-              0.75,
-              0.5,
-              0.42
+              0.58,
+              0.45,
+              0.68
             ],
-            "spacing": 14,
-            "width": 1.6,
-            "turb": 2.8,
-            "seed": 5.1,
-            "wseed": 23,
-            "wlam": 14
+            "stretch": 2.2,
+            "warp": 0.3,
+            "warp_len": 2.5,
+            "turb": 0.18,
+            "keep": 0.85,
+            "vary": 0.7,
+            "pinch": 0.3,
+            "seed": 5.5
           },
           {
+            "type": "cells",
+            "size": 7,
+            "width": 0.22,
             "dir": [
-              -0.4,
-              0.8,
-              0.45
+              0.58,
+              0.45,
+              0.68
             ],
-            "spacing": 7,
-            "width": 0.55,
-            "turb": 3.2,
-            "seed": 29.3,
-            "wseed": 23,
-            "wlam": 14,
-            "gate": {
-              "scale": 7,
-              "seed": 47,
-              "above": -0.05
-            }
+            "stretch": 2.5,
+            "warp": 0.3,
+            "warp_len": 2.5,
+            "turb": 0.18,
+            "keep": 0.4,
+            "vary": 0.6,
+            "pinch": 0.25,
+            "seed": 12.2
           }
         ],
         "zones": [

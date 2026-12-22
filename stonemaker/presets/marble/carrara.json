@@ -4,7 +4,7 @@
   "name": "Carrara",
   "engine": "marble",
   "author": "StoneMaker",
-  "notes": "White body with soft grey veins and no black: three filaments (natural, white, grey), so the black slot stays free. Quieter than Calacatta; suits classic statues.",
+  "notes": "White marble with a dense web of thin grey veins, mostly along one direction with short cross-links, and faint grey clouds. Three filaments (natural, white, grey), so the black slot stays free.",
   "status": "tested",
   "filaments": {
     "clear": {
@@ -30,7 +30,7 @@
     "pattern_scale": 1.0,
     "width_scale": 1.0,
     "turb_scale": 1.0,
-    "seed": 0,
+    "seed": 13,
     "depth": 3.5,
     "body": {
       "stack": [
@@ -45,35 +45,40 @@
       {
         "nets": [
           {
+            "type": "cells",
+            "size": 10,
+            "width": 0.35,
             "dir": [
-              0.8,
-              0.42,
-              0.43
+              0.5,
+              0.5,
+              0.71
             ],
-            "spacing": 18,
-            "width": 2.4,
-            "turb": 2.6,
-            "seed": 3.3,
-            "wseed": 61,
-            "wlam": 18
+            "stretch": 3.0,
+            "warp": 0.3,
+            "warp_len": 2.5,
+            "turb": 0.15,
+            "keep": 0.95,
+            "vary": 0.7,
+            "pinch": 0.4,
+            "seed": 3.3
           },
           {
+            "type": "cells",
+            "size": 5,
+            "width": 0.22,
             "dir": [
-              -0.35,
-              0.85,
-              0.4
+              0.5,
+              0.5,
+              0.71
             ],
-            "spacing": 10,
-            "width": 0.8,
-            "turb": 2.6,
-            "seed": 17.1,
-            "wseed": 61,
-            "wlam": 18,
-            "gate": {
-              "scale": 10.8,
-              "seed": 91,
-              "above": 0.12
-            }
+            "stretch": 4.0,
+            "warp": 0.3,
+            "warp_len": 2.5,
+            "turb": 0.15,
+            "keep": 0.8,
+            "vary": 0.6,
+            "pinch": 0.35,
+            "seed": 8.8
           }
         ],
         "feather": {
@@ -91,6 +96,15 @@
       }
     ],
     "halo": false,
-    "min_piece": 4.0
+    "min_piece": 4.0,
+    "clouds": {
+      "role": "accent",
+      "skin": 0.4,
+      "thick": 0.3,
+      "scale": 40.0,
+      "above": 0.1,
+      "soft": 0.4,
+      "seed": 9.0
+    }
   }
 }

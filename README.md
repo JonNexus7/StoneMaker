@@ -25,7 +25,7 @@ Real jade and marble get their look from depth. Light goes into the stone, bounc
 StoneMaker builds that depth into the print. It takes any closed 3D model and splits it into up to four parts, one per filament, layered under the surface the way the real stone is:
 
 - **Jade:** a translucent green skin that varies in depth over a white core, waxy-white patches, and darker green veins underneath.
-- **Marble:** a body of white, grey or black with veins that wander through it and fade softly at their edges.
+- **Marble:** a body of white, grey or black with veins that wander through it and fade softly at their edges. Veins bend, branch apart and vary in width, so even a big statue doesn't show regular stripes, and **Vein strength** turns them down toward the near-flawless stone of a fine sculpture. **Statuary** adds the soft grey clouding of Michelangelo's David.
 - **Granite:** crystal grains of white, glassy grey and black flakes.
 
 Because translucent filament lets light through, how deep each layer sits shows up as colour and depth in the finished print. You need a printer that can print four filaments in one job. The filaments are ordinary ones: a translucent colour, natural (uncoloured), opaque white, and one accent colour.
@@ -117,6 +117,8 @@ A 26 mm test dome takes about 30 seconds. Big models take several minutes: an 80
 | `marble/bardiglio` | Blue-grey body with lighter veins and thin dark streaks |
 | `marble/nero-marquina` | Black body with white veins and soft grey edges |
 | `marble/calacatta` | White body with bold grey veins and a black spine (*draft*) |
+| `marble/carrara` | White body with soft grey veins, no black |
+| `marble/statuary` | Fine statuary marble: white, a few wispy grey veins and soft grey clouds (*draft*) |
 | `granite/fine` | Fine white granite with grey quartz and small black flakes |
 | `granite/salt-and-pepper` | White granite evenly peppered with black |
 | `granite/bianco-sardo` | Light grey granite: white, pale grey quartz and scattered black |
@@ -203,6 +205,7 @@ What worked on a Snapmaker U1 in Snapmaker Orca:
 
 - **Print a sample card first.** Each [release](https://github.com/JonNexus7/StoneMaker/releases/latest) has a jade card and a stone card (`StoneMaker-jade-card.3mf`, `StoneMaker-stone-card.3mf`) with one test dome per look. Printing one with your own filaments shows what every look does on your printer before you commit to a big model.
 - **Use the Arachne wall generator.** StoneMaker's 3MF files turn it on for the model by themselves (it shows as the object's own setting in Orca), so this only matters if you change it back or copy the model into another project. The outer skins are only 0.3–0.4 mm thick, thinner than one line from a 0.4 mm nozzle. The Classic generator drops walls that thin, so the layer under the skin shows through in patches and curved surfaces come out rough. Arachne varies the line width to print them.
+- **Leave the surface as printed.** Each line of the clear skin is a tiny rounded lens. Under it, the layers of white, grey and clear sit in bands, so the stone changes as you move: milky white seen straight on, deeper and glassier with soft shapes appearing at a slant, like light getting into real marble. Sanding or a clear coat flattens those lenses and the effect with them.
 - **Dry every filament first.** Wet filament strings badly through tool changes.
 - After opening the 3MF, press **Sync** so the filaments match the tools loaded on the printer, and check that each tool has the right filament profile.
 - **Print translucent filaments a little hotter than opaque ones**, roughly 10 °C above what you'd use for the opaque white. Hotter layers fuse more completely, with fewer trapped air gaps, so the translucent parts come out clearer and show more depth. The best temperatures still depend on your filament and printer.
