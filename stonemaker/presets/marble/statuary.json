@@ -105,7 +105,7 @@
     "clouds": {
       "role": "accent",
       "skin": 0.4,
-      "thick": 0.5,
+      "thick": 0.3,
       "scale": 35.0,
       "above": 0.2,
       "soft": 0.35,
