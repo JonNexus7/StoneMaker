@@ -25,7 +25,8 @@ def newer(tag, current=__version__):
 
 def latest(opener=None, timeout=10):
     """{'tag', 'name', 'url'} of the latest published release."""
-    opener = opener or (lambda url: urllib.request.urlopen(urllib.request.Request(url, headers={
+    # (bandit B310: fixed https addresses only)
+    opener = opener or (lambda url: urllib.request.urlopen(urllib.request.Request(url, headers={  # nosec B310
         "User-Agent": "StoneMaker/%s (+https://github.com/JonNexus7/StoneMaker)" % __version__,
         "Accept": "application/vnd.github+json"}), timeout=timeout))
     with opener(LATEST) as r:

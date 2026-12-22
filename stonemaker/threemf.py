@@ -7,7 +7,8 @@ profiles are selected in the slicer.
 """
 import uuid
 import zipfile
-from xml.sax.saxutils import quoteattr
+# (bandit B406: escapes text we write, parses nothing)
+from xml.sax.saxutils import quoteattr  # nosec B406
 
 import numpy as np
 

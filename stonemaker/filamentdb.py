@@ -60,7 +60,8 @@ def _compact(s):
 
 def fetch(out=None, log=print, delay=0.25, opener=None):
     """Download every swatch, page by page, and save the library. Returns the path written."""
-    opener = opener or (lambda url: urllib.request.urlopen(
+    # (bandit B310: fixed https addresses only)
+    opener = opener or (lambda url: urllib.request.urlopen(  # nosec B310
         urllib.request.Request(url, headers={"User-Agent": "StoneMaker/%s (+https://github.com/JonNexus7/StoneMaker)" % __version__}),
         timeout=30))
     rows, page, total = [], 1, None
