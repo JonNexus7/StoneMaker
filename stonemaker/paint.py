@@ -134,7 +134,7 @@ def _file(model_path):
     """Where a model's painting is kept: named after its contents, so it follows the model if the file moves."""
     import hashlib
     from .filamentdb import user_dir
-    h = hashlib.sha1()
+    h = hashlib.sha1(usedforsecurity=False)      # a fingerprint to recognise the file, not for security
     with open(model_path, "rb") as f:
         for block in iter(lambda: f.read(1 << 20), b""):
             h.update(block)

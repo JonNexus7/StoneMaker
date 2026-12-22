@@ -1,0 +1,34 @@
+name: security
+# Two checks on every pull request and merge into main, and once a week (new advisories turn up
+# without any change to StoneMaker):
+# - pip-audit: known security advisories for every library the app installs, the 3D view included
+# - bandit: risky patterns in StoneMaker's own code (medium and high severity)
+on:
+  pull_request:
+    paths-ignore: ["**.md", "docs/**"]
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  schedule:
+    - cron: "17 14 * * 1"          # Mondays
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install --upgrade pip
+      - run: pip install .[gui] pip-audit bandit
+      - name: Code scan (bandit)
+        run: bandit -q -r stonemaker -ll
+      - name: Library advisories (pip-audit)
+        # Ignored, with the reason (remove once fixed upstream):
+        # CVE-2026-137940  Pillow ImageMath divide/modulo crash on crafted TIFFs; StoneMaker uses neither
+        run: pip-audit --skip-editable --ignore-vuln CVE-2026-137940
