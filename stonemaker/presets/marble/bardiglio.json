@@ -65,7 +65,13 @@
             "turb": 2.4,
             "seed": 9.7,
             "wseed": 37,
-            "wlam": 12
+            "wlam": 12,
+            "drift": 1.2,
+            "drift_len": 3.0,
+            "pinch": 0.7,
+            "vary": 0.6,
+            "keep": 0.65,
+            "keep_seed": 38
           }
         ],
         "zones": [
@@ -99,10 +105,16 @@
             "wseed": 13,
             "wlam": 6,
             "gate": {
-              "scale": 8,
+              "scale": 20.0,
               "seed": 71,
               "above": 0.08
-            }
+            },
+            "drift": 1.2,
+            "drift_len": 3.0,
+            "pinch": 0.7,
+            "vary": 0.6,
+            "keep": 0.6,
+            "keep_seed": 38
           }
         ],
         "not_in_previous": true,

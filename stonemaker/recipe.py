@@ -209,6 +209,9 @@ def validate(r):
                 _check_layers(z.get("layers"), roles, "feature %d zone" % i)
             if f.get("feather") and f["feather"].get("role") not in roles:
                 raise RecipeError("feature %d feather role must be one of %s" % (i, roles))
+        c = r.params.get("clouds")
+        if c and not (isinstance(c, dict) and _num(c.get("thick")) and c.get("role", "accent") in roles):
+            raise RecipeError("clouds needs thick (mm) and a role from %s" % roles)
     elif r.engine == "granite":
         L = r.params["layers"]
         if not isinstance(L, dict):

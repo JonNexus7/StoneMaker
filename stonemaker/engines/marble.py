@@ -8,6 +8,10 @@ A recipe describes:
             turbulence); `rel` is the distance from a vein centre divided by its local half-width,
             so rel < 1 is inside a vein. Zones turn rel ranges into layers [role, from_mm, to_mm];
             an optional feather lays a profile-shaped layer (thick in the middle, thin at the edges).
+            A network can also bend slowly (drift), leave some veins out (keep) and give each vein its own
+            width (vary), so a big model shows irregular, natural veins rather than parallel bands.
+  clouds    optional: soft patches where a thin layer (usually the grey) lies under the skin, thicker
+            in the middle of a patch, fading out at its edges: the gentle clouding of statuary marble.
 """
 import numpy as np
 
@@ -28,9 +32,13 @@ PARAMS = {
                       "edges, but puts the grey tool on most layers: on a Cali Dragon it added about 30% print time"),
     "min_piece":     (4.0, 0.0, 30.0, "mm2", "Vein pieces showing less than this much surface merge into the body. "
                       "Fewer tiny islands means fewer tool changes, blobs and strings"),
+    "veins":         (1.0, 0.1, 1.0, "", "How strong the veins are. Lower: thinner, fewer and (below 0.5) grey instead "
+                      "of black, toward the near-flawless stone of a fine sculpture"),
     "depth":         (3.5, 2.0, 6.0, "mm", "Depth down to which layers are drawn (deeper is fill)"),
     "body":          ({"stack": [["clear", 0.4]], "fill": "core"}, None, None, "", "Body layers and fill"),
     "features":      ([], None, None, "", "Vein systems"),
+    "clouds":        ({}, None, None, "", "Soft cloud patches under the skin: role, skin, thick (mm), scale (mm), "
+                      "above, soft, seed"),
 }
 
 
@@ -41,9 +49,25 @@ def _rel(P, net, p):
     dirv /= np.linalg.norm(dirv)
     sd = net.get("seed", 0.0) + p["seed"]
     ph = (P @ dirv) / lam + net.get("turb", 2.6) * p["turb_scale"] / (2 * np.pi) * hash_turb(P / (lam * 0.9), sd)
+    if net.get("drift"):                  # slow bends many spacings long: veins wander, fan out and run together
+        ws = lam * net.get("drift_len", 3.0)  # instead of repeating as parallel bands
+        ph = ph + net["drift"] * (vn(P / ws, sd + 211.0) + 0.5 * vn(P / (ws * 0.45), sd + 307.0))
     dist = np.abs(np.mod(ph, 1.0) - 0.5) * lam
     wl = net.get("wlam", net["spacing"]) * s
-    wmod = 0.35 + 0.65 * np.clip(0.5 + 1.6 * vn(P / (wl * 0.5), net.get("wseed", 61.0) + p["seed"]), 0, 1)
+    lo = net.get("pinch", 0.35)               # how thin a vein gets along its length (1: never thinner)
+    wmod = lo + (1 - lo) * np.clip(0.5 + 1.6 * vn(P / (wl * 0.5), net.get("wseed", 61.0) + p["seed"]), 0, 1)
+    v = p.get("veins", 1.0)                   # fainter veins: thinner, and fewer of them
+    wmod = wmod * v
+    keep = net.get("keep", 1.0) * (0.35 + 0.65 * v)
+    if keep < 1 or net.get("vary"):           # each vein its own: some left out (uneven gaps), some bolder
+        k = np.floor(ph).astype(np.int64)
+        salt = (int(sd * 1000) + int(net.get("keep_seed", 0)) * 7919) * 2246822519 + 12345
+        h = (k * 2654435761 + salt) % 4294967296            # a hash per vein: which are left out, how bold each is
+        h = (h ^ (h >> 15)) * 2246822519 % 4294967296
+        u = h / 4294967296.0
+        u2 = ((h ^ (h >> 13)) * 3266489917 % 4294967296) / 4294967296.0
+        wmod = wmod * (1 + net.get("vary", 0.0) * (2 * u2 - 1))
+        wmod = np.where(u < keep, wmod, 1e-9)
     rel = dist / (net["width"] * s * p["width_scale"] * wmod)
     gate = net.get("gate")
     if gate:
@@ -67,6 +91,20 @@ def _veins_lighter(f, p):
     return LIGHT.get(role, 1) > b
 
 
+def _clouds(P, p):
+    """How thick the cloud layer is at points P (0 outside the clouds), or None if the recipe has none."""
+    c = p.get("clouds")
+    if not c:
+        return None
+    s = p["pattern_scale"] * c.get("scale", 30.0)
+    sd = c.get("seed", 5.0) + p["seed"]
+    n = vn(P / s, sd) + 0.5 * vn(P / (s * 0.4), sd + 13.0)        # big soft patches with some smaller ones
+    amt = np.clip((n - c.get("above", 0.15)) / c.get("soft", 0.35), 0, 1)
+    g = c["thick"] * amt ** 1.5
+    g = g + 0.12 * (vn(P / 0.9, sd + 29.0)) * (g > 0)              # a little dither, so 0.2 mm layer steps don't draw contours
+    return np.where(g > 0.06, g, 0.0)
+
+
 def _pattern(P, p):
     """The vein distance field of every feature at points P (the slow part; it doesn't depend on depth).
     Painting: keep clear narrows the veins with the strength (gone at full strength: the plain body). White widens
@@ -74,28 +112,39 @@ def _pattern(P, p):
     the lightest part of the look and rich the darkest (Nero Marquina: white veins everywhere or plain black)."""
     from ..paint import KEY, fields
     rels = [np.min([_rel(P, net, p) for net in f["nets"]], axis=0) for f in p["features"]]
+    cl = _clouds(P, p)
+    if cl is not None and p.get(KEY):         # painting: keep clear and white fade the clouds, rich deepens them
+        F = fields(P, p[KEY])
+        cl = cl * (1 - np.clip(F[0] + F[1], 0, 1)) + F[2] * p["clouds"]["thick"]
+    rels.append(cl)
     if p.get(KEY):
         F = fields(P, p[KEY])
         if F.any():
             out = []
-            for f, r in zip(p["features"], rels):
+            for f, r in zip(p["features"], rels[:-1]):
                 light = _veins_lighter(f, p)
                 narrow = F[0] + (F[2] if light else F[1])
                 wide = F[1] if light else F[2]
                 k = np.where(narrow >= 1, np.inf, (1 - np.clip(wide, 0, 1)) / np.maximum(1 - narrow, 1e-9))
                 out.append(np.where(narrow >= 1, np.inf, r * np.where(np.isinf(k), 0, k)))
-            rels = out
+            rels = out + [rels[-1]]
     return rels
 
 
 def _assign(rels, tn, p):
     """Turn the vein fields and the depth of each point into materials."""
     body = p["body"]
+    rels, cl = rels[:-1], rels[-1]
     m = np.full(len(tn), CODE[body["fill"]], np.int8)
     z = 0.0
     for role, th in body["stack"]:
         m[(tn >= z) & (tn < z + th)] = CODE[role]
         z += th
+    if cl is not None:                        # clouds: under the skin, before the veins (veins cross them)
+        c = p["clouds"]
+        sk = c.get("skin", sum(th for _, th in body["stack"]))
+        m[(cl > 0) & (tn >= sk) & (tn < sk + cl)] = CODE[c.get("role", "accent")]
+    grey = p.get("veins", 1.0) < 0.5          # faint veins: black parts print in the grey instead
     taken = np.zeros(len(tn), bool)
     for f, rel in zip(p["features"], rels):
         if f.get("not_in_previous"):
@@ -106,6 +155,8 @@ def _assign(rels, tn, p):
             r0, r1 = zone["rel"]
             sel = (rel >= r0) & (rel < r1)
             for role, a, b in zone["layers"]:
+                if grey and role == "dark":
+                    role = "accent"
                 m[sel & (tn >= a) & (tn < b)] = CODE[role]
         fe = f.get("feather")
         if fe:
@@ -113,6 +164,7 @@ def _assign(rels, tn, p):
             prof = np.clip(1 - rel, 0, 1)
             sk = fe["skin"][0] + (fe["skin"][1] - fe["skin"][0]) * (1 - prof)
             g = fe["thick"][0] + (fe["thick"][1] - fe["thick"][0]) * prof ** fe.get("gamma", 0.8)
+            g = g * (0.5 + 0.5 * p.get("veins", 1.0))     # fainter veins: a thinner, paler grey
             m[vz & (tn >= sk) & (tn < sk + g)] = CODE[fe["role"]]
         taken |= rel < 1
     return m
@@ -131,6 +183,9 @@ def needed_depth(p):
         fe = f.get("feather")
         if fe:
             d = max(d, max(fe["skin"]) + max(fe["thick"]))
+    c = p.get("clouds")
+    if c:
+        d = max(d, c.get("skin", 0.4) + c["thick"] + 0.15)
     return d
 
 
@@ -145,6 +200,11 @@ def used_roles(p):
             used |= {role for role, _, _ in zone["layers"]}
         if f.get("feather"):
             used.add(f["feather"]["role"])
+    if p.get("clouds"):
+        used.add(p["clouds"].get("role", "accent"))
+    if p.get("veins", 1.0) < 0.5 and "dark" in used and "dark" not in {body["fill"]} | {r for r, _ in body["stack"]}:
+        used.discard("dark")                  # faint veins print their black in the grey
+        used.add("accent")
     return [r for r in ROLES if r in used]
 
 

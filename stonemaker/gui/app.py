@@ -28,7 +28,7 @@ REPO = "https://github.com/JonNexus7/StoneMaker"
 
 # Friendly names for the settings people touch most; anything else falls back to its key.
 LABELS = {
-    "wall": "Natural wall", "nat_share": "Waxy white share", "nat_skin": "Clear over white", "min_w": "Narrowest white patch",
+    "veins": "Vein strength", "wall": "Natural wall", "nat_share": "Waxy white share", "nat_skin": "Clear over white", "min_w": "Narrowest white patch",
     "min_patch": "Smallest white patch", "feather": "Feather toward white", "dither": "Speckled edge width",
     "flat_deg": "Flat-top angle", "size_mm": "Cloud size", "size_frac": "Cloud size (share of model)",
     "grad": "Whiter low, greener high", "veinw": "Soft veining", "core_min": "Core no shallower than",
@@ -43,7 +43,7 @@ LABELS = {
     "chalky": "Chalky feldspar share", "halo": "Grey halo around veins", "min_piece": "Smallest vein piece", "glassy": "Glassy feldspar share", "cluster": "Clumping",
 }
 CHOICES = {"vmode": ["ridge", "spots", "all", "sheet", "marble"], "core_role": ["core", "clear"]}
-ADVANCED = {"depth_u", "depth_mm", "body", "features", "layers"}      # edited as text
+ADVANCED = {"depth_u", "depth_mm", "body", "features", "layers", "clouds"}      # edited as text
 SECTIONS = {"nat_share": "Waxy-white patches", "flat_deg": "Jade depth and clouds", "core_min": "Core",
             "vmode": "Accent (veins, moss)", "vwid": "Sheet and marble accent styles", "seed": "Pattern",
             "pattern_scale": "Veins", "grain": "Crystals"}

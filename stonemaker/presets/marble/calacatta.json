@@ -61,7 +61,13 @@
             "turb": 2.6,
             "seed": 3.3,
             "wseed": 61,
-            "wlam": 18
+            "wlam": 18,
+            "drift": 1.2,
+            "drift_len": 3.0,
+            "pinch": 0.7,
+            "vary": 0.6,
+            "keep": 0.6,
+            "keep_seed": 33
           },
           {
             "dir": [
@@ -76,10 +82,16 @@
             "wseed": 61,
             "wlam": 18,
             "gate": {
-              "scale": 10.8,
+              "scale": 27.0,
               "seed": 91,
               "above": 0.12
-            }
+            },
+            "drift": 1.2,
+            "drift_len": 3.0,
+            "pinch": 0.7,
+            "vary": 0.6,
+            "keep": 0.5,
+            "keep_seed": 33
           }
         ],
         "feather": {
@@ -108,7 +120,13 @@
             "turb": 2.6,
             "seed": 3.3,
             "wseed": 61,
-            "wlam": 18
+            "wlam": 18,
+            "drift": 1.2,
+            "drift_len": 3.0,
+            "pinch": 0.7,
+            "vary": 0.6,
+            "keep": 0.6,
+            "keep_seed": 33
           }
         ],
         "zones": [

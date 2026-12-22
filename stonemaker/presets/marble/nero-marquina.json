@@ -61,7 +61,13 @@
             "turb": 2.8,
             "seed": 5.1,
             "wseed": 23,
-            "wlam": 14
+            "wlam": 14,
+            "drift": 1.2,
+            "drift_len": 3.0,
+            "pinch": 0.7,
+            "vary": 0.6,
+            "keep": 0.65,
+            "keep_seed": 25
           },
           {
             "dir": [
@@ -76,10 +82,16 @@
             "wseed": 23,
             "wlam": 14,
             "gate": {
-              "scale": 7,
+              "scale": 17.5,
               "seed": 47,
               "above": -0.05
-            }
+            },
+            "drift": 1.2,
+            "drift_len": 3.0,
+            "pinch": 0.7,
+            "vary": 0.6,
+            "keep": 0.6,
+            "keep_seed": 25
           }
         ],
         "zones": [
