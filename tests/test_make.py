@@ -33,6 +33,8 @@ def test_make_fills_the_model(dome, tmp_path, name):
     assert z.namelist()[0] == "[Content_Types].xml"
     cfg = z.read("Metadata/model_settings.config").decode()
     assert 'key="extruder"' in cfg
+    obj = cfg.split("<part ")[0]                       # the object's own settings, before its parts
+    assert '<metadata key="wall_generator" value="arachne"/>' in obj   # thin skins need Arachne
     vol = sum(abs(trimesh.Trimesh(V, F, process=False).volume) for V, F in _objects(z.read("3D/Objects/object_1.model").decode()))
     target = 2 / 3 * np.pi * 8 ** 3
     assert abs(vol - target) / target < 0.02           # the parts fill the model, no gaps or overlaps
