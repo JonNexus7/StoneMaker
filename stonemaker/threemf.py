@@ -1,14 +1,21 @@
 """Write the parts as one multi-part object in a 3MF that Orca-family slicers (Snapmaker Orca,
 OrcaSlicer, Bambu Studio) open with each part already assigned to its tool.
 
-Only geometry and per-part tool/infill settings are written. Printer, filament and process
-settings come from whatever profiles are selected in the slicer.
+Only geometry, per-part tool/infill settings and a few object settings the stone layers need (the
+Arachne wall generator) are written. Printer, filament and other process settings come from whatever
+profiles are selected in the slicer.
 """
 import uuid
 import zipfile
 from xml.sax.saxutils import quoteattr
 
 import numpy as np
+
+# Set on the object, so the slicer uses them whatever process profile is picked (shown there as the
+# object's own settings). The skins over the stone layers are 0.25-0.4 mm, thinner than one line from a
+# 0.4 mm nozzle: the Classic wall generator drops them and the layer under shows through in patches;
+# Arachne varies the line width to print them.
+OBJECT_SETTINGS = {"wall_generator": "arachne"}
 
 CT = """<?xml version="1.0" encoding="UTF-8"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -73,8 +80,10 @@ def write_3mf(path, parts, title="StoneMaker print", bed_center=(135.0, 135.0)):
             % (NS, _esc(title), obj_id, uuid.uuid4(), "".join(comps), uuid.uuid4(), obj_id, uuid.uuid4(), tf))
     cfg = ['<?xml version="1.0" encoding="UTF-8"?>\n<config>\n  <object id="%d">\n' % obj_id,
            '    <metadata key="name" value=%s/>\n' % quoteattr(title),
-           '    <metadata key="extruder" value="%d"/>\n' % parts[0]["slot"],
-           '    <metadata face_count="%d"/>\n' % sum(len(p["F"]) for p in parts)]
+           '    <metadata key="extruder" value="%d"/>\n' % parts[0]["slot"]]
+    for key, value in OBJECT_SETTINGS.items():
+        cfg.append('    <metadata key=%s value=%s/>\n' % (quoteattr(key), quoteattr(value)))
+    cfg.append('    <metadata face_count="%d"/>\n' % sum(len(p["F"]) for p in parts))
     for i, p in enumerate(parts, 1):
         cfg.append('    <part id="%d" subtype="normal_part" uuid="%s">\n' % (i, uuid.uuid4()))
         cfg.append('      <metadata key="name" value=%s/>\n' % quoteattr(p["name"]))
