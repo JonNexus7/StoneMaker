@@ -30,11 +30,9 @@ def _gaps(p, P):
 def test_natural_veins_are_irregular_on_a_big_model():
     P = _plane()
     nat = load_preset("marble/carrara").params
-    old = copy.deepcopy(nat)
-    for f in old["features"]:
-        for net in f["nets"]:
-            for k in ("drift", "keep", "vary", "pinch", "keep_seed"):
-                net.pop(k, None)
+    old = copy.deepcopy(nat)                                            # the old Carrara: parallel bands
+    old["features"][0]["nets"] = [{"dir": [0.8, 0.42, 0.43], "spacing": 18, "width": 2.4, "turb": 2.6, "seed": 3.3,
+                                   "wseed": 61, "wlam": 18}]
     g_old, g_nat = _gaps(old, P), _gaps(nat, P)
     cv = lambda g: g.std() / g.mean()                                   # noqa: E731
     assert cv(g_nat) > 1.5 * cv(g_old)                                  # uneven spacing, not repeating bands
@@ -67,3 +65,17 @@ def test_statuary_has_soft_grey_clouds_under_the_skin():
     skin = sum(t for _, t in p["body"]["stack"])
     m = marble._assign(marble._pattern(P, p), np.full(len(P), skin + 0.05), p)
     assert (m[cl > 0.2] == marble.CODE["accent"]).mean() > 0.9          # just under the skin, the grey shows
+
+
+def test_fracture_webs_and_streaks():
+    """Calacatta, Carrara and Nero Marquina veins follow fractures (a web of cells), Bardiglio has tapering streaks."""
+    for name in ("calacatta", "carrara", "nero-marquina", "statuary"):
+        p = load_preset("marble/" + name).params
+        assert any(n.get("type") == "cells" for f in p["features"] for n in f["nets"]), name
+    b = load_preset("marble/bardiglio").params
+    assert all(n.get("gate", {}).get("lens") for f in b["features"] for n in f["nets"])
+    P = _plane(200, 120)
+    for name in ("calacatta", "carrara", "nero-marquina", "bardiglio", "statuary"):
+        rels = marble._pattern(P, load_preset("marble/" + name).params)[:-1]
+        share = float((np.min(rels, axis=0) < 1).mean())
+        assert 0.01 < share < 0.5, (name, share)                       # veins, but not everywhere

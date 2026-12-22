@@ -4,7 +4,7 @@
   "name": "Bardiglio",
   "engine": "marble",
   "author": "StoneMaker",
-  "notes": "Blue-grey body (grey over white) with lighter veins and thin dark streaks.",
+  "notes": "Blue-grey marble sheared while soft: long white and darker grey streaks that taper at both ends, and a few thin black ones.",
   "status": "tested",
   "filaments": {
     "dark": {
@@ -56,22 +56,53 @@
         "nets": [
           {
             "dir": [
-              0.85,
-              0.35,
-              0.4
+              0.64,
+              0.0,
+              -0.77
             ],
-            "spacing": 12,
-            "width": 1.4,
-            "turb": 2.4,
+            "spacing": 6.0,
+            "width": 0.9,
+            "turb": 1.0,
             "seed": 9.7,
-            "wseed": 37,
-            "wlam": 12,
-            "drift": 1.2,
-            "drift_len": 3.0,
-            "pinch": 0.7,
-            "vary": 0.6,
-            "keep": 0.65,
-            "keep_seed": 38
+            "wseed": 12.7,
+            "wlam": 8.0,
+            "drift": 0.9,
+            "drift_len": 4.0,
+            "pinch": 0.5,
+            "vary": 0.7,
+            "keep": 0.95,
+            "gate": {
+              "scale": 20,
+              "seed": 16.7,
+              "above": 0.1,
+              "lens": 10,
+              "taper": 0.2
+            }
+          },
+          {
+            "dir": [
+              0.64,
+              0.0,
+              -0.77
+            ],
+            "spacing": 13,
+            "width": 2.6,
+            "turb": 1.0,
+            "seed": 21.1,
+            "wseed": 24.1,
+            "wlam": 26,
+            "drift": 0.9,
+            "drift_len": 4.0,
+            "pinch": 0.5,
+            "vary": 0.7,
+            "keep": 0.95,
+            "gate": {
+              "scale": 34,
+              "seed": 28.1,
+              "above": 0.12,
+              "lens": 9,
+              "taper": 0.2
+            }
           }
         ],
         "zones": [
@@ -94,27 +125,98 @@
         "nets": [
           {
             "dir": [
-              0.82,
-              0.38,
-              0.42
+              0.64,
+              0.0,
+              -0.77
             ],
-            "spacing": 6,
-            "width": 0.45,
-            "turb": 3.0,
+            "spacing": 3.2,
+            "width": 0.7,
+            "turb": 1.0,
             "seed": 51,
-            "wseed": 13,
-            "wlam": 6,
+            "wseed": 54,
+            "wlam": 6.4,
+            "drift": 0.9,
+            "drift_len": 4.0,
+            "pinch": 0.5,
+            "vary": 0.7,
+            "keep": 0.95,
             "gate": {
-              "scale": 20.0,
-              "seed": 71,
-              "above": 0.08
-            },
-            "drift": 1.2,
-            "drift_len": 3.0,
-            "pinch": 0.7,
+              "scale": 16,
+              "seed": 58,
+              "above": 0.02,
+              "lens": 9,
+              "taper": 0.2
+            }
+          },
+          {
+            "dir": [
+              0.64,
+              0.0,
+              -0.77
+            ],
+            "spacing": 22,
+            "width": 5.0,
+            "turb": 1.0,
+            "seed": 63,
+            "wseed": 66,
+            "wlam": 40,
+            "drift": 0.9,
+            "drift_len": 4.0,
+            "pinch": 0.5,
             "vary": 0.6,
-            "keep": 0.6,
-            "keep_seed": 38
+            "keep": 0.8,
+            "gate": {
+              "scale": 40,
+              "seed": 70,
+              "above": 0.0,
+              "lens": 6,
+              "taper": 0.25
+            }
+          }
+        ],
+        "not_in_previous": true,
+        "zones": [
+          {
+            "rel": [
+              0,
+              1
+            ],
+            "layers": [
+              [
+                "accent",
+                0.3,
+                2.2
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "nets": [
+          {
+            "dir": [
+              0.64,
+              0.0,
+              -0.77
+            ],
+            "spacing": 9,
+            "width": 0.3,
+            "turb": 1.0,
+            "seed": 77,
+            "wseed": 80,
+            "wlam": 18,
+            "drift": 0.9,
+            "drift_len": 4.0,
+            "pinch": 0.5,
+            "vary": 0.7,
+            "keep": 0.4,
+            "gate": {
+              "scale": 10,
+              "seed": 84,
+              "above": 0.15,
+              "lens": 7,
+              "taper": 0.2
+            }
           }
         ],
         "not_in_previous": true,
@@ -127,8 +229,8 @@
             "layers": [
               [
                 "dark",
-                0.3,
-                0.9
+                0.6,
+                1.0
               ]
             ]
           }

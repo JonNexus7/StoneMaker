@@ -41,21 +41,21 @@ def test_factors_stay_within_limits_and_say_so():
 
 
 def test_marble_veins_move_down_with_the_layers_above_them():
-    r = load_preset("marble/bardiglio")                 # body: clear 0.3, accent 0.6; veins from 0.3 to 0.9
+    r = load_preset("marble/bardiglio")                 # body: clear 0.3, accent 0.6; white streaks 0.3 to 0.9
     p = M.apply("marble", r.params, {"clear": 1.5, "accent": 0.5})
     assert p["body"]["stack"] == [["clear", 0.45], ["accent", 0.3]]
     white = p["features"][0]["zones"][0]["layers"]
     assert white == [["core", 0.45, 1.05]]               # under the thicker clear, same 0.6 mm of white
-    dark = p["features"][1]["zones"][0]["layers"]
-    assert dark == [["dark", 0.45, 1.05]]
+    grey = p["features"][1]["zones"][0]["layers"]        # darker streaks: grey 0.3-2.2, half as thick
+    assert grey == [["accent", 0.45, 1.4]]
 
 
 def test_marble_feather_skin_follows_the_body_and_thickness_the_accent():
-    r = load_preset("marble/calacatta")                 # body clear 0.4; feather skin 0.4-0.8, thick 0.4-1.2
+    r = load_preset("marble/calacatta")                 # body clear 0.4; feather skin 0.4-0.7, thick 0.3-1.2
     p = M.apply("marble", r.params, {"clear": 2.0, "accent": 0.5})
     fe = p["features"][0]["feather"]
-    assert fe["skin"] == [0.8, 1.2]                       # 0.4 inside the body's clear doubles; beyond it shifts
-    assert fe["thick"] == [0.2, 0.6]
+    assert fe["skin"] == [0.8, 1.1]                       # 0.4 inside the body's clear doubles; beyond it shifts
+    assert fe["thick"] == [0.15, 0.6]
 
 
 def test_granite_stacks_stay_contiguous():

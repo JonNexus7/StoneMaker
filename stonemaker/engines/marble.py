@@ -58,6 +58,33 @@ def _cells_rel(P, net, p):
     s = p["pattern_scale"]
     size = net["size"] * s
     sd = int(net.get("seed", 0) * 1000) + int(p["seed"]) * 7919
+    fp = (len(P), P[0].tobytes(), P[len(P) // 2].tobytes(), P[-1].tobytes()) if len(P) else (0,)   # these points
+    key = (fp, size, sd, tuple(net.get("dir", [1, 0, 0])), net.get("warp", 0.6), net.get("warp_len", 2.5),
+           net.get("stretch", 1.0), net.get("turb", 0.25))
+    hit = _CELLS.get(key)                     # the same cells for a second feature (a dark line inside a vein)
+    if hit is None:
+        hit = _cells(P, size, sd, net)
+        if len(_CELLS) >= 6:
+            _CELLS.clear()
+        _CELLS[key] = hit
+    dist, u, u2 = hit
+    v = p.get("veins", 1.0)
+    keep = net.get("keep", 1.0) * (0.35 + 0.65 * v)
+    lo = net.get("pinch", 0.5)
+    wmod = lo + (1 - lo) * np.clip(0.5 + 1.6 * vn(P / (size * 0.35), sd % 997 + 71.0), 0, 1)
+    wmod = wmod * (1 + net.get("vary", 0.0) * (2 * u2 - 1)) * v
+    wmod = np.where(u < keep, wmod, 1e-9)
+    gate = net.get("gate")                    # only in patches (crushed zones of small pieces)
+    if gate:
+        wmod = np.where(vn(P / (gate["scale"] * s), gate["seed"] + p["seed"]) > gate["above"], wmod, 1e-9)
+    return dist / (net["width"] * s * p["width_scale"] * wmod)
+
+
+_CELLS = {}
+
+
+def _cells(P, size, sd, net):
+    """Distance to the nearest cell edge (mm) and two random numbers per edge, for _cells_rel."""
     dirv = np.asarray(net.get("dir", [1, 0, 0]), float)
     dirv /= np.linalg.norm(dirv)
     q = P / size
@@ -71,38 +98,34 @@ def _cells_rel(P, net, p):
     q = q + np.outer(along * (1 / st - 1), dirv)          # squeeze along the flow: cells longer that way
     q = q + net.get("turb", 0.25) * np.stack([vn(q * 3.0, sd % 997 + 51.0 + 7 * i) for i in range(3)], 1)  # ragged edges
     k = np.floor(q).astype(np.int64)
-    f1 = np.full(len(q), np.inf)
-    f2 = np.full(len(q), np.inf)
+    fr = (q - k).astype(np.float32)           # position inside the lattice cell
+    f1 = np.full(len(q), np.inf, np.float32)  # nearest and second-nearest cell centre (squared distances)
+    f2 = np.full(len(q), np.inf, np.float32)
     id1 = np.zeros(len(q), np.int64)
     id2 = np.zeros(len(q), np.int64)
     for ox in (-1, 0, 1):
         for oy in (-1, 0, 1):
             for oz in (-1, 0, 1):
-                cx, cy, cz = k[:, 0] + ox, k[:, 1] + oy, k[:, 2] + oz
-                h = _ihash(cx, cy, cz, sd)
-                jit = np.stack([(h & 1023) / 1023.0, ((h >> 10) & 1023) / 1023.0, ((h >> 20) & 1023) / 1023.0], 1)
-                d = np.linalg.norm(q - (np.stack([cx, cy, cz], 1) + 0.15 + 0.7 * jit), axis=1)
+                h = _ihash(k[:, 0] + ox, k[:, 1] + oy, k[:, 2] + oz, sd)
+                dx = fr[:, 0] - (ox + 0.15 + 0.7 / 1023.0 * (h & 1023))
+                dy = fr[:, 1] - (oy + 0.15 + 0.7 / 1023.0 * ((h >> 10) & 1023))
+                dz = fr[:, 2] - (oz + 0.15 + 0.7 / 1023.0 * ((h >> 20) & 1023))
+                d = dx * dx + dy * dy + dz * dz
                 closer = d < f1
                 second = ~closer & (d < f2)
-                f2 = np.where(closer, f1, np.where(second, d, f2))
-                id2 = np.where(closer, id1, np.where(second, h, id2))
-                f1 = np.where(closer, d, f1)
-                id1 = np.where(closer, h, id1)
+                f2[closer] = f1[closer]
+                id2[closer] = id1[closer]
+                f2[second] = d[second]
+                id2[second] = h[second]
+                f1[closer] = d[closer]
+                id1[closer] = h[closer]
+    f1, f2 = np.sqrt(f1), np.sqrt(f2)
     dist = (f2 - f1) * 0.5 * size              # roughly the distance to the cell edge, in mm
     lo_, hi_ = np.minimum(id1, id2), np.maximum(id1, id2)
     e = (lo_ * 2654435761 + hi_ * 40503 + sd) % 4294967296            # one number per edge (cell pair)
     e = (e ^ (e >> 15)) * 2246822519 % 4294967296
     u, u2 = (e & 65535) / 65535.0, ((e >> 16) & 65535) / 65535.0
-    v = p.get("veins", 1.0)
-    keep = net.get("keep", 1.0) * (0.35 + 0.65 * v)
-    lo = net.get("pinch", 0.5)
-    wmod = lo + (1 - lo) * np.clip(0.5 + 1.6 * vn(P / (size * 0.35), sd % 997 + 71.0), 0, 1)
-    wmod = wmod * (1 + net.get("vary", 0.0) * (2 * u2 - 1)) * v
-    wmod = np.where(u < keep, wmod, 1e-9)
-    gate = net.get("gate")                    # only in patches (crushed zones of small pieces)
-    if gate:
-        wmod = np.where(vn(P / (gate["scale"] * s), gate["seed"] + p["seed"]) > gate["above"], wmod, 1e-9)
-    return dist / (net["width"] * s * p["width_scale"] * wmod)
+    return dist, u, u2
 
 
 def _rel(P, net, p):
