@@ -136,8 +136,15 @@ def _rel(P, net, p):
     rel = dist / (net["width"] * s * p["width_scale"] * wmod)
     gate = net.get("gate")
     if gate:
-        present = vn(P / (gate["scale"] * s), gate["seed"] + p["seed"]) > gate["above"]
-        rel = np.where(present, rel, np.inf)
+        Pg = P
+        if gate.get("lens"):                  # lens-shaped pieces: short across the vein, long within it, like
+            Pg = P + (gate["lens"] - 1) * np.outer(P @ dirv, dirv)   # Bardiglio's stretched streaks
+        g = vn(Pg / (gate["scale"] * s), gate["seed"] + p["seed"])
+        if gate.get("taper"):                 # pieces thin out toward their ends instead of stopping short
+            t = np.clip((g - gate["above"]) / gate["taper"], 0, 1)
+            rel = np.where(t > 0, rel / np.maximum(t, 1e-6), np.inf)
+        else:
+            rel = np.where(g > gate["above"], rel, np.inf)
     return rel
 
 
