@@ -202,6 +202,10 @@ def validate(r):
             if not isinstance(f, dict) or not f.get("nets"):
                 raise RecipeError("feature %d needs nets" % i)
             for net in f["nets"]:
+                if isinstance(net, dict) and net.get("type") == "cells":
+                    if not (_num(net.get("size")) and net["size"] > 0 and _num(net.get("width"))):
+                        raise RecipeError("feature %d has a bad cells net (needs size and width)" % i)
+                    continue
                 if not (isinstance(net, dict) and _num(net.get("spacing")) and net["spacing"] > 0 and _num(net.get("width"))
                         and isinstance(net.get("dir"), list) and len(net["dir"]) == 3 and all(map(_num, net["dir"]))):
                     raise RecipeError("feature %d has a bad net (needs dir[3], spacing, width)" % i)

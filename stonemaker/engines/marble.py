@@ -42,7 +42,72 @@ PARAMS = {
 }
 
 
+def _ihash(a, b, c, seed):
+    """An integer hash of lattice cells (int64 arrays), 0 .. 2**32-1."""
+    h = (a * 73856093) ^ (b * 19349663) ^ (c * 83492791) ^ (seed * 2654435761)
+    h = h % 4294967296
+    h = (h ^ (h >> 16)) * 2246822519 % 4294967296
+    h = (h ^ (h >> 13)) * 3266489917 % 4294967296
+    return h ^ (h >> 16)
+
+
+def _cells_rel(P, net, p):
+    """A web of veins around irregular cells (clasts), as in brecciated Calacatta: the stone broke into pieces and
+    the cracks between them filled with vein. Cells are stretched along dir (the stone's flow) and bent by a slow
+    warp so they differ in size and shape; each edge gets its own width, and some edges are left out."""
+    s = p["pattern_scale"]
+    size = net["size"] * s
+    sd = int(net.get("seed", 0) * 1000) + int(p["seed"]) * 7919
+    dirv = np.asarray(net.get("dir", [1, 0, 0]), float)
+    dirv /= np.linalg.norm(dirv)
+    q = P / size
+    w = net.get("warp", 0.6)
+    if w:                                     # bend the cell lattice: cells grow, shrink and lean
+        ws = net.get("warp_len", 2.5)
+        q = q + w * np.stack([vn(q / ws, sd % 997 + 11.0 + 7 * i) + 0.5 * vn(q / (ws * 0.4), sd % 997 + 31.0 + 7 * i)
+                              for i in range(3)], 1)
+    st = net.get("stretch", 1.0)
+    along = q @ dirv
+    q = q + np.outer(along * (1 / st - 1), dirv)          # squeeze along the flow: cells longer that way
+    q = q + net.get("turb", 0.25) * np.stack([vn(q * 3.0, sd % 997 + 51.0 + 7 * i) for i in range(3)], 1)  # ragged edges
+    k = np.floor(q).astype(np.int64)
+    f1 = np.full(len(q), np.inf)
+    f2 = np.full(len(q), np.inf)
+    id1 = np.zeros(len(q), np.int64)
+    id2 = np.zeros(len(q), np.int64)
+    for ox in (-1, 0, 1):
+        for oy in (-1, 0, 1):
+            for oz in (-1, 0, 1):
+                cx, cy, cz = k[:, 0] + ox, k[:, 1] + oy, k[:, 2] + oz
+                h = _ihash(cx, cy, cz, sd)
+                jit = np.stack([(h & 1023) / 1023.0, ((h >> 10) & 1023) / 1023.0, ((h >> 20) & 1023) / 1023.0], 1)
+                d = np.linalg.norm(q - (np.stack([cx, cy, cz], 1) + 0.15 + 0.7 * jit), axis=1)
+                closer = d < f1
+                second = ~closer & (d < f2)
+                f2 = np.where(closer, f1, np.where(second, d, f2))
+                id2 = np.where(closer, id1, np.where(second, h, id2))
+                f1 = np.where(closer, d, f1)
+                id1 = np.where(closer, h, id1)
+    dist = (f2 - f1) * 0.5 * size              # roughly the distance to the cell edge, in mm
+    lo_, hi_ = np.minimum(id1, id2), np.maximum(id1, id2)
+    e = (lo_ * 2654435761 + hi_ * 40503 + sd) % 4294967296            # one number per edge (cell pair)
+    e = (e ^ (e >> 15)) * 2246822519 % 4294967296
+    u, u2 = (e & 65535) / 65535.0, ((e >> 16) & 65535) / 65535.0
+    v = p.get("veins", 1.0)
+    keep = net.get("keep", 1.0) * (0.35 + 0.65 * v)
+    lo = net.get("pinch", 0.5)
+    wmod = lo + (1 - lo) * np.clip(0.5 + 1.6 * vn(P / (size * 0.35), sd % 997 + 71.0), 0, 1)
+    wmod = wmod * (1 + net.get("vary", 0.0) * (2 * u2 - 1)) * v
+    wmod = np.where(u < keep, wmod, 1e-9)
+    gate = net.get("gate")                    # only in patches (crushed zones of small pieces)
+    if gate:
+        wmod = np.where(vn(P / (gate["scale"] * s), gate["seed"] + p["seed"]) > gate["above"], wmod, 1e-9)
+    return dist / (net["width"] * s * p["width_scale"] * wmod)
+
+
 def _rel(P, net, p):
+    if net.get("type") == "cells":
+        return _cells_rel(P, net, p)
     s = p["pattern_scale"]
     lam = net["spacing"] * s
     dirv = np.asarray(net["dir"], float)
