@@ -54,19 +54,25 @@ def test_vein_strength_thins_veins_and_turns_black_grey():
     assert not (m == marble.CODE["dark"]).any()
 
 
-def test_clouds_sit_just_under_the_skin():
+def test_clouds_hide_under_white_deeper_toward_their_edges():
     r = load_preset("marble/statuary")
     validate(r)
-    p = copy.deepcopy(r.params)
-    assert p["clouds"]["role"] == "clear"                               # printed grey they looked like stains
-    p["clouds"]["role"] = "accent"
-    P = _plane(300, 150)
-    cl = marble._pattern(P, p)[-1]
-    share = (cl > 0).mean()
-    assert 0.05 < share < 0.6                                           # patches, not everywhere
+    p = r.params
+    c = p["clouds"]
     skin = sum(t for _, t in p["body"]["stack"])
-    m = marble._assign(marble._pattern(P, p), np.full(len(P), skin + 0.05), p)
-    assert (m[cl > 0.2] == marble.CODE["accent"]).mean() > 0.9          # just under the skin, the grey shows
+    assert c["role"] == "accent" and c["skin"] >= skin + 0.4           # two layers of white over it: at the surface
+    P = _plane(300, 150)                                                # the grey looked like a stain
+    pat = marble._pattern(P, p)
+    cl = pat[-1]
+    veins = np.min(pat[:-1], axis=0) < 1
+    assert 0.05 < (cl > 0).mean() < 0.7                                 # patches, not everywhere
+    code = lambda t: marble._assign(pat, np.full(len(P), t), p)         # noqa: E731
+    mid, rim = ~veins & (cl > 0.95 * c["thick"]), ~veins & (cl > 0) & (cl < 0.2 * c["thick"])
+    assert mid.any() and rim.any()
+    assert (code(c["skin"] - 0.05)[~veins] == marble.CODE["core"]).all()
+    assert (code(c["skin"] + 0.1)[mid] == marble.CODE["accent"]).all()
+    assert (code(c["skin"] + 0.1)[rim] == marble.CODE["core"]).all()
+    assert (code(c["edge"] + 0.1)[rim] == marble.CODE["accent"]).all()
 
 
 def test_fracture_webs_and_streaks():

@@ -4,7 +4,7 @@
   "name": "Statuary",
   "engine": "marble",
   "author": "StoneMaker",
-  "notes": "Fine statuary marble, the best of Carrara: white with a few pale, wispy veins and patches where the clear skin is deeper, which glow and shimmer as the light moves. After Michelangelo's David and Kevin Francis Gray's Ghost Girl. Three filaments (natural, white, grey). Turn Vein strength down toward the near-flawless stone of Rodin's The Kiss.",
+  "notes": "Fine statuary marble, the best of Carrara: white with a few pale, wispy veins and soft blue-grey clouds, grey showing faintly through the white over it. After Michelangelo's David and Kevin Francis Gray's Ghost Girl. Three filaments (natural, white, grey). Turn Vein strength down toward the near-flawless stone of Rodin's The Kiss.",
   "status": "draft",
   "filaments": {
     "clear": {
@@ -30,7 +30,7 @@
     "pattern_scale": 1.0,
     "width_scale": 1.0,
     "turb_scale": 1.0,
-    "seed": 3,
+    "seed": 13,
     "depth": 3.5,
     "body": {
       "stack": [
@@ -47,7 +47,7 @@
           {
             "type": "cells",
             "size": 34,
-            "width": 0.3,
+            "width": 0.6,
             "dir": [
               0.5,
               -0.62,
@@ -57,17 +57,21 @@
             "warp": 0.45,
             "warp_len": 1.6,
             "turb": 0.16,
-            "keep": 0.6,
+            "keep": 0.7,
             "cross": 0.2,
             "vary": 0.7,
             "pinch": 0.3,
-            "open": 0.5,
-            "seed": 3.3
+            "open": 0.2,
+            "seed": 3.3,
+            "min": 1.0,
+            "open_len": 9,
+            "neck": 0.5,
+            "end": 4.0
           },
           {
             "type": "cells",
-            "size": 16,
-            "width": 0.18,
+            "size": 17,
+            "width": 0.4,
             "dir": [
               0.5,
               -0.62,
@@ -77,38 +81,91 @@
             "warp": 0.45,
             "warp_len": 1.6,
             "turb": 0.16,
-            "keep": 0.35,
+            "keep": 0.45,
             "cross": 0.2,
             "vary": 0.7,
             "pinch": 0.3,
-            "open": 0.5,
-            "seed": 8.8
+            "open": 0.35,
+            "seed": 8.8,
+            "min": 0.9,
+            "open_len": 9,
+            "neck": 0.5,
+            "end": 4.0
+          }
+        ],
+        "feather": {
+          "role": "accent",
+          "skin": [
+            0.72,
+            0.76
+          ],
+          "thick": [
+            0.6,
+            0.8
+          ],
+          "gamma": 0.8
+        }
+      },
+      {
+        "nets": [
+          {
+            "type": "cells",
+            "size": 34,
+            "width": 0.36,
+            "dir": [
+              0.5,
+              -0.62,
+              0.6
+            ],
+            "stretch": 0.4,
+            "warp": 0.45,
+            "warp_len": 1.6,
+            "turb": 0.16,
+            "keep": 0.7,
+            "cross": 0.2,
+            "vary": 0.7,
+            "pinch": 0.3,
+            "open": 0.42,
+            "seed": 3.3,
+            "min": 0.8,
+            "open_len": 9,
+            "neck": 0.5,
+            "end": 4.0
           }
         ],
         "feather": {
           "role": "accent",
           "skin": [
             0.4,
-            0.45
+            0.8
           ],
           "thick": [
-            0.2,
-            0.6
+            0.4,
+            0.8
           ],
-          "gamma": 0.8
+          "gamma": 0.8,
+          "core": 0.6
         }
       }
     ],
     "halo": false,
     "min_piece": 4.0,
     "clouds": {
-      "role": "clear",
-      "skin": 0.4,
-      "thick": 0.3,
-      "scale": 35.0,
-      "above": 0.2,
+      "role": "accent",
+      "skin": 0.85,
+      "edge": 1.35,
+      "thick": 0.6,
+      "scale": 26.0,
+      "above": -0.02,
       "soft": 0.35,
-      "seed": 5.0
+      "seed": 5.0,
+      "dir": [
+        0.5,
+        -0.62,
+        0.6
+      ],
+      "stretch": 0.5,
+      "warp": 0.5
     }
   }
 }

@@ -241,10 +241,17 @@ def _clouds(P, p):
         return None
     s = p["pattern_scale"] * c.get("scale", 30.0)
     sd = c.get("seed", 5.0) + p["seed"]
+    if c.get("stretch", 1.0) != 1:            # drawn out along the stone's flow: flattened across dir, as the veins are
+        d = np.asarray(c.get("dir", [1, 0, 0]), float)
+        d /= np.linalg.norm(d)
+        P = P + np.outer((P @ d) * (1 / c["stretch"] - 1), d)
+    if c.get("warp"):                         # uneven outlines
+        P = P + c["warp"] * s * np.stack([vn(P / (s * 0.6), sd + 41.0 + 7 * i) for i in range(3)], 1)
     n = vn(P / s, sd) + 0.5 * vn(P / (s * 0.4), sd + 13.0)        # big soft patches with some smaller ones
     amt = np.clip((n - c.get("above", 0.15)) / c.get("soft", 0.35), 0, 1)
     g = c["thick"] * amt ** 1.5
-    g = g + 0.12 * (vn(P / 0.9, sd + 29.0)) * (g > 0)              # a little dither, so 0.2 mm layer steps don't draw contours
+    if not c.get("edge"):
+        g = g + 0.12 * (vn(P / 0.9, sd + 29.0)) * (g > 0)              # a little dither, so 0.2 mm layer steps don't draw contours
     return np.where(g > 0.06, g, 0.0)
 
 
@@ -286,7 +293,11 @@ def _assign(rels, tn, p):
     if cl is not None:                        # clouds: under the skin, before the veins (veins cross them)
         c = p["clouds"]
         sk = c.get("skin", sum(th for _, th in body["stack"]))
-        m[(cl > 0) & (tn >= sk) & (tn < sk + cl)] = CODE[c.get("role", "accent")]
+        th = cl
+        if c.get("edge"):                     # hidden under white, deeper toward the edge: each white layer over it
+            sk = sk + (c["edge"] - sk) * (1 - np.clip(cl / c["thick"], 0, 1))     # halves how much it shows
+            th = c["thick"]
+        m[(cl > 0) & (tn >= sk) & (tn < sk + th)] = CODE[c.get("role", "accent")]
     grey = p.get("veins", 1.0) < 0.5          # faint veins: black parts print in the grey instead
     taken = np.zeros(len(tn), bool)
     for f, rel in zip(p["features"], rels):
@@ -329,7 +340,7 @@ def needed_depth(p):
             d = max(d, max(fe["skin"]) + max(fe["thick"]))
     c = p.get("clouds")
     if c:
-        d = max(d, c.get("skin", 0.4) + c["thick"] + 0.15)
+        d = max(d, max(c.get("skin", 0.4), c.get("edge", 0.0)) + c["thick"] + 0.15)
     return d
 
 
