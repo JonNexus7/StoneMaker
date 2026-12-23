@@ -111,3 +111,21 @@ def test_cracks_follow_the_flow_and_stop():
     every = share()
     assert 0.2 * every < share(cross=0.1) < 0.95 * every                # fewer that run against it
     assert share(open=0.5) < 0.8 * every                                # and gaps along the way
+
+
+def test_veins_are_never_thinner_than_a_nozzle_can_draw():
+    """min (mm): thin parts of a vein are drawn at that width or left out, so none print as a row of dots."""
+    dist, half = np.zeros(4) + 0.1, np.array([0.05, 0.15, 0.5, 0.0])
+    r = marble._printable(dist, half, {"min": 0.4})
+    assert r[0] > 1e3 and np.isclose(r[1], 0.5) and np.isclose(r[2], 0.2) and r[3] > 1e3
+    assert np.isclose(marble._printable(dist, half, {})[0], 2.0)        # no min: as before
+    for name in ("carrara", "nero-marquina"):
+        for f in load_preset("marble/" + name).params["features"]:
+            assert all(n["min"] >= 0.4 for n in f["nets"]), name
+
+
+def test_veins_narrow_where_they_join():
+    p = load_preset("marble/carrara").params
+    P = _plane(200, 200)
+    share = lambda **k: float((marble._rel(P, _net(width=2.0, **k), p) < 1).mean())  # noqa: E731
+    assert share(neck=0.6) < share()

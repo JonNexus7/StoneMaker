@@ -44,7 +44,7 @@ def test_marble_veins_move_down_with_the_layers_above_them():
     r = load_preset("marble/bardiglio")                 # body: clear 0.3, accent 0.6; white streaks 0.3 to 0.9
     p = M.apply("marble", r.params, {"clear": 1.5, "accent": 0.5})
     assert p["body"]["stack"] == [["clear", 0.45], ["accent", 0.3]]
-    white = p["features"][0]["zones"][0]["layers"]
+    white = p["features"][2]["zones"][0]["layers"]
     assert white == [["core", 0.45, 1.05]]               # under the thicker clear, same 0.6 mm of white
     grey = p["features"][1]["zones"][0]["layers"]        # darker streaks: grey 0.3-2.2, half as thick
     assert grey == [["accent", 0.45, 1.4]]

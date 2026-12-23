@@ -4,7 +4,7 @@
   "name": "Bardiglio",
   "engine": "marble",
   "author": "StoneMaker",
-  "notes": "Blue-grey marble sheared while soft: many fine white and darker grey streaks that taper at both ends.",
+  "notes": "Blue-grey marble sheared while soft: fine and broad streaks of white, pale grey and dark grey that taper at both ends.",
   "status": "tested",
   "filaments": {
     "dark": {
@@ -60,49 +60,25 @@
               -0.62,
               0.6
             ],
-            "spacing": 2.2,
-            "width": 0.32,
+            "spacing": 3.4,
+            "width": 0.8,
             "turb": 0.8,
-            "seed": 9.7,
-            "wseed": 12.7,
-            "wlam": 4.4,
-            "drift": 0.5,
-            "drift_len": 6.0,
-            "pinch": 0.4,
-            "vary": 0.8,
-            "keep": 0.9,
-            "gate": {
-              "scale": 12,
-              "seed": 16.7,
-              "above": 0.08,
-              "lens": 12,
-              "taper": 0.3
-            }
-          },
-          {
-            "dir": [
-              0.5,
-              -0.62,
-              0.6
-            ],
-            "spacing": 5,
-            "width": 0.6,
-            "turb": 0.8,
-            "seed": 21.1,
-            "wseed": 24.1,
+            "seed": 91.0,
+            "wseed": 94.0,
             "wlam": 10,
             "drift": 0.5,
             "drift_len": 6.0,
             "pinch": 0.4,
-            "vary": 0.8,
+            "vary": 0.95,
             "keep": 0.9,
             "gate": {
-              "scale": 20,
-              "seed": 28.1,
-              "above": 0.08,
-              "lens": 10,
+              "scale": 16,
+              "seed": 98.0,
+              "above": -0.02,
+              "lens": 11,
               "taper": 0.3
-            }
+            },
+            "min": 0.45
           },
           {
             "dir": [
@@ -110,22 +86,22 @@
               -0.62,
               0.6
             ],
-            "spacing": 16,
-            "width": 1.8,
+            "spacing": 11,
+            "width": 1.6,
             "turb": 0.8,
-            "seed": 33.3,
-            "wseed": 36.3,
+            "seed": 105.0,
+            "wseed": 108.0,
             "wlam": 32,
             "drift": 0.5,
             "drift_len": 6.0,
             "pinch": 0.4,
-            "vary": 0.8,
+            "vary": 0.9,
             "keep": 0.9,
             "gate": {
               "scale": 34,
-              "seed": 40.3,
-              "above": 0.12,
-              "lens": 8,
+              "seed": 112.0,
+              "above": 0.05,
+              "lens": 7,
               "taper": 0.3
             }
           }
@@ -138,9 +114,14 @@
             ],
             "layers": [
               [
-                "core",
+                "accent",
                 0.3,
-                0.9
+                0.5
+              ],
+              [
+                "core",
+                0.5,
+                1.1
               ]
             ]
           }
@@ -171,7 +152,8 @@
               "above": -0.05,
               "lens": 12,
               "taper": 0.3
-            }
+            },
+            "min": 0.4
           },
           {
             "dir": [
@@ -199,7 +181,7 @@
             }
           }
         ],
-        "not_in_previous": true,
+        "not_in_previous": false,
         "zones": [
           {
             "rel": [
@@ -211,6 +193,102 @@
                 "accent",
                 0.3,
                 2.2
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "nets": [
+          {
+            "dir": [
+              0.5,
+              -0.62,
+              0.6
+            ],
+            "spacing": 2.0,
+            "width": 0.42,
+            "turb": 0.8,
+            "seed": 9.7,
+            "wseed": 12.7,
+            "wlam": 4.4,
+            "drift": 0.5,
+            "drift_len": 6.0,
+            "pinch": 0.4,
+            "vary": 0.8,
+            "keep": 0.9,
+            "gate": {
+              "scale": 12,
+              "seed": 16.7,
+              "above": 0.0,
+              "lens": 14,
+              "taper": 0.3
+            },
+            "min": 0.4
+          },
+          {
+            "dir": [
+              0.5,
+              -0.62,
+              0.6
+            ],
+            "spacing": 5,
+            "width": 0.55,
+            "turb": 0.8,
+            "seed": 21.1,
+            "wseed": 24.1,
+            "wlam": 10,
+            "drift": 0.5,
+            "drift_len": 6.0,
+            "pinch": 0.4,
+            "vary": 0.95,
+            "keep": 0.9,
+            "gate": {
+              "scale": 20,
+              "seed": 28.1,
+              "above": 0.08,
+              "lens": 10,
+              "taper": 0.3
+            },
+            "min": 0.45
+          },
+          {
+            "dir": [
+              0.5,
+              -0.62,
+              0.6
+            ],
+            "spacing": 16,
+            "width": 1.5,
+            "turb": 0.8,
+            "seed": 33.3,
+            "wseed": 36.3,
+            "wlam": 32,
+            "drift": 0.5,
+            "drift_len": 6.0,
+            "pinch": 0.4,
+            "vary": 0.9,
+            "keep": 0.9,
+            "gate": {
+              "scale": 34,
+              "seed": 40.3,
+              "above": 0.08,
+              "lens": 7,
+              "taper": 0.3
+            }
+          }
+        ],
+        "zones": [
+          {
+            "rel": [
+              0,
+              1
+            ],
+            "layers": [
+              [
+                "core",
+                0.3,
+                0.9
               ]
             ]
           }
