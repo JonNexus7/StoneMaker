@@ -4,7 +4,7 @@
   "name": "Statuary",
   "engine": "marble",
   "author": "StoneMaker",
-  "notes": "Fine statuary marble, the best of Carrara: white with a sparse, pale version of the Carrara vein web and soft grey clouding, after Michelangelo's David and Kevin Francis Gray's Ghost Girl. Three filaments (natural, white, grey). Turn Vein strength down toward the near-flawless stone of Rodin's The Kiss.",
+  "notes": "Fine statuary marble, the best of Carrara: white with a few pale, wispy veins and patches where the clear skin is deeper, which glow and shimmer as the light moves. After Michelangelo's David and Kevin Francis Gray's Ghost Girl. Three filaments (natural, white, grey). Turn Vein strength down toward the near-flawless stone of Rodin's The Kiss.",
   "status": "draft",
   "filaments": {
     "clear": {
@@ -46,38 +46,42 @@
         "nets": [
           {
             "type": "cells",
-            "size": 10,
-            "width": 0.22,
+            "size": 34,
+            "width": 0.3,
             "dir": [
               0.5,
-              0.5,
-              0.71
+              -0.62,
+              0.6
             ],
-            "stretch": 3.0,
-            "warp": 0.3,
-            "warp_len": 2.5,
-            "turb": 0.15,
-            "keep": 0.3,
+            "stretch": 0.4,
+            "warp": 0.45,
+            "warp_len": 1.6,
+            "turb": 0.16,
+            "keep": 0.6,
+            "cross": 0.2,
             "vary": 0.7,
             "pinch": 0.3,
+            "open": 0.5,
             "seed": 3.3
           },
           {
             "type": "cells",
-            "size": 5,
-            "width": 0.16,
+            "size": 16,
+            "width": 0.18,
             "dir": [
               0.5,
-              0.5,
-              0.71
+              -0.62,
+              0.6
             ],
-            "stretch": 4.0,
-            "warp": 0.3,
-            "warp_len": 2.5,
-            "turb": 0.15,
-            "keep": 0.12,
-            "vary": 0.6,
-            "pinch": 0.35,
+            "stretch": 0.4,
+            "warp": 0.45,
+            "warp_len": 1.6,
+            "turb": 0.16,
+            "keep": 0.35,
+            "cross": 0.2,
+            "vary": 0.7,
+            "pinch": 0.3,
+            "open": 0.5,
             "seed": 8.8
           }
         ],
@@ -98,7 +102,7 @@
     "halo": false,
     "min_piece": 4.0,
     "clouds": {
-      "role": "accent",
+      "role": "clear",
       "skin": 0.4,
       "thick": 0.3,
       "scale": 35.0,

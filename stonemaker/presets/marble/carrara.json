@@ -4,7 +4,7 @@
   "name": "Carrara",
   "engine": "marble",
   "author": "StoneMaker",
-  "notes": "White marble with a dense web of thin grey veins, mostly along one direction with short cross-links, and faint grey clouds. Three filaments (natural, white, grey), so the black slot stays free.",
+  "notes": "White marble with many fine grey veins, mostly along one direction, broken and overlapping. Three filaments (natural, white, grey), so the black slot stays free.",
   "status": "tested",
   "filaments": {
     "clear": {
@@ -46,38 +46,42 @@
         "nets": [
           {
             "type": "cells",
-            "size": 10,
-            "width": 0.35,
+            "size": 26,
+            "width": 0.4,
             "dir": [
               0.5,
-              0.5,
-              0.71
+              -0.62,
+              0.6
             ],
-            "stretch": 3.0,
-            "warp": 0.3,
-            "warp_len": 2.5,
-            "turb": 0.15,
-            "keep": 0.95,
+            "stretch": 0.3,
+            "warp": 0.45,
+            "warp_len": 1.6,
+            "turb": 0.16,
+            "keep": 0.9,
+            "cross": 0.12,
             "vary": 0.7,
-            "pinch": 0.4,
+            "pinch": 0.3,
+            "open": 0.35,
             "seed": 3.3
           },
           {
             "type": "cells",
-            "size": 5,
-            "width": 0.22,
+            "size": 12,
+            "width": 0.24,
             "dir": [
               0.5,
-              0.5,
-              0.71
+              -0.62,
+              0.6
             ],
-            "stretch": 4.0,
-            "warp": 0.3,
-            "warp_len": 2.5,
-            "turb": 0.15,
-            "keep": 0.8,
-            "vary": 0.6,
-            "pinch": 0.35,
+            "stretch": 0.3,
+            "warp": 0.45,
+            "warp_len": 1.6,
+            "turb": 0.16,
+            "keep": 0.9,
+            "cross": 0.15,
+            "vary": 0.7,
+            "pinch": 0.3,
+            "open": 0.45,
             "seed": 8.8
           }
         ],
@@ -96,15 +100,6 @@
       }
     ],
     "halo": false,
-    "min_piece": 4.0,
-    "clouds": {
-      "role": "accent",
-      "skin": 0.4,
-      "thick": 0.3,
-      "scale": 40.0,
-      "above": 0.1,
-      "soft": 0.4,
-      "seed": 9.0
-    }
+    "min_piece": 4.0
   }
 }

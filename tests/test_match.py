@@ -51,11 +51,11 @@ def test_marble_veins_move_down_with_the_layers_above_them():
 
 
 def test_marble_feather_skin_follows_the_body_and_thickness_the_accent():
-    r = load_preset("marble/calacatta")                 # body clear 0.4; feather skin 0.4-0.7, thick 0.3-1.2
+    r = load_preset("marble/calacatta")                 # body clear 0.4; feather skin 0.4-0.6, thick 0.3-1.3
     p = M.apply("marble", r.params, {"clear": 2.0, "accent": 0.5})
     fe = p["features"][0]["feather"]
-    assert fe["skin"] == [0.8, 1.1]                       # 0.4 inside the body's clear doubles; beyond it shifts
-    assert fe["thick"] == [0.15, 0.6]
+    assert fe["skin"] == [0.8, 1.0]                       # 0.4 inside the body's clear doubles; beyond it shifts
+    assert fe["thick"] == [0.15, 0.65]
 
 
 def test_granite_stacks_stay_contiguous():

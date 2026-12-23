@@ -54,10 +54,12 @@ def test_vein_strength_thins_veins_and_turns_black_grey():
     assert not (m == marble.CODE["dark"]).any()
 
 
-def test_statuary_has_soft_grey_clouds_under_the_skin():
+def test_clouds_sit_just_under_the_skin():
     r = load_preset("marble/statuary")
     validate(r)
-    p = r.params
+    p = copy.deepcopy(r.params)
+    assert p["clouds"]["role"] == "clear"                               # printed grey they looked like stains
+    p["clouds"]["role"] = "accent"
     P = _plane(300, 150)
     cl = marble._pattern(P, p)[-1]
     share = (cl > 0).mean()
@@ -79,3 +81,33 @@ def test_fracture_webs_and_streaks():
         rels = marble._pattern(P, load_preset("marble/" + name).params)[:-1]
         share = float((np.min(rels, axis=0) < 1).mean())
         assert 0.01 < share < 0.5, (name, share)                       # veins, but not everywhere
+
+
+def _net(**k):
+    d = {"type": "cells", "size": 30, "width": 1.0, "dir": [0.5, -0.62, 0.6], "stretch": 0.4, "warp": 0.0, "turb": 0.0,
+         "keep": 1.0, "pinch": 1.0, "seed": 3.3}
+    d.update(k)
+    return d
+
+
+def test_cracks_keep_their_width_where_pieces_meet_or_are_flattened():
+    """The distance to a crack is the true one, so its value never rises faster than the point moves (no blobs)."""
+    p = load_preset("marble/carrara").params
+    P = _plane(80, 200)
+    step = np.array([0.05, 0, 0])
+    a, b = marble._rel(P, _net(), p), marble._rel(P + step, _net(), p)
+    ok = (a < 3) & (b < 3)
+    g = np.abs(b - a)[ok] / 0.05
+    gz = np.abs(marble._rel(P + step[[1, 2, 0]], _net(), p) - a)[ok] / 0.05
+    assert np.percentile(np.hypot(g, gz), 90) < 1.05
+    lone = _net(keep=0.0)
+    assert (marble._rel(P, lone, p) > 1).mean() > 0.999
+
+
+def test_cracks_follow_the_flow_and_stop():
+    p = load_preset("marble/carrara").params
+    P = _plane(200, 200)
+    share = lambda **k: float((marble._rel(P, _net(**k), p) < 1).mean())  # noqa: E731
+    every = share()
+    assert 0.2 * every < share(cross=0.1) < 0.95 * every                # fewer that run against it
+    assert share(open=0.5) < 0.8 * every                                # and gaps along the way
