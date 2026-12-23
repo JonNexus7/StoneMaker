@@ -214,13 +214,15 @@ class CalibrateDialog(QDialog):
             for c, cols in ((2, seen), (3, _predict(col0, k0, steps, back)), (4, _predict(row.colour, row.k, steps, back))):
                 pic = QLabel()
                 pic.setPixmap(_strip(cols))
-                pic.setToolTip("Steps from %s to %s mm of filament over the white" % (0, steps[-1]))
+                pic.setToolTip("Steps from %s to %s mm of filament over the %s"
+                               % (0, steps[-1], "white" if white is not None else "black"))
                 self.grid.addWidget(pic, r, c)
             st = QLabel("<span style='color:#b35c00'>⚠ check</span>" if warn else "<span style='color:#1f6f43'>✓</span>")
             st.setToolTip(warn or "The steps follow a smooth curve (fit error %.3f)" % row.rms)
             self.grid.addWidget(st, r, 5)
         self.grid.setColumnStretch(1, 1)
-        hint = QLabel("<span style='color:#666'>Each strip runs from bare white to the thickest step. \"Measured\" is "
+        hint = QLabel("<span style='color:#666'>Each strip runs from no filament to the thickest step, over white (the "
+                      "white itself is measured over black: how well it covers). \"Measured\" is "
                       "what the preview will show with these measurements; it should look like your coupon.</span>")
         hint.setWordWrap(True)
         self.grid.addWidget(hint, r + 1, 0, 1, 6)
@@ -228,12 +230,13 @@ class CalibrateDialog(QDialog):
 
     def apply(self):
         tools = self._tools()
-        source = "calibration coupon v%d, %s" % (C.VERSION, datetime.date.today().isoformat())
+        source = "calibration coupon, %s" % datetime.date.today().isoformat()
         done = []
         for pos, (row, tile) in self.found.items():
             if self.use.get(pos) and self.use[pos].isChecked():
                 t = tools[pos][0]
-                self.win.tools[t - 1]["optics"] = C.optics_of(row, source)
+                own = (self.win.tools[t - 1].get("color") or "#FFFFFF") if pos == C.WHITE else None
+                self.win.tools[t - 1]["optics"] = C.optics_of(row, source, own)
                 done.append(t)
         if not done:
             self.reject()
