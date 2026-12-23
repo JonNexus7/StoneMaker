@@ -4,7 +4,7 @@
   "name": "Calacatta",
   "engine": "marble",
   "author": "StoneMaker",
-  "notes": "Brecciated white marble: big white pieces with bold grey veins between them, crushed zones of small fragments and a charcoal line along some veins. Uses all four filaments; the grey can be swapped for a warm translucent for a gold Calacatta.",
+  "notes": "White marble broken by bold grey veins that run mostly one way, fork and thin out, with crushed zones of small fragments and a thin, broken charcoal line inside the big veins. Uses all four filaments; the grey can be swapped for a warm translucent for a gold Calacatta.",
   "status": "draft",
   "filaments": {
     "dark": {
@@ -52,61 +52,68 @@
         "nets": [
           {
             "type": "cells",
-            "size": 45,
-            "width": 3.0,
+            "size": 48,
+            "width": 3.4,
             "dir": [
-              0.62,
-              0.48,
-              0.62
+              0.5,
+              -0.62,
+              0.6
             ],
-            "stretch": 2.6,
-            "warp": 0.3,
-            "warp_len": 2.5,
-            "turb": 0.18,
-            "keep": 0.9,
-            "vary": 0.6,
-            "pinch": 0.3,
+            "stretch": 0.42,
+            "warp": 0.45,
+            "warp_len": 1.6,
+            "turb": 0.2,
+            "keep": 1.0,
+            "cross": 0.3,
+            "vary": 0.7,
+            "pinch": 0.2,
+            "open": 0.15,
             "seed": 3.3
           },
           {
             "type": "cells",
-            "size": 9,
+            "size": 15,
             "width": 1.3,
             "dir": [
-              0.62,
-              0.48,
-              0.62
+              0.5,
+              -0.62,
+              0.6
             ],
-            "stretch": 1.6,
-            "warp": 0.35,
-            "warp_len": 2.5,
-            "turb": 0.2,
+            "stretch": 0.4,
+            "warp": 0.45,
+            "warp_len": 1.6,
+            "turb": 0.16,
             "keep": 0.9,
+            "cross": 0.4,
             "vary": 0.7,
-            "pinch": 0.35,
+            "pinch": 0.2,
+            "open": 0.15,
             "seed": 17.1,
             "gate": {
-              "scale": 30.0,
+              "scale": 26.0,
               "seed": 91,
-              "above": 0.12
+              "above": -0.02,
+              "taper": 0.3
             }
           },
           {
             "type": "cells",
-            "size": 20,
-            "width": 0.3,
+            "size": 26,
+            "width": 0.35,
             "dir": [
-              0.62,
-              0.48,
-              0.62
+              0.5,
+              -0.62,
+              0.6
             ],
-            "stretch": 2.0,
-            "warp": 0.3,
-            "warp_len": 2.5,
-            "turb": 0.18,
-            "keep": 0.3,
-            "vary": 0.5,
-            "pinch": 0.2,
+            "stretch": 0.4,
+            "warp": 0.45,
+            "warp_len": 1.6,
+            "turb": 0.16,
+            "keep": 0.8,
+            "cross": 0.15,
+            "vary": 0.7,
+            "pinch": 0.3,
+            "open": 0.35,
             "seed": 29.7
           }
         ],
@@ -114,34 +121,37 @@
           "role": "accent",
           "skin": [
             0.4,
-            0.7
+            0.6
           ],
           "thick": [
             0.3,
-            1.2
+            1.3
           ],
-          "gamma": 0.7
+          "gamma": 0.6
         }
       },
       {
         "nets": [
           {
             "type": "cells",
-            "size": 45,
-            "width": 0.4,
+            "size": 48,
+            "width": 0.26,
             "dir": [
-              0.62,
-              0.48,
-              0.62
+              0.5,
+              -0.62,
+              0.6
             ],
-            "stretch": 2.6,
-            "warp": 0.3,
-            "warp_len": 2.5,
-            "turb": 0.18,
-            "keep": 0.45,
-            "vary": 0.4,
-            "pinch": 0.3,
-            "seed": 3.3
+            "stretch": 0.42,
+            "warp": 0.45,
+            "warp_len": 1.6,
+            "turb": 0.2,
+            "keep": 0.8,
+            "cross": 0.3,
+            "vary": 0.7,
+            "pinch": 0.2,
+            "open": 0.55,
+            "seed": 3.3,
+            "open_len": 12
           }
         ],
         "zones": [

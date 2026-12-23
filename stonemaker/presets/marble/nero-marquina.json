@@ -4,7 +4,7 @@
   "name": "Nero Marquina",
   "engine": "marble",
   "author": "StoneMaker",
-  "notes": "Black marble crossed by a web of white veins, as cracks in black stone filled with white calcite.",
+  "notes": "Black marble with forking white veins, cracks in black stone filled with white calcite.",
   "status": "tested",
   "filaments": {
     "dark": {
@@ -52,38 +52,42 @@
         "nets": [
           {
             "type": "cells",
-            "size": 22,
-            "width": 0.6,
+            "size": 42,
+            "width": 0.62,
             "dir": [
-              0.58,
-              0.45,
-              0.68
+              0.5,
+              -0.62,
+              0.6
             ],
-            "stretch": 2.2,
-            "warp": 0.3,
-            "warp_len": 2.5,
-            "turb": 0.18,
-            "keep": 0.85,
-            "vary": 0.7,
-            "pinch": 0.3,
+            "stretch": 0.45,
+            "warp": 0.35,
+            "warp_len": 1.6,
+            "turb": 0.16,
+            "keep": 0.9,
+            "cross": 0.3,
+            "vary": 0.8,
+            "pinch": 0.2,
+            "open": 0.3,
             "seed": 5.5
           },
           {
             "type": "cells",
-            "size": 7,
-            "width": 0.22,
+            "size": 20,
+            "width": 0.24,
             "dir": [
-              0.58,
-              0.45,
-              0.68
+              0.5,
+              -0.62,
+              0.6
             ],
-            "stretch": 2.5,
-            "warp": 0.3,
-            "warp_len": 2.5,
-            "turb": 0.18,
-            "keep": 0.4,
-            "vary": 0.6,
-            "pinch": 0.25,
+            "stretch": 0.45,
+            "warp": 0.35,
+            "warp_len": 1.6,
+            "turb": 0.16,
+            "keep": 0.8,
+            "cross": 0.3,
+            "vary": 0.7,
+            "pinch": 0.3,
+            "open": 0.4,
             "seed": 12.2
           }
         ],

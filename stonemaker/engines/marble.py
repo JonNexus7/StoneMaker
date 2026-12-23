@@ -52,9 +52,12 @@ def _ihash(a, b, c, seed):
 
 
 def _cells_rel(P, net, p):
-    """A web of veins around irregular cells (clasts), as in brecciated Calacatta: the stone broke into pieces and
-    the cracks between them filled with vein. Cells are stretched along dir (the stone's flow) and bent by a slow
-    warp so they differ in size and shape; each edge gets its own width, and some edges are left out."""
+    """Veins along fractures. The stone broke into irregular pieces and the cracks between them filled with vein.
+    dir and stretch shape the pieces: stretch below 1 flattens them across dir (layers lying across dir, so cracks
+    run as long, roughly parallel lines on any face that cuts them), above 1 lengthens them along dir.
+    Real cracks mostly don't close up around a piece: keep leaves some out, cross leaves out more of those that run
+    against the flow, open lets each one thin out and stop along its way, and a crack that meets no other tapers off
+    over end mm instead of stopping dead. Every crack has its own width (vary)."""
     s = p["pattern_scale"]
     size = net["size"] * s
     sd = int(net.get("seed", 0) * 1000) + int(p["seed"]) * 7919
@@ -63,28 +66,50 @@ def _cells_rel(P, net, p):
            net.get("stretch", 1.0), net.get("turb", 0.25))
     hit = _CELLS.get(key)                     # the same cells for a second feature (a dark line inside a vein)
     if hit is None:
-        hit = _cells(P, size, sd, net)
+        parts = [_cells(P[i:i + 16384], size, sd, net) for i in range(0, max(len(P), 1), 16384)]   # small blocks
+        hit = (np.concatenate([c[0] for c in parts]), np.concatenate([c[1] for c in parts]),        # stay in cache
+               [tuple(np.concatenate([c[2][e][k] for c in parts]) for k in range(3)) for e in range(3)])
         if len(_CELLS) >= 6:
             _CELLS.clear()
         _CELLS[key] = hit
-    dist, u, u2 = hit
+    dist, dist3, edges = hit
     v = p.get("veins", 1.0)
     keep = net.get("keep", 1.0) * (0.35 + 0.65 * v)
+    cross, vary = net.get("cross", 1.0), net.get("vary", 0.0)
+
+    def width(edge):
+        u, u2, flow = edge
+        return np.where(u < keep * (cross + (1 - cross) * flow), 1 + vary * (2 * u2 - 1), 0.0)
+
+    w, w13, w23 = (width(e) for e in edges)
+    near = np.clip((dist3 - dist) / (net.get("end", 0.12 * net["size"]) * s), 0, 1)     # 0 where three pieces meet
+    w = w * near + (1 - near) * np.minimum(w, np.maximum(w13, w23))   # go on into another crack, or taper off
     lo = net.get("pinch", 0.5)
-    wmod = lo + (1 - lo) * np.clip(0.5 + 1.6 * vn(P / (size * 0.35), sd % 997 + 71.0), 0, 1)
-    wmod = wmod * (1 + net.get("vary", 0.0) * (2 * u2 - 1)) * v
-    wmod = np.where(u < keep, wmod, 1e-9)
+    w = w * v * (lo + (1 - lo) * np.clip(0.5 + 1.6 * vn(P / (size * 0.35), sd % 997 + 71.0), 0, 1))
+    if net.get("open"):
+        n = vn(P / (net.get("open_len", 0.5 * net["size"]) * s), sd % 997 + 83.0)
+        w = w * np.clip((n + 0.6 - net["open"]) / 0.25, 0, 1)
     gate = net.get("gate")                    # only in patches (crushed zones of small pieces)
     if gate:
-        wmod = np.where(vn(P / (gate["scale"] * s), gate["seed"] + p["seed"]) > gate["above"], wmod, 1e-9)
-    return dist / (net["width"] * s * p["width_scale"] * wmod)
+        g = vn(P / (gate["scale"] * s), gate["seed"] + p["seed"]) - gate["above"]
+        w = w * np.clip(g / gate.get("taper", 0.05), 0, 1)
+    return dist / np.maximum(net["width"] * s * p["width_scale"] * w, 1e-9)
 
 
 _CELLS = {}
 
 
+def _edge(a, b, sd):
+    """Two random numbers (0-1) for the crack between pieces a and b, the same from both sides."""
+    e = (np.minimum(a, b) * 2654435761 + np.maximum(a, b) * 40503 + sd) % 4294967296
+    e = (e ^ (e >> 15)) * 2246822519 % 4294967296
+    return (e & 65535) / 65535.0, (e >> 16) / 65535.0
+
+
 def _cells(P, size, sd, net):
-    """Distance to the nearest cell edge (mm) and two random numbers per edge, for _cells_rel."""
+    """For _cells_rel: the distance (mm) to the crack between the nearest two pieces and to the one with the third
+    nearest, and for the cracks between pieces 1-2, 1-3 and 2-3 two random numbers and how well each follows the
+    flow (0-1)."""
     dirv = np.asarray(net.get("dir", [1, 0, 0]), float)
     dirv /= np.linalg.norm(dirv)
     q = P / size
@@ -94,38 +119,50 @@ def _cells(P, size, sd, net):
         q = q + w * np.stack([vn(q / ws, sd % 997 + 11.0 + 7 * i) + 0.5 * vn(q / (ws * 0.4), sd % 997 + 31.0 + 7 * i)
                               for i in range(3)], 1)
     st = net.get("stretch", 1.0)
-    along = q @ dirv
-    q = q + np.outer(along * (1 / st - 1), dirv)          # squeeze along the flow: cells longer that way
+    q = q + np.outer((q @ dirv) * (1 / st - 1), dirv)     # squeeze or spread the lattice along dir
     q = q + net.get("turb", 0.25) * np.stack([vn(q * 3.0, sd % 997 + 51.0 + 7 * i) for i in range(3)], 1)  # ragged edges
     k = np.floor(q).astype(np.int64)
     fr = (q - k).astype(np.float32)           # position inside the lattice cell
-    f1 = np.full(len(q), np.inf, np.float32)  # nearest and second-nearest cell centre (squared distances)
-    f2 = np.full(len(q), np.inf, np.float32)
-    id1 = np.zeros(len(q), np.int64)
-    id2 = np.zeros(len(q), np.int64)
+    n = len(q)
+    F = [np.full(n, np.inf, np.float32) for _ in range(3)]          # the three nearest centres: squared distance,
+    V = [np.zeros((n, 3), np.float32) for _ in range(3)]            # offset from the point
+    I = [np.zeros(n, np.int64) for _ in range(3)]                   # and which piece
     for ox in (-1, 0, 1):
         for oy in (-1, 0, 1):
             for oz in (-1, 0, 1):
                 h = _ihash(k[:, 0] + ox, k[:, 1] + oy, k[:, 2] + oz, sd)
-                dx = fr[:, 0] - (ox + 0.15 + 0.7 / 1023.0 * (h & 1023))
-                dy = fr[:, 1] - (oy + 0.15 + 0.7 / 1023.0 * ((h >> 10) & 1023))
-                dz = fr[:, 2] - (oz + 0.15 + 0.7 / 1023.0 * ((h >> 20) & 1023))
-                d = dx * dx + dy * dy + dz * dz
-                closer = d < f1
-                second = ~closer & (d < f2)
-                f2[closer] = f1[closer]
-                id2[closer] = id1[closer]
-                f2[second] = d[second]
-                id2[second] = h[second]
-                f1[closer] = d[closer]
-                id1[closer] = h[closer]
-    f1, f2 = np.sqrt(f1), np.sqrt(f2)
-    dist = (f2 - f1) * 0.5 * size              # roughly the distance to the cell edge, in mm
-    lo_, hi_ = np.minimum(id1, id2), np.maximum(id1, id2)
-    e = (lo_ * 2654435761 + hi_ * 40503 + sd) % 4294967296            # one number per edge (cell pair)
-    e = (e ^ (e >> 15)) * 2246822519 % 4294967296
-    u, u2 = (e & 65535) / 65535.0, ((e >> 16) & 65535) / 65535.0
-    return dist, u, u2
+                o = np.stack([ox + 0.15 + 0.7 / 1023.0 * (h & 1023), oy + 0.15 + 0.7 / 1023.0 * ((h >> 10) & 1023),
+                              oz + 0.15 + 0.7 / 1023.0 * ((h >> 20) & 1023)], 1).astype(np.float32) - fr
+                d = np.einsum("ij,ij->i", o, o)
+                hit = np.flatnonzero(d < F[2])
+                dh, oh, hh = d[hit], o[hit], h[hit]
+                r = (dh < F[1][hit]).astype(int) + (dh < F[0][hit])            # how many places it moves up
+                for to in (2, 1, 0):                                            # shift the ones it passes, then put it in
+                    mv = r > 2 - to
+                    if to and mv.any():
+                        a = hit[mv]
+                        F[to][a], V[to][a], I[to][a] = F[to - 1][a], V[to - 1][a], I[to - 1][a]
+                    at = r == 2 - to
+                    a = hit[at]
+                    F[to][a], V[to][a], I[to][a] = dh[at], oh[at], hh[at]
+
+    def across(a, b):
+        """The line between centres a and b back in the stone's own space: its length factor and lean to the flow."""
+        c = V[b] - V[a]
+        L = np.maximum(np.linalg.norm(c, axis=1), 1e-6)
+        c = c / L[:, None]
+        m = c + np.outer((c @ dirv) * (1 / st - 1), dirv)
+        g = np.maximum(np.linalg.norm(m, axis=1), 1e-6)
+        lean = np.abs(m @ dirv) / g
+        lean = lean if st <= 1 else np.sqrt(np.maximum(1 - lean ** 2, 0))
+        return L, g, np.clip((lean - 0.5) / 0.4, 0, 1)
+
+    L12, g12, l12 = across(0, 1)
+    L13, g13, l13 = across(0, 2)
+    _, _, l23 = across(1, 2)
+    d12 = (F[1] - F[0]) / (2 * L12) * size / g12         # true distance to the crack's plane, so cracks keep their
+    d13 = (F[2] - F[0]) / (2 * L13) * size / g13         # width where pieces are close together or stretched
+    return d12, d13, [_edge(I[0], I[1], sd) + (l12,), _edge(I[0], I[2], sd) + (l13,), _edge(I[1], I[2], sd) + (l23,)]
 
 
 def _rel(P, net, p):
