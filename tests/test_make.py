@@ -40,18 +40,20 @@ def test_make_fills_the_model(dome, tmp_path, name):
     assert abs(vol - target) / target < 0.02           # the parts fill the model, no gaps or overlaps
 
 
-def _level_area_at_cuts(objects, near=0.02):
-    """mm2 of level surface within `near` of a slicer's cuts (0.2 mm layers, first layer 0.2 or 0.25), above the bed."""
+def _level_area_at_cuts(objects, near=0.02, layer=0.2):
+    """The biggest level sheet (mm2 within 0.01 mm of height) that is within `near` of a slicer's cuts (first layer
+    0.2 or 0.25), above the bed. Specks spread over many heights don't matter: each is under a line's width."""
     objects = list(objects)
-    bed, total = min(V[:, 2].min() for V, F in objects), 0.0
+    bed, at = min(V[:, 2].min() for V, F in objects), np.zeros(10000)
     for V, F in objects:
         T = V[F]
         n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
         a = np.linalg.norm(n, axis=1)
         z = T[:, :, 2].mean(1) - bed
-        d = np.min([np.abs((z - c + 0.1) % 0.2 - 0.1) for c in (0.1, 0.15)], axis=0)
-        total += a[(np.abs(n[:, 2]) > 0.995 * np.maximum(a, 1e-12)) & (d < near) & (z > 0.15)].sum() / 2
-    return total
+        d = np.min([np.abs((z - f) % layer - layer / 2) for f in (0.2, 0.25)], axis=0)
+        m = (np.abs(n[:, 2]) > 0.995 * np.maximum(a, 1e-12)) & (d < near) & (z > 0.15)
+        at += np.bincount(np.rint(z[m] / 0.01).astype(int), a[m] / 2, minlength=len(at))
+    return at.max()
 
 
 @pytest.mark.parametrize("height", [4.0, 4.05, 4.1, 4.15])
@@ -63,7 +65,7 @@ def test_flat_tops_slice_cleanly(tmp_path, monkeypatch, name, height):
     got = {}
     for fixed in (True, False):
         if not fixed:
-            monkeypatch.setattr(PL, "avoid_cuts", lambda parts: 0)
+            monkeypatch.setattr(PL, "avoid_cuts", lambda parts, **k: 0)
         out = tmp_path / "out.3mf"
         make(str(tmp_path / "slab.stl"), load_preset(name), str(out), log=lambda *a: None)
         obs = list(_objects(zipfile.ZipFile(out).read("3D/Objects/object_1.model").decode()))
@@ -72,3 +74,38 @@ def test_flat_tops_slice_cleanly(tmp_path, monkeypatch, name, height):
     print(name, height, got)
     assert got[True][2] == got[False][2]                  # the parts are as sound as they were
     assert got[True][0] < 5 and abs(got[True][1] / got[False][1] - 1) < 0.02
+
+
+@pytest.mark.parametrize("layer", [0.16, 0.12, 0.1, 0.08])
+def test_thinner_layers_slice_cleanly_and_are_set_in_the_file(tmp_path, layer):
+    """The two first layers' cuts are only 0.03 to 0.11 mm apart here, so there's less room, but never a cut on a sheet."""
+    trimesh.creation.box((16, 16, 4.05)).export(tmp_path / "slab.stl")
+    out = tmp_path / "out.3mf"
+    make(str(tmp_path / "slab.stl"), load_preset("marble/bardiglio"), str(out), log=lambda *a: None, layer=layer)
+    z = zipfile.ZipFile(out)
+    obj = z.read("Metadata/model_settings.config").decode().split("<part ")[0]
+    assert '<metadata key="layer_height" value="%g"/>' % layer in obj
+    assert _level_area_at_cuts(_objects(z.read("3D/Objects/object_1.model").decode()), 0.012, layer) < 5
+
+
+def test_cut_shift_is_small_and_clears_every_cut():
+    from stonemaker import threemf as T
+    for layer in T.LAYER_HEIGHTS:
+        cuts, clear = T._cuts(layer)
+        assert clear >= 0.025 - 1e-6
+        for z in np.arange(1, 3, 0.005):
+            d = T._cut_shift(z, layer)
+            assert abs(d) <= 0.066
+            assert min(abs((z + d - c + layer / 2) % layer - layer / 2) for c in cuts) >= clear - 1e-6
+
+
+def test_other_layer_heights_are_refused(tmp_path):
+    with pytest.raises(ValueError, match="layer height"):
+        make("x.stl", load_preset("jade/icy"), str(tmp_path / "o.3mf"), layer=0.3)
+
+
+def test_coupon_is_always_printed_at_the_height_its_steps_need(tmp_path):
+    from stonemaker import coupon as C
+    C.write_coupon(tmp_path / "c.3mf", "stone", {i: (i, "x") for i in (1, 2, 3, 4)})
+    cfg = zipfile.ZipFile(tmp_path / "c.3mf").read("Metadata/model_settings.config").decode()
+    assert '<metadata key="layer_height" value="0.2"/>' in cfg.split("<part ")[0]

@@ -5,6 +5,7 @@ import sys
 
 from . import __version__
 from .presets import list_presets, load_preset
+from .threemf import LAYER_HEIGHTS
 from .recipe import Recipe, RecipeError, match_filaments
 
 
@@ -32,7 +33,7 @@ def cmd_make(args):
     from .pipeline import make
     r = _set(_recipe(args), args.set)
     bed = tuple(float(x) for x in args.bed_center.split(","))
-    make(args.model, r, args.out, scale=args.scale / 100.0, voxel=args.voxel, bed_center=bed)
+    make(args.model, r, args.out, scale=args.scale / 100.0, voxel=args.voxel, bed_center=bed, layer=args.layer_height)
     return 0
 
 
@@ -127,6 +128,8 @@ def build_parser():
     source(p)
     p.add_argument("--scale", type=float, default=100.0, help="scale in percent (default 100)")
     p.add_argument("--voxel", type=float, help="voxel size in mm (default 0.1, or 0.12 for jade models over 60 mm; smaller is finer and slower)")
+    p.add_argument("--layer-height", type=float, default=0.2, choices=LAYER_HEIGHTS,
+                   help="layer height to print at, in mm; it is set in the 3MF (default 0.2)")
     p.add_argument("--bed-center", default="135,135", help="x,y of the bed centre in mm (default 135,135 for a 270 mm bed)")
     p.set_defaults(func=cmd_make)
 

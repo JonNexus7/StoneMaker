@@ -59,9 +59,9 @@ def preview(model_path, recipe, scale, display, log):
     return make_preview(model_path, recipe, scale, log=log, display=display)
 
 
-def make(model_path, recipe, out, scale, voxel, bed, log):
+def make(model_path, recipe, out, scale, voxel, bed, layer, log):
     from ..pipeline import make as _make
-    return _make(model_path, recipe, out, scale=scale, voxel=voxel, bed_center=bed, log=log)
+    return _make(model_path, recipe, out, scale=scale, voxel=voxel, bed_center=bed, log=log, layer=layer)
 
 
 def fetch_library(log):

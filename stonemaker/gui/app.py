@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 from .. import __version__, engines
 from ..presets import list_presets
 from ..recipe import Recipe, RecipeError
+from ..threemf import LAYER, LAYER_HEIGHTS
 
 APP = "StoneMaker"
 KOFI = "https://ko-fi.com/jons618960"
@@ -595,6 +596,20 @@ class MainWindow(QMainWindow):
         self.voxel_spin.setToolTip("Grid size for Make 3MF. Automatic is 0.1 mm (0.12 mm for big jade models). "
                                    "Larger is faster and uses less memory but loses fine detail.")
         pf.addRow("Detail (Make 3MF)", self.voxel_spin)
+        self.layer_box = QComboBox()
+        for x in LAYER_HEIGHTS:
+            self.layer_box.addItem("%.2f mm%s" % (x, " (standard)" if x == LAYER else ""), x)
+        try:
+            i = LAYER_HEIGHTS.index(float(self.settings.value("layer_height", LAYER)))
+        except ValueError:
+            i = 0
+        self.layer_box.setCurrentIndex(i)
+        self.layer_box.currentIndexChanged.connect(
+            lambda _: self.settings.setValue("layer_height", self.layer_box.currentData()))
+        self.layer_box.setToolTip("Saved in the 3MF, so your slicer prints the model at this layer height. Thinner layers "
+                                  "give smoother slopes and fades but need more tool changes: 0.10 mm takes about twice "
+                                  "as many as 0.20 mm. The looks were tuned and test-printed at 0.20 mm.")
+        pf.addRow("Layer height", self.layer_box)
         self.bed_edit = QLineEdit(self.settings.value("bed", "135,135"))
         self.bed_edit.setToolTip("x,y of the bed centre in mm, where the model is placed (135,135 for a 270 mm bed)")
         pf.addRow("Bed centre", self.bed_edit)
@@ -1700,6 +1715,7 @@ class MainWindow(QMainWindow):
         self.make_action.setEnabled(False)
         self.make_button.setEnabled(False)
         self.make_out = out
+        self.make_layer = self.layer_box.currentData()
         self.make_step = "Starting…"
         self.make_t0 = time.time()
         self.make_timer = QTimer(self)
@@ -1714,15 +1730,17 @@ class MainWindow(QMainWindow):
             from ..match import describe
             self.log("Matched to your filaments: %s" % describe(fs, self.MATCH_WORDS))
         self.workers.submit("make", "make", (self.model_path, rec, out, self.scale_spin.value() / 100,
-                                             self.voxel_spin.value() or None, bed), self._made, self._make_failed)
+                                             self.voxel_spin.value() or None, bed,
+                                             self.layer_box.currentData()), self._made, self._make_failed)
 
     def _made(self, out):
         self.making = False
         self.last_out = out
         el = int(time.time() - self.make_t0)
         self.make_status.setText("<b style='color:#1f6f43'>✓ Saved %s</b> in %d:%02d. <a href='folder'>Show in folder</a><br>"
-                                 "<span style='color:#666'>Open it in your slicer, press Sync, and check each part is on its tool.</span>"
-                                 % (_esc(Path(out).name), el // 60, el % 60))
+                                 "<span style='color:#666'>Open it in your slicer, press Sync, and check each part is on its tool. "
+                                 "The model's %.2f mm layer height overrides Orca's Global one.</span>"
+                                 % (_esc(Path(out).name), el // 60, el % 60, self.make_layer))
         self._make_reset()
         self.idle("Saved %s" % out)
 
