@@ -33,6 +33,8 @@ def factors(reference, actual, roles):
     reshaping a look for): an unmeasured one gets factor None and a note."""
     out = {}
     for role in roles:
+        if role in ("core", "dark"):
+            continue                       # opaque white and black: their thickness isn't scaled
         ref, act = reference.get(role), actual.get(role)
         if not ref or not act:
             continue
