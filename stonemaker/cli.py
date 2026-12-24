@@ -61,6 +61,8 @@ def cmd_recipe(args):
             f["color"] = bits[2]
         if len(bits) > 3 and bits[3]:
             f["td"] = float(bits[3])
+        if "name" in f and f["name"] != r.filaments.get(role, {}).get("name"):
+            r.filaments.get(role, {}).pop("optics", None)     # a different filament: the measurement was the old one's
         r.filaments.setdefault(role, {}).update(f)
     r.status = "custom"
     Recipe.from_dict(r.to_dict())            # re-validate after edits
