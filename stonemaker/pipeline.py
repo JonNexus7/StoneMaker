@@ -6,7 +6,7 @@ import numpy as np
 
 from . import engines
 from .parts import to_arrays
-from .threemf import write_3mf
+from .threemf import avoid_cuts, write_3mf
 from .voxel import load_model, voxelize
 
 
@@ -60,6 +60,7 @@ def make(model_path, recipe, out_path, scale=1.0, voxel=None, bed_center=(135.0,
         parts.append({"name": label, "slot": f["slot"], "V": V, "F": F,
                       "infill": "15%" if code == fill else "100%", "pattern": "lightning" if code == fill else None})
     log("Step 4 of 4: writing the 3MF")
+    avoid_cuts(parts)                      # flat colour boundaries off the heights where slicers cut their layers
     tmp = str(out_path) + ".part"          # write beside it, then swap in, so a stopped run never leaves half a file
     size = write_3mf(tmp, parts, title or "%s (StoneMaker)" % recipe.name, bed_center)
     os.replace(tmp, out_path)

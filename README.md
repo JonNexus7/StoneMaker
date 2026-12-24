@@ -25,7 +25,7 @@ Real jade and marble get their look from depth. Light goes into the stone, bounc
 StoneMaker builds that depth into the print. It takes any closed 3D model and splits it into up to four parts, one per filament, layered under the surface the way the real stone is:
 
 - **Jade:** a translucent green skin that varies in depth over a white core, waxy-white patches, and darker green veins underneath.
-- **Marble:** a body of white, grey or black with veins that wander through it and fade softly at their edges. Veins bend, branch apart and vary in width, so even a big statue doesn't show regular stripes, and **Vein strength** turns them down toward the near-flawless stone of a fine sculpture. **Statuary** has only a few pale wisps, and patches of deeper clear skin that glow as the light moves.
+- **Marble:** a body of white, grey or black with veins that wander through it and fade softly at their edges. Veins bend, branch apart and vary in width, so even a big statue doesn't show regular stripes, and **Vein strength** turns them down toward the near-flawless stone of a fine sculpture. **Statuary** has only a few pale wisps, and soft blue-grey clouds under the white, like Michelangelo's David.
 - **Granite:** crystal grains of white, glassy grey and black flakes.
 
 Because translucent filament lets light through, how deep each layer sits shows up as colour and depth in the finished print. You need a printer that can print four filaments in one job. The filaments are ordinary ones: a translucent colour, natural (uncoloured), opaque white, and one accent colour.
@@ -118,7 +118,7 @@ A 26 mm test dome takes about 30 seconds. Big models take several minutes: an 80
 | `marble/nero-marquina` | Black body with white veins and soft grey edges |
 | `marble/calacatta` | White body with bold grey veins and a black spine (*draft*) |
 | `marble/carrara` | White body with soft grey veins, no black |
-| `marble/statuary` | Fine statuary marble: white, a few pale, wispy veins and patches with a deeper glow (*draft*) |
+| `marble/statuary` | Fine statuary marble: white, a few pale, wispy veins and soft blue-grey clouds (*draft*) |
 | `granite/fine` | Fine white granite with grey quartz and small black flakes |
 | `granite/salt-and-pepper` | White granite evenly peppered with black |
 | `granite/bianco-sardo` | Light grey granite: white, pale grey quartz and scattered black |

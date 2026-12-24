@@ -18,6 +18,74 @@ import numpy as np
 # Arachne varies the line width to print them.
 OBJECT_SETTINGS = {"wall_generator": "arachne"}
 
+# Where slicers cut: the middle of each layer, for 0.2 mm layers on a first layer of 0.2 or 0.25 mm (both are common).
+LAYER, FIRST_LAYERS, CLEARANCE = 0.2, (0.2, 0.25), 0.04
+
+
+def _cut_shift(z):
+    """How far to move a flat surface at height z (mm above the bed) so that no layer is cut within CLEARANCE of it."""
+    cuts = sorted((f + LAYER / 2) % LAYER for f in FIRST_LAYERS)
+    r = z % LAYER
+    if min(abs((r - c + LAYER / 2) % LAYER - LAYER / 2) for c in cuts) >= CLEARANCE - 1e-9:
+        return 0.0
+    spots = [c + s * CLEARANCE + k * LAYER for c in cuts for s in (-1, 1) for k in (-1, 0, 1)]
+    spots = [x for x in spots if min(abs((x - c + LAYER / 2) % LAYER - LAYER / 2) for c in cuts) >= CLEARANCE - 1e-9]
+    return min((x - r for x in spots), key=abs)
+
+
+def avoid_cuts(parts, min_area=10.0):
+    """Move flat colour boundaries off the heights where a slicer cuts its layers, in place; returns how many moved.
+
+    Under a flat top the boundary between two filaments is a level sheet. If a layer is cut exactly at that height,
+    rounding decides which filament each spot gets, and the layer prints as jagged shards of both. So any height with
+    at least min_area mm2 of level surface on or next to a cut moves a few hundredths of a mm. All parts go through
+    the same smooth stretch of z, so they still fit together, and nothing further than 0.15 mm away moves."""
+    used = [p for p in parts if len(p["F"])]
+    if not used:
+        return 0
+    bed = min(p["V"][:, 2].min() for p in used)
+    zs, areas = [], []
+    for p in used:
+        T = np.asarray(p["V"], float)[np.asarray(p["F"])]
+        n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+        a = np.linalg.norm(n, axis=1)
+        level = np.abs(n[:, 2]) > 0.995 * np.maximum(a, 1e-12)
+        zs.append(T[level][:, :, 2].mean(1) - bed)
+        areas.append(a[level] / 2)
+    zs, areas = np.concatenate(zs), np.concatenate(areas)
+    if not len(zs):
+        return 0
+    idx = np.rint(zs / 0.01).astype(int)
+    hist = np.bincount(np.maximum(idx, 0), areas)
+    sheet = np.convolve(hist, np.ones(3), "same")            # area within 0.015 mm of each height
+    knots = {}                                               # height -> shift, biggest sheets first
+    for i in np.argsort(-sheet, kind="stable"):
+        z = i * 0.01
+        if sheet[i] < min_area:
+            break
+        if z < 0.1 or any(abs(z - k) < 0.03 for k in knots):
+            continue                                         # the bed face stays put; next to a sheet already placed
+        d = _cut_shift(z)
+        if all(z - k + d - knots[k] > 0.3 * (z - k) if z > k else k - z + knots[k] - d > 0.3 * (k - z) for k in knots):
+            knots[z] = d                                     # never squeezes what lies between two sheets to nothing
+    moved = {z: d for z, d in knots.items() if d}
+    if not moved:
+        return 0
+    pts = dict(knots)
+    for z in moved:
+        for e in (z - 0.15, z + 0.15):                       # back to no shift 0.15 mm away
+            if all(abs(e - k) >= 0.15 - 1e-9 for k in knots):
+                pts[e] = 0.0
+    pts[0.0] = 0.0
+    x = np.array(sorted(pts))
+    y = np.array([pts[k] for k in x])
+    for p in used:
+        V = np.array(p["V"], float)
+        V[:, 2] += np.interp(V[:, 2] - bed, x, y)
+        p["V"] = V
+    return len(moved)
+
+
 CT = """<?xml version="1.0" encoding="UTF-8"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>

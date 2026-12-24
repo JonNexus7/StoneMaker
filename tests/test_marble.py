@@ -54,19 +54,25 @@ def test_vein_strength_thins_veins_and_turns_black_grey():
     assert not (m == marble.CODE["dark"]).any()
 
 
-def test_clouds_sit_just_under_the_skin():
+def test_clouds_hide_under_white_deeper_toward_their_edges():
     r = load_preset("marble/statuary")
     validate(r)
-    p = copy.deepcopy(r.params)
-    assert p["clouds"]["role"] == "clear"                               # printed grey they looked like stains
-    p["clouds"]["role"] = "accent"
-    P = _plane(300, 150)
-    cl = marble._pattern(P, p)[-1]
-    share = (cl > 0).mean()
-    assert 0.05 < share < 0.6                                           # patches, not everywhere
+    p = r.params
+    c = p["clouds"]
     skin = sum(t for _, t in p["body"]["stack"])
-    m = marble._assign(marble._pattern(P, p), np.full(len(P), skin + 0.05), p)
-    assert (m[cl > 0.2] == marble.CODE["accent"]).mean() > 0.9          # just under the skin, the grey shows
+    assert c["role"] == "accent" and c["skin"] >= skin + 0.4           # two layers of white over it: at the surface
+    P = _plane(300, 150)                                                # the grey looked like a stain
+    pat = marble._pattern(P, p)
+    cl = pat[-1]
+    veins = np.min(pat[:-1], axis=0) < 1
+    assert 0.05 < (cl > 0).mean() < 0.7                                 # patches, not everywhere
+    code = lambda t: marble._assign(pat, np.full(len(P), t), p)         # noqa: E731
+    mid, rim = ~veins & (cl > 0.95 * c["thick"]), ~veins & (cl > 0) & (cl < 0.2 * c["thick"])
+    assert mid.any() and rim.any()
+    assert (code(c["skin"] - 0.05)[~veins] == marble.CODE["core"]).all()
+    assert (code(c["skin"] + 0.1)[mid] == marble.CODE["accent"]).all()
+    assert (code(c["skin"] + 0.1)[rim] == marble.CODE["core"]).all()
+    assert (code(c["edge"] + 0.1)[rim] == marble.CODE["accent"]).all()
 
 
 def test_fracture_webs_and_streaks():
@@ -111,3 +117,21 @@ def test_cracks_follow_the_flow_and_stop():
     every = share()
     assert 0.2 * every < share(cross=0.1) < 0.95 * every                # fewer that run against it
     assert share(open=0.5) < 0.8 * every                                # and gaps along the way
+
+
+def test_veins_are_never_thinner_than_a_nozzle_can_draw():
+    """min (mm): thin parts of a vein are drawn at that width or left out, so none print as a row of dots."""
+    dist, half = np.zeros(4) + 0.1, np.array([0.05, 0.15, 0.5, 0.0])
+    r = marble._printable(dist, half, {"min": 0.4})
+    assert r[0] > 1e3 and np.isclose(r[1], 0.5) and np.isclose(r[2], 0.2) and r[3] > 1e3
+    assert np.isclose(marble._printable(dist, half, {})[0], 2.0)        # no min: as before
+    for name in ("carrara", "nero-marquina"):
+        for f in load_preset("marble/" + name).params["features"]:
+            assert all(n["min"] >= 0.4 for n in f["nets"]), name
+
+
+def test_veins_narrow_where_they_join():
+    p = load_preset("marble/carrara").params
+    P = _plane(200, 200)
+    share = lambda **k: float((marble._rel(P, _net(width=2.0, **k), p) < 1).mean())  # noqa: E731
+    assert share(neck=0.6) < share()

@@ -84,6 +84,7 @@ def _cells_rel(P, net, p):
     w, w13, w23 = (width(e) for e in edges)
     near = np.clip((dist3 - dist) / (net.get("end", 0.12 * net["size"]) * s), 0, 1)     # 0 where three pieces meet
     w = w * near + (1 - near) * np.minimum(w, np.maximum(w13, w23))   # go on into another crack, or taper off
+    w = w * (1 - net.get("neck", 0.0) * (1 - near))       # narrower where cracks join, so they don't pool there
     lo = net.get("pinch", 0.5)
     w = w * v * (lo + (1 - lo) * np.clip(0.5 + 1.6 * vn(P / (size * 0.35), sd % 997 + 71.0), 0, 1))
     if net.get("open"):
@@ -93,7 +94,17 @@ def _cells_rel(P, net, p):
     if gate:
         g = vn(P / (gate["scale"] * s), gate["seed"] + p["seed"]) - gate["above"]
         w = w * np.clip(g / gate.get("taper", 0.05), 0, 1)
-    return dist / np.maximum(net["width"] * s * p["width_scale"] * w, 1e-9)
+    return _printable(dist, net["width"] * s * p["width_scale"] * w, net)
+
+
+def _printable(dist, half, net):
+    """Distance to a vein over its half width. min: the thinnest a vein may get (mm, whatever the pattern's size);
+    thinner than that a nozzle leaves a row of dots, so it is drawn at min, and left out where it would be under
+    40% of it."""
+    if net.get("min"):
+        lim = net["min"] / 2
+        half = np.where(half >= lim, half, np.where(half > 0.4 * lim, lim, 0.0))
+    return dist / np.maximum(half, 1e-9)
 
 
 _CELLS = {}
@@ -193,7 +204,7 @@ def _rel(P, net, p):
         u2 = ((h ^ (h >> 13)) * 3266489917 % 4294967296) / 4294967296.0
         wmod = wmod * (1 + net.get("vary", 0.0) * (2 * u2 - 1))
         wmod = np.where(u < keep, wmod, 1e-9)
-    rel = dist / (net["width"] * s * p["width_scale"] * wmod)
+    half = net["width"] * s * p["width_scale"] * wmod
     gate = net.get("gate")
     if gate:
         Pg = P
@@ -202,10 +213,10 @@ def _rel(P, net, p):
         g = vn(Pg / (gate["scale"] * s), gate["seed"] + p["seed"])
         if gate.get("taper"):                 # pieces thin out toward their ends instead of stopping short
             t = np.clip((g - gate["above"]) / gate["taper"], 0, 1)
-            rel = np.where(t > 0, rel / np.maximum(t, 1e-6), np.inf)
+            half = half * t
         else:
-            rel = np.where(g > gate["above"], rel, np.inf)
-    return rel
+            half = np.where(g > gate["above"], half, 0.0)
+    return _printable(dist, half, net)
 
 
 CHUNK = 2_000_000          # points worked on at once: keeps memory flat however big the model is
@@ -230,10 +241,17 @@ def _clouds(P, p):
         return None
     s = p["pattern_scale"] * c.get("scale", 30.0)
     sd = c.get("seed", 5.0) + p["seed"]
+    if c.get("stretch", 1.0) != 1:            # drawn out along the stone's flow: flattened across dir, as the veins are
+        d = np.asarray(c.get("dir", [1, 0, 0]), float)
+        d /= np.linalg.norm(d)
+        P = P + np.outer((P @ d) * (1 / c["stretch"] - 1), d)
+    if c.get("warp"):                         # uneven outlines
+        P = P + c["warp"] * s * np.stack([vn(P / (s * 0.6), sd + 41.0 + 7 * i) for i in range(3)], 1)
     n = vn(P / s, sd) + 0.5 * vn(P / (s * 0.4), sd + 13.0)        # big soft patches with some smaller ones
     amt = np.clip((n - c.get("above", 0.15)) / c.get("soft", 0.35), 0, 1)
     g = c["thick"] * amt ** 1.5
-    g = g + 0.12 * (vn(P / 0.9, sd + 29.0)) * (g > 0)              # a little dither, so 0.2 mm layer steps don't draw contours
+    if not c.get("edge"):
+        g = g + 0.12 * (vn(P / 0.9, sd + 29.0)) * (g > 0)              # a little dither, so 0.2 mm layer steps don't draw contours
     return np.where(g > 0.06, g, 0.0)
 
 
@@ -275,7 +293,11 @@ def _assign(rels, tn, p):
     if cl is not None:                        # clouds: under the skin, before the veins (veins cross them)
         c = p["clouds"]
         sk = c.get("skin", sum(th for _, th in body["stack"]))
-        m[(cl > 0) & (tn >= sk) & (tn < sk + cl)] = CODE[c.get("role", "accent")]
+        th = cl
+        if c.get("edge"):                     # hidden under white, deeper toward the edge: each white layer over it
+            sk = sk + (c["edge"] - sk) * (1 - np.clip(cl / c["thick"], 0, 1))     # halves how much it shows
+            th = c["thick"]
+        m[(cl > 0) & (tn >= sk) & (tn < sk + th)] = CODE[c.get("role", "accent")]
     grey = p.get("veins", 1.0) < 0.5          # faint veins: black parts print in the grey instead
     taken = np.zeros(len(tn), bool)
     for f, rel in zip(p["features"], rels):
@@ -294,7 +316,8 @@ def _assign(rels, tn, p):
         if fe:
             vz = rel < 1
             prof = np.clip(1 - rel, 0, 1)
-            sk = fe["skin"][0] + (fe["skin"][1] - fe["skin"][0]) * (1 - prof)
+            c = fe.get("core", 0.0)           # this share of the width lies at skin[0], a line wide enough to print
+            sk = fe["skin"][0] + (fe["skin"][1] - fe["skin"][0]) * np.clip((rel - c) / (1 - c), 0, 1)
             g = fe["thick"][0] + (fe["thick"][1] - fe["thick"][0]) * prof ** fe.get("gamma", 0.8)
             g = g * (0.5 + 0.5 * p.get("veins", 1.0))     # fainter veins: a thinner, paler grey
             m[vz & (tn >= sk) & (tn < sk + g)] = CODE[fe["role"]]
@@ -317,7 +340,7 @@ def needed_depth(p):
             d = max(d, max(fe["skin"]) + max(fe["thick"]))
     c = p.get("clouds")
     if c:
-        d = max(d, c.get("skin", 0.4) + c["thick"] + 0.15)
+        d = max(d, max(c.get("skin", 0.4), c.get("edge", 0.0)) + c["thick"] + 0.15)
     return d
 
 

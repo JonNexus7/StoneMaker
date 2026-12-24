@@ -4,7 +4,7 @@
   "name": "Carrara",
   "engine": "marble",
   "author": "StoneMaker",
-  "notes": "White marble with many fine grey veins, mostly along one direction, broken and overlapping. Three filaments (natural, white, grey), so the black slot stays free.",
+  "notes": "White marble with many soft grey veins just under the surface, mostly along one direction, and a few crisp ones at it. Three filaments (natural, white, grey), so the black slot stays free.",
   "status": "tested",
   "filaments": {
     "clear": {
@@ -46,28 +46,8 @@
         "nets": [
           {
             "type": "cells",
-            "size": 26,
-            "width": 0.4,
-            "dir": [
-              0.5,
-              -0.62,
-              0.6
-            ],
-            "stretch": 0.3,
-            "warp": 0.45,
-            "warp_len": 1.6,
-            "turb": 0.16,
-            "keep": 0.9,
-            "cross": 0.12,
-            "vary": 0.7,
-            "pinch": 0.3,
-            "open": 0.35,
-            "seed": 3.3
-          },
-          {
-            "type": "cells",
             "size": 12,
-            "width": 0.24,
+            "width": 0.45,
             "dir": [
               0.5,
               -0.62,
@@ -81,8 +61,86 @@
             "cross": 0.15,
             "vary": 0.7,
             "pinch": 0.3,
-            "open": 0.45,
-            "seed": 8.8
+            "open": 0.35,
+            "seed": 8.8,
+            "min": 0.9
+          }
+        ],
+        "feather": {
+          "role": "accent",
+          "skin": [
+            0.72,
+            0.76
+          ],
+          "thick": [
+            0.8,
+            1.0
+          ],
+          "gamma": 0.8
+        }
+      },
+      {
+        "nets": [
+          {
+            "type": "cells",
+            "size": 26,
+            "width": 0.42,
+            "dir": [
+              0.5,
+              -0.62,
+              0.6
+            ],
+            "stretch": 0.3,
+            "warp": 0.45,
+            "warp_len": 1.6,
+            "turb": 0.16,
+            "keep": 0.9,
+            "cross": 0.12,
+            "vary": 0.7,
+            "pinch": 0.3,
+            "open": 0.2,
+            "seed": 3.3,
+            "min": 0.75
+          }
+        ],
+        "feather": {
+          "role": "accent",
+          "skin": [
+            0.52,
+            0.56
+          ],
+          "thick": [
+            0.5,
+            0.7
+          ],
+          "gamma": 0.8
+        }
+      },
+      {
+        "nets": [
+          {
+            "type": "cells",
+            "size": 26,
+            "width": 0.36,
+            "dir": [
+              0.5,
+              -0.62,
+              0.6
+            ],
+            "stretch": 0.3,
+            "warp": 0.45,
+            "warp_len": 1.6,
+            "turb": 0.16,
+            "keep": 0.9,
+            "cross": 0.12,
+            "vary": 0.7,
+            "pinch": 0.3,
+            "open": 0.34,
+            "seed": 3.3,
+            "min": 0.8,
+            "open_len": 9,
+            "neck": 0.5,
+            "end": 4.0
           }
         ],
         "feather": {
@@ -92,10 +150,11 @@
             0.8
           ],
           "thick": [
-            0.4,
+            0.5,
             1.2
           ],
-          "gamma": 0.8
+          "gamma": 0.8,
+          "core": 0.6
         }
       }
     ],
