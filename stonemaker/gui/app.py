@@ -51,7 +51,8 @@ SECTIONS = {"nat_share": "Waxy-white patches", "flat_deg": "Jade depth and cloud
 ROLE_HELP = {
     "skin": "Translucent jade-green filament: the skin over everything",
     "clear": "Natural (uncoloured) filament: clear layers and waxy-white patches",
-    "core": "Opaque white filament: the core",
+    "core": "Opaque white filament: the core. In thin layers even an opaque white lets some light through, which is how "
+            "marble's soft veins and clouds show. Whites differ, so for the best marble, measure yours with Calibrate…",
     "accent": "Darker translucent filament: veins and moss (jade) or grey layers (stone)",
     "dark": "Black filament: dark body or vein spines",
     "flake": "Black filament: biotite flakes",
