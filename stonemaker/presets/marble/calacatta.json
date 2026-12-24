@@ -5,7 +5,7 @@
   "engine": "marble",
   "author": "StoneMaker",
   "notes": "White marble broken by bold grey veins that run mostly one way, fork and thin out, with crushed zones of small fragments and a thin, broken charcoal line inside the big veins. Uses all four filaments; the grey can be swapped for a warm translucent for a gold Calacatta.",
-  "status": "draft",
+  "status": "tested",
   "filaments": {
     "dark": {
       "slot": 1,

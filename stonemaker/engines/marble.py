@@ -12,6 +12,8 @@ A recipe describes:
             width (vary), so a big model shows irregular, natural veins rather than parallel bands.
   clouds    optional: soft patches where a thin layer (usually the grey) lies under the skin, thicker
             in the middle of a patch, fading out at its edges: the gentle clouding of statuary marble.
+  feather   sink: the vein's depth drifts along its length, so it surfaces, thins and sinks away under the white;
+            cover: the narrowest strip of white (mm) over a soft vein on steep sides, about one printed line.
 """
 import numpy as np
 
@@ -51,7 +53,7 @@ def _ihash(a, b, c, seed):
     return h ^ (h >> 16)
 
 
-def _cells_rel(P, net, p):
+def _cells_rel(P, net, p, ends=False):
     """Veins along fractures. The stone broke into irregular pieces and the cracks between them filled with vein.
     dir and stretch shape the pieces: stretch below 1 flattens them across dir (layers lying across dir, so cracks
     run as long, roughly parallel lines on any face that cuts them), above 1 lengthens them along dir.
@@ -94,17 +96,19 @@ def _cells_rel(P, net, p):
     if gate:
         g = vn(P / (gate["scale"] * s), gate["seed"] + p["seed"]) - gate["above"]
         w = w * np.clip(g / gate.get("taper", 0.05), 0, 1)
-    return _printable(dist, net["width"] * s * p["width_scale"] * w, net)
+    return _printable(dist, net["width"] * s * p["width_scale"] * w, net, ends)
 
 
-def _printable(dist, half, net):
+def _printable(dist, half, net, ends=False):
     """Distance to a vein over its half width. min: the thinnest a vein may get (mm, whatever the pattern's size);
     thinner than that a nozzle leaves a row of dots, so it is drawn at min, and left out where it would be under
-    40% of it."""
+    40% of it. ends: also return how far each spot has narrowed toward being left out (0: not at all, 1: gone)."""
+    thin = np.clip(2.0 - 5.0 * half / net["min"], 0, 1) if net.get("min") else np.zeros(len(dist))
     if net.get("min"):
         lim = net["min"] / 2
         half = np.where(half >= lim, half, np.where(half > 0.4 * lim, lim, 0.0))
-    return dist / np.maximum(half, 1e-9)
+    rel = dist / np.maximum(half, 1e-9)
+    return (rel, thin) if ends else rel
 
 
 _CELLS = {}
@@ -176,9 +180,9 @@ def _cells(P, size, sd, net):
     return d12, d13, [_edge(I[0], I[1], sd) + (l12,), _edge(I[0], I[2], sd) + (l13,), _edge(I[1], I[2], sd) + (l23,)]
 
 
-def _rel(P, net, p):
+def _rel(P, net, p, ends=False):
     if net.get("type") == "cells":
-        return _cells_rel(P, net, p)
+        return _cells_rel(P, net, p, ends)
     s = p["pattern_scale"]
     lam = net["spacing"] * s
     dirv = np.asarray(net["dir"], float)
@@ -216,7 +220,7 @@ def _rel(P, net, p):
             half = half * t
         else:
             half = np.where(g > gate["above"], half, 0.0)
-    return _printable(dist, half, net)
+    return _printable(dist, half, net, ends)
 
 
 CHUNK = 2_000_000          # points worked on at once: keeps memory flat however big the model is
@@ -255,6 +259,21 @@ def _clouds(P, p):
     return np.where(g > 0.06, g, 0.0)
 
 
+def _sink(P, f, p):
+    """How far a soft vein has sunk into the stone at points P: 0 at the skin, 1 gone. It drifts slowly, so a vein
+    surfaces, sinks and fades along its length instead of stopping, and it sinks where it narrows toward an end.
+    None if the recipe has no "sink"."""
+    s = (f.get("feather") or {}).get("sink")
+    if not s:
+        return None
+    L = p["pattern_scale"] * s.get("scale", 9.0)
+    n = vn(P / L, s.get("seed", 17.0) + p["seed"]) + 0.3 * vn(P / (L * 0.4), s.get("seed", 17.0) + p["seed"] + 5.0)
+    drift = np.clip((s.get("above", 0.15) - n) / s.get("soft", 0.5), 0, 1)
+    rels = [_rel(P, net, p, True) for net in f["nets"]]
+    first = np.argmin([r for r, _ in rels], axis=0)                          # the vein each point belongs to
+    return np.maximum(drift, np.choose(first, [t for _, t in rels]))
+
+
 def _pattern(P, p):
     """The vein distance field of every feature at points P (the slow part; it doesn't depend on depth).
     Painting: keep clear narrows the veins with the strength (gone at full strength: the plain body). White widens
@@ -266,7 +285,7 @@ def _pattern(P, p):
     if cl is not None and p.get(KEY):         # painting: keep clear and white fade the clouds, rich deepens them
         F = fields(P, p[KEY])
         cl = cl * (1 - np.clip(F[0] + F[1], 0, 1)) + F[2] * p["clouds"]["thick"]
-    rels.append(cl)
+    rels.append((cl, [_sink(P, f, p) for f in p["features"]]))
     if p.get(KEY):
         F = fields(P, p[KEY])
         if F.any():
@@ -281,10 +300,34 @@ def _pattern(P, p):
     return rels
 
 
-def _assign(rels, tn, p):
+def _printable_cover(sk, top, line, steep, hidden):
+    """Depths sk of a soft vein, moved so the white over it can be printed. On a steep side that white is a strip next
+    to the skin in every layer, and a strip narrower than a printed line comes out patchy, with the grey showing as
+    dark dashes. A strip gets wider sideways the flatter the surface is, so flat tops keep their thin layers.
+    line: the narrowest strip (mm); steep: 0 on a flat top to 1 on an upright wall; hidden: the vein stays under the
+    white here, so thin white always grows; otherwise white under half a line goes and the vein sits right at the skin."""
+    need, w = line * steep, sk - top
+    grow = np.where(w > 1e-6, np.maximum(w, need), w)
+    return top + np.where((w < need / 2) & ~np.asarray(hidden), np.minimum(w, 0), grow)
+
+
+def _steepness(grid, idx):
+    """How steep the nearest surface is at voxels idx (flat indices): 0 for a flat top, 1 for an upright wall."""
+    t = grid.t
+    ii = np.unravel_index(idx, t.shape)
+    g = []
+    for ax in range(3):
+        lo, hi = list(ii), list(ii)
+        lo[ax], hi[ax] = np.maximum(ii[ax] - 1, 0), np.minimum(ii[ax] + 1, t.shape[ax] - 1)
+        g.append(np.nan_to_num(t[tuple(hi)].astype(float) - t[tuple(lo)]))
+    n = np.sqrt(g[0] ** 2 + g[1] ** 2 + g[2] ** 2)
+    return np.where(n > 1e-9, np.hypot(g[0], g[1]) / np.maximum(n, 1e-9), 0.0)
+
+
+def _assign(rels, tn, p, steep=None):
     """Turn the vein fields and the depth of each point into materials."""
     body = p["body"]
-    rels, cl = rels[:-1], rels[-1]
+    rels, (cl, sinks) = rels[:-1], rels[-1]
     m = np.full(len(tn), CODE[body["fill"]], np.int8)
     z = 0.0
     for role, th in body["stack"]:
@@ -300,7 +343,7 @@ def _assign(rels, tn, p):
         m[(cl > 0) & (tn >= sk) & (tn < sk + th)] = CODE[c.get("role", "accent")]
     grey = p.get("veins", 1.0) < 0.5          # faint veins: black parts print in the grey instead
     taken = np.zeros(len(tn), bool)
-    for f, rel in zip(p["features"], rels):
+    for f, rel, sink in zip(p["features"], rels, sinks):
         if f.get("not_in_previous"):
             rel = np.where(taken, np.inf, rel)
         for zone in f.get("zones", []):
@@ -320,13 +363,21 @@ def _assign(rels, tn, p):
             sk = fe["skin"][0] + (fe["skin"][1] - fe["skin"][0]) * np.clip((rel - c) / (1 - c), 0, 1)
             g = fe["thick"][0] + (fe["thick"][1] - fe["thick"][0]) * prof ** fe.get("gamma", 0.8)
             g = g * (0.5 + 0.5 * p.get("veins", 1.0))     # fainter veins: a thinner, paler grey
+            if sink is not None:              # along its length: dark at the skin, thinner there, then under more white
+                up = np.clip(sink / 0.4, 0, 1)
+                dn = np.clip((sink - 0.4) / 0.6, 0, 1)
+                sk = np.where(sink < 0.4, fe["skin"][0], z + np.maximum((fe["skin"][1] - z) * dn, 0.2))
+                g = np.where(sink < 0.4, g * (1 - up) + 0.4 * up, g)
+                vz = vz & (sink < 1)
+            if steep is not None and fe.get("cover"):
+                sk = _printable_cover(sk, z, fe["cover"], steep, fe["skin"][0] > z + 1e-6 if sink is None else sink >= 0.4)
             m[vz & (tn >= sk) & (tn < sk + g)] = CODE[fe["role"]]
         taken |= rel < 1
     return m
 
 
-def _layers(P, tn, p):
-    return _assign(_pattern(P, p), tn, p)
+def _layers(P, tn, p, steep=None):
+    return _assign(_pattern(P, p), tn, p, steep)
 
 
 def needed_depth(p):
@@ -424,7 +475,7 @@ def generate(model, grid, p, log=print):
         ii = np.unravel_index(idx, grid.inside.shape)
         P = np.stack([grid.xs[ii[0]], grid.ys[ii[1]], grid.zs[ii[2]]], 1)
         tn = grid.t.ravel()[idx] + grid.h / 2      # voxel-centre depth: the convention the stone presets were tuned with
-        m = _layers(P, tn, p)
+        m = _layers(P, tn, p, _steepness(grid, idx))
         surf = (tn >= 0.3) & (tn < 0.45)
         counts += np.bincount(m[surf], minlength=5)[:5]
         mat.ravel()[idx] = m

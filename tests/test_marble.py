@@ -2,6 +2,7 @@
 import copy
 
 import numpy as np
+import pytest
 
 from stonemaker.engines import marble
 from stonemaker.presets import load_preset
@@ -63,7 +64,7 @@ def test_clouds_hide_under_white_deeper_toward_their_edges():
     assert c["role"] == "accent" and c["skin"] >= skin + 0.4           # two layers of white over it: at the surface
     P = _plane(300, 150)                                                # the grey looked like a stain
     pat = marble._pattern(P, p)
-    cl = pat[-1]
+    cl = pat[-1][0]
     veins = np.min(pat[:-1], axis=0) < 1
     assert 0.05 < (cl > 0).mean() < 0.7                                 # patches, not everywhere
     code = lambda t: marble._assign(pat, np.full(len(P), t), p)         # noqa: E731
@@ -135,3 +136,30 @@ def test_veins_narrow_where_they_join():
     P = _plane(200, 200)
     share = lambda **k: float((marble._rel(P, _net(width=2.0, **k), p) < 1).mean())  # noqa: E731
     assert share(neck=0.6) < share()
+
+
+def test_thin_white_on_steep_sides_is_at_least_a_printed_line():
+    """A printed Statuary dome had dark dashes where the white over a soft vein was narrower than a line."""
+    from stonemaker.engines.marble import _printable_cover
+    sk = np.array([0.4, 0.45, 0.6, 0.72, 0.95])
+    wall = _printable_cover(sk, 0.4, 0.42, np.ones(5), False) - 0.4
+    assert ((wall < 1e-6) | (wall > 0.419)).all() and wall[-1] == pytest.approx(0.55)
+    assert np.allclose(_printable_cover(sk, 0.4, 0.42, np.zeros(5), False), sk)            # flat tops: as they were
+    assert (_printable_cover(np.array([0.52]), 0.4, 0.42, np.ones(1), True) > 0.8).all()   # a hidden vein stays hidden
+
+
+def test_statuary_veins_sink_instead_of_stopping():
+    from stonemaker.engines import marble as M
+    p = load_preset("marble/statuary").params
+    f = p["features"][0]
+    P = np.random.default_rng(0).uniform(-40, 40, (60000, 3))
+    rel, sink = M._rel(P, f["nets"][0], p), M._sink(P, f, p)
+    on = rel < 1
+    assert on.sum() > 300
+    top = sum(t for _, t in p["body"]["stack"])
+    m = M._layers(P, np.full(len(P), top + 0.02), p, np.ones(len(P)))
+    grey = m == M.CODE["accent"]
+    assert not grey[sink >= 0.4].any()                       # past the turning point it is under the white
+    assert grey[on & (sink < 0.4)].mean() > 0.95
+    deep = M._layers(P, np.full(len(P), top + 0.95), p, np.ones(len(P))) == M.CODE["accent"]
+    assert deep[on & (sink > 0.6) & (sink < 0.95)].mean() > 0.5

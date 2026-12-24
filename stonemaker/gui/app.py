@@ -277,7 +277,7 @@ class TextDialog(QDialog):
 
 
 class LooksDialog(QDialog):
-    """A photo of every preset, printed on a 26 mm test dome."""
+    """A photo of every preset, printed on a test dome or tile."""
 
     def __init__(self, parent, presets, current):
         from PySide6.QtCore import QSize
@@ -288,7 +288,7 @@ class LooksDialog(QDialog):
         self.resize(900, 700)
         self.choice = None
         lay = QVBoxLayout(self)
-        lab = QLabel("Each photo shows the preset printed on a 26 mm test dome. Double-click to use one.")
+        lab = QLabel("Each photo shows the preset printed on a 26 mm test dome or a 40 mm tile. Double-click to use one.")
         lab.setStyleSheet("color:#555;")
         lay.addWidget(lab)
         self.list = QListWidget()
@@ -627,7 +627,7 @@ class MainWindow(QMainWindow):
         row = QHBoxLayout()
         row.addWidget(self.preset_box, 1)
         browse = QPushButton("Browse looks…")
-        browse.setToolTip("See a photo of each preset printed on a test dome")
+        browse.setToolTip("See a photo of each preset, printed on a test dome or tile")
         browse.clicked.connect(self.browse_looks)
         row.addWidget(browse)
         f.addRow("Preset", row)
