@@ -9,7 +9,8 @@ does; snap off its three support fins after printing. Then lay the WALL tile on 
 photograph both from above.
 
 Each tile has one row (band) per translucent filament and the same thickness steps along it, the first being
-bare white for reference. Four ArUco markers (OpenCV DICT_4X4_1000, 2.5 mm squares) are inlaid flush at the corners
+bare white for reference. The stone coupon also has a row of white steps over black, starting at bare black, which
+measures how well the white covers. Four ArUco markers (OpenCV DICT_4X4_1000, 2.5 mm squares) are inlaid flush at the corners
 of each tile, each with its own code, so the app can tell the tiles apart, which way round they are and the
 perspective of the photo. Markers and labels use the darkest filament loaded.
 """
@@ -28,7 +29,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from make_card import extrude, text_shape                     # noqa: E402
 from stonemaker.coupon import (DARK_BACKING, FAMILY_DARK, FAMILY_ROWS, MARK, MARKER_IDS, SQ,  # noqa: E402
-                               END, STEPS_BY_TILE, VERSION)
+                               END, STEPS_BY_TILE, VERSIONS)
 from stonemaker.threemf import write_3mf                       # noqa: E402
 
 CELL, ROW_H, ROW_GAP = 9.0, 9.0, 1.5                            # step width, row height, gap between rows (mm)
@@ -94,20 +95,20 @@ def tile(family, which):
     for r, s, x0, y0 in L["cells"]:
         d = st[s]
         slot, _, backing = fam["rows"][r]
-        if d > 0:
-            add(slot, mf.Manifold.cube([CELL, ROW_H, d]).translate([x0, y0, top - d]))
+        if d > 0:                                               # white steps: solid, with the white under the others
+            add(COVER if slot == fam["white"] else slot, mf.Manifold.cube([CELL, ROW_H, d]).translate([x0, y0, top - d]))
         if backing == "dark":
             add(fam["dark"], mf.Manifold.cube([CELL, ROW_H, DARK_BACKING]).translate([x0, y0, top - d - DARK_BACKING]))
     dark = unary_union([marker_shape(i, x, y) for i, (x, y) in zip(marker_ids(family, which), L["corners"])])
     for r, (slot, label, backing) in enumerate(fam["rows"]):
         y0 = L["cells"][r * 9][3]
-        if backing == "dark":
+        if r and fam["rows"][r - 1][0] == slot:
             continue                                            # same filament as the row above; its steps say it all
         t = text_shape(label, 4.5)
         b = t.bounds
         dark = dark.union(affinity.translate(t, M + (LABEL_W - (b[2] - b[0])) / 2 - b[0] - 1.0,
                                              y0 + (ROW_H - (b[3] - b[1])) / 2 - b[1]))
-    name = text_shape(("TOP" if which == "top" else "WALL") + " v%d" % VERSION, 6.0)
+    name = text_shape(("TOP" if which == "top" else "WALL") + " v%d" % VERSIONS[family], 6.0)
     b = name.bounds
     dark = dark.union(affinity.translate(name, (L["W"] - (b[2] - b[0])) / 2 - b[0],
                                          L["H"] - L["strip"] / 2 - (b[3] - b[1]) / 2 - b[1]))
@@ -123,12 +124,15 @@ def tile(family, which):
         bottom = top - st[s] - (DARK_BACKING if fam["rows"][r][2] == "dark" else 0.0)
         under.append(mf.Manifold.cube([CELL, ROW_H, SOLID_UNDER]).translate([x0, y0, bottom - SOLID_UNDER]))
     backing = (mf.Manifold.batch_boolean(under, mf.OpType.Add) ^ body) - taken
+    if COVER in parts:
+        backing = backing + parts.pop(COVER)
     parts[BACKING] = backing
     parts[fam["white"]] = (body - taken - backing) + (parts.get(fam["white"]) or mf.Manifold())
     return parts
 
 
 SOLID_UNDER = 1.0                                                # solid white under each step (mm)
+COVER = "cover"                                                  # key of the white steps while a tile is put together
 BACKING = "backing"                                              # key of that solid white in a tile's parts
 
 
@@ -211,7 +215,7 @@ def main():
             arrays["F%d" % i] = p["F"].astype(np.int32)
         meta = [{"slot": p["slot"], "backing": p["name"].find("solid under") >= 0, "infill": p["infill"],
                  "settings": p.get("settings") or {}} for p in parts]
-        np.savez_compressed(path, meta=json.dumps({"version": VERSION, "parts": meta}), **arrays)
+        np.savez_compressed(path, meta=json.dumps({"version": VERSIONS[args.family], "parts": meta}), **arrays)
         print("wrote %s (%d parts, %.0f KB)" % (os.path.normpath(path), len(parts), os.path.getsize(path) / 1024))
         return
     size = write_3mf(out, parts, "StoneMaker %s coupon" % args.family)

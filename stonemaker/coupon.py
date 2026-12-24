@@ -5,6 +5,10 @@ bare-white step of the same row (which cancels the camera's exposure and white b
     c(d) = colour * (1 - exp(-k d)) + 1 * exp(-k d)          (per linear-RGB channel)
 so the thick end gives the filament's colour in print and the rate gives k, its "reach" (1/mm): the two numbers
 the preview composites with.
+
+The opaque white itself is measured the other way round, in steps over black: whites differ a lot in how well they
+cover (one 0.2 mm layer can hide half of what is under it, or nearly all), which decides how strongly anything
+printed just under the white shows through.
 """
 from dataclasses import dataclass
 
@@ -16,10 +20,11 @@ M, LABEL_W = 3.0, 10.0
 END = 10.0                                                    # white past the thickest step: light leaks in
                                                               # through a thinner edge and brightens it
 # rows, top to bottom: (tool slot, label, backing). A clear filament over white barely changes anything, so its
-# colour and reach can't be told apart there: the natural also gets a row over the darkest filament loaded.
+# colour and reach can't be told apart there: the natural also gets a row over the darkest filament loaded. The white
+# is measured over black (the jade coupon has no black, so only the stone coupon does).
 FAMILY_ROWS = {
     "jade": [(1, "T1", "white"), (2, "T2", "white"), (2, "T2", "dark"), (4, "T4", "white")],
-    "stone": [(2, "T2", "white"), (2, "T2", "dark"), (4, "T4", "white")],
+    "stone": [(2, "T2", "white"), (2, "T2", "dark"), (4, "T4", "white"), (3, "T3", "dark")],
 }
 FAMILY_DARK = {"jade": 4, "stone": 1}                         # slot of the markers, lettering and dark backing
 DARK_BACKING = 1.0                                            # mm of dark filament under a dark-backed row
@@ -32,14 +37,18 @@ DARK_BACKING = 1.0                                            # mm of dark filam
 #    tests/test_coupon.py checks all of this.
 MARKER_IDS = {
     ("jade", "top"): [987, 183, 216, 130], ("jade", "wall"): [495, 525, 118, 250],
-    ("stone", "top"): [251, 379, 433, 470], ("stone", "wall"): [275, 384, 414, 467],
+    ("stone", "top"): [433, 470, 251, 379], ("stone", "wall"): [414, 467, 275, 384],
 }
+# Coupons people may already have printed, still read: (rows, corner markers per tile). The stone coupon v3 had no
+# white-over-black row and the same markers in the opposite corners. Two markers in a photo only line up with one of
+# the two arrangements, so an old print can't be mistaken for a new one.
+OLDER = {"stone": [(FAMILY_ROWS["stone"][:3], {"top": [251, 379, 433, 470], "wall": [275, 384, 414, 467]})]}
 SQ = 2.5                                                      # marker square (mm)
 MARK = 6 * SQ                                                 # 4x4 code plus its one-square border
 # A wall is built from whole extrusion lines, so the WALL tile's steps are whole 0.4 mm line widths (finer steps
 # print the same as the next line width up).
 STEPS_BY_TILE = {"top": STEPS, "wall": [0.0, 0.4, 0.8, 1.2, 1.6, 2.0, 2.4, 3.2, 4.0]}
-VERSION = 3                                                   # printed on the tiles ("TOP v3")
+VERSIONS = {"jade": 3, "stone": 4}                            # printed on the tiles ("TOP v3")
 PX_PER_MM = 10.0
 
 
@@ -127,23 +136,28 @@ def read_photo(img_bgr, log=print):
         for c, i in zip(corners if ids is not None else [], ids.ravel() if ids is not None else []):
             w = which_marker(int(i))
             if w:
-                found.setdefault(w[:2], {})[w[2]] = c.reshape(4, 2)
+                found.setdefault(w[:2], {})[int(i)] = c.reshape(4, 2)
         tiles = {}
         for (fam, tile), marks in found.items():
             if len(marks) < 2:
                 continue
-            Hm, inliers = _homography(fam, marks)
-            if Hm is not None and inliers >= 8:                      # at least two markers' corners agree
-                tiles[(fam, tile)] = (Hm, len(marks))
-        score = sum(n for _, n in tiles.values())
+            fits = []                                                # today's coupon, then older ones
+            for rows, order in [(FAMILY_ROWS[fam], MARKER_IDS[(fam, tile)])] + [(r, m[tile]) for r, m in OLDER.get(fam, [])]:
+                Hm, inliers = _homography(len(rows), {order.index(i): c for i, c in marks.items()})
+                if Hm is not None and inliers >= 8:                  # at least two markers' corners agree
+                    fits.append((inliers, Hm, rows))
+            if fits:
+                n_in, Hm, rows = max(fits, key=lambda f: f[0])
+                tiles[(fam, tile)] = (Hm, len(marks), rows)
+        score = sum(t[1] for t in tiles.values())
         if best is None or score > best[0]:
             best = (score, mirrored, img, tiles)
     if not best or not best[3]:
         return {}
     _, mirrored, img, tiles = best
     results = {}
-    for (fam, tile), (Hm, n) in sorted(tiles.items()):
-        results[(fam, tile)] = _measure(img, fam, Hm, tile)
+    for (fam, tile), (Hm, n, rows) in sorted(tiles.items(), key=lambda t: t[0]):
+        results[(fam, tile)] = _measure(img, rows, Hm, tile)
         log("found %s %s tile (%d of 4 markers%s)" % (fam, tile.upper(), n, ", mirrored photo" if mirrored else ""))
     return results
 
@@ -193,10 +207,10 @@ def _rescue(chan, rejected):
     return out
 
 
-def _homography(fam, marks):
+def _homography(n_rows, marks):
     """Photo-to-tile mapping from the markers found, and how many marker corners agree with it."""
     import cv2
-    W, H, strip, corner_pos = layout(len(FAMILY_ROWS[fam]))
+    W, H, strip, corner_pos = layout(n_rows)
     src, dst = [], []
     for ci, pts in marks.items():
         x0, y0 = corner_pos[ci]
@@ -208,9 +222,8 @@ def _homography(fam, marks):
     return Hm, int(mask.sum()) if mask is not None else 0
 
 
-def _measure(img, fam, Hm, tile):
+def _measure(img, spec, Hm, tile):
     import cv2
-    spec = FAMILY_ROWS[fam]
     n_rows = len(spec)
     W, H, strip, _ = layout(n_rows)
     d = STEPS_BY_TILE[tile]
@@ -256,6 +269,7 @@ def _measure(img, fam, Hm, tile):
 
 # ---------- in the app ----------
 # The coupon's tool positions follow each engine's role order: 1 skin/dark/flake, 2 clear, 3 core, 4 accent.
+WHITE = 3
 FAMILY_OF_ENGINE = {"jade": "jade", "marble": "stone", "granite": "stone"}
 
 
@@ -289,10 +303,11 @@ def measured_rows(results):
     return out
 
 
-def optics_of(row, source):
-    """The optics a tool keeps for the preview, from one measured row."""
+def optics_of(row, source, color=None):
+    """The optics a tool keeps for the preview, from one measured row. color: keep this colour instead of the measured
+    one, for the white: the coupon compares everything with that same white, so it can't tell what shade it is."""
     rgb = np.round(lin_to_srgb(np.clip(row.colour, 0, 1)) * 255).astype(int)
-    return {"color": "#%02X%02X%02X" % tuple(rgb), "k": [round(float(x), 3) for x in row.k], "source": source}
+    return {"color": color or "#%02X%02X%02X" % tuple(rgb), "k": [round(float(x), 3) for x in row.k], "source": source}
 
 
 def check(row):
@@ -300,6 +315,10 @@ def check(row):
     row; a large fit error means glare, shadow or a smudged photo."""
     if row.rms > 0.05:
         return "the steps don't follow a smooth curve (glare, shadow or blur in the photo?)"
+    if row.slot == WHITE:
+        if float(np.mean(row.colour)) < 0.8:
+            return "the thickest white step still looks dark (shadow or blur in the photo?)"
+        return None                        # a white may well cover in a single layer
     if float(np.max(row.k)) >= 49.0:
         return "the thinnest step is already as dark as it gets: is this tool's filament opaque?"
     return None

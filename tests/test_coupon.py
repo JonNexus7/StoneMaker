@@ -7,7 +7,7 @@ from stonemaker import coupon as C
 def test_marker_ids_map_to_tiles():
     assert C.which_marker(987) == ("jade", "top", 0)
     assert C.which_marker(250) == ("jade", "wall", 3)
-    assert C.which_marker(433) == ("stone", "top", 2)
+    assert C.which_marker(433) == ("stone", "top", 0)
     assert C.which_marker(0) is None
     ids = [i for v in C.MARKER_IDS.values() for i in v]
     assert len(ids) == len(set(ids)) == 16
@@ -138,3 +138,68 @@ def test_measurements_become_tool_optics():
                ("jade", "top"): [row]}
     picked = C.measured_rows(results)["jade"][1]
     assert picked[1] == "top" and picked[0] is row
+
+
+def _photo(cv2, rows, markers, tile, optics, hide=()):
+    """A coupon tile as a camera would see it: at an angle, unevenly lit, a little noisy."""
+    W, H, strip, corners = C.layout(len(rows))
+    px = 8
+    lin = np.full((int(H * px), int(W * px), 3), 0.8)
+    def paint(x0, y0, w, h, c):                                  # noqa: E306
+        lin[int((H - y0 - h) * px):int((H - y0) * px), int(x0 * px):int((x0 + w) * px)] = c
+    black = np.full(3, 0.02)
+    for r, (slot, _, backing) in enumerate(rows):
+        col, k = optics[slot]
+        back = black if backing == "dark" else np.full(3, 0.8)
+        for s, d in enumerate(C.STEPS_BY_TILE[tile]):
+            t = np.exp(-np.asarray(k) * d)
+            paint(*C.cell_origin(r, s, len(rows)), C.CELL, C.ROW_H, 0.8 * np.asarray(col) * (1 - t) + back * t)
+    dic = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_4X4_1000)
+    for i, (mid, (x, y)) in enumerate(zip(markers, corners)):
+        if i in hide:
+            continue
+        for a, b in np.argwhere(cv2.aruco.generateImageMarker(dic, mid, 6) == 0):
+            paint(x + b * C.SQ, y + (5 - a) * C.SQ, C.SQ, C.SQ, black)
+    lin *= np.linspace(0.85, 1.0, lin.shape[1])[None, :, None]
+    img = (C.lin_to_srgb(lin)[:, :, ::-1] * 255).astype(np.uint8)
+    h, w = img.shape[:2]
+    P = cv2.getPerspectiveTransform(np.float32([[0, 0], [w, 0], [w, h], [0, h]]),
+                                    np.float32([[80, 60], [w + 20, 90], [w + 60, h + 50], [50, h + 80]]))
+    out = cv2.warpPerspective(img, P, (w + 140, h + 140), borderValue=(150, 150, 150))
+    noise = np.random.default_rng(0).normal(0, 2, out.shape)
+    return np.clip(out + noise, 0, 255).astype(np.uint8)
+
+
+STONE = {2: ([0.45, 0.42, 0.32], [0.16, 0.16, 0.21]), 3: ([1.0, 1.0, 1.0], [2.9, 3.4, 4.1]),
+         4: ([0.15, 0.15, 0.15], [2.3, 2.5, 3.0])}
+
+
+@pytest.mark.parametrize("tile", ["top", "wall"])
+@pytest.mark.parametrize("hide", [(), (0, 1), (1, 3)])
+def test_stone_coupon_measures_how_well_the_white_covers(tile, hide):
+    cv2 = pytest.importorskip("cv2")
+    got = C.read_photo(_photo(cv2, C.FAMILY_ROWS["stone"], C.MARKER_IDS[("stone", tile)], tile, STONE, hide), log=lambda m: None)
+    rows = {r.slot: r for r in got[("stone", tile)]}
+    assert set(rows) == {2, 3, 4}
+    white = rows[C.WHITE]
+    assert np.allclose(white.k, STONE[3][1], rtol=0.08) and np.allclose(white.colour, 1, atol=0.05)
+    assert C.check(white) is None
+    o = C.optics_of(white, "coupon", "#F7F7F7")
+    assert o["color"] == "#F7F7F7" and np.allclose(o["k"], white.k, atol=1e-3)      # keeps the filament's own colour
+
+
+@pytest.mark.parametrize("hide", [(), (0, 1), (2, 3), (0, 3), (0, 2)])
+def test_older_stone_coupons_still_read(hide):
+    """v3 had no white row and the markers in the opposite corners: read as v3, never as a new one."""
+    cv2 = pytest.importorskip("cv2")
+    rows, marks = C.OLDER["stone"][0]
+    got = C.read_photo(_photo(cv2, rows, marks["top"], "top", STONE, hide), log=lambda m: None)[("stone", "top")]
+    assert [r.slot for r in got] == [2, 4]
+    assert np.allclose(got[1].k, STONE[4][1], rtol=0.08)
+
+
+def test_white_and_black_are_not_matched_by_scaling():
+    from stonemaker import match as M
+    f = {"name": "x", "optics": {"color": "#FFFFFF", "k": [3.0, 3.0, 3.0]}}
+    g = {"name": "y", "optics": {"color": "#FFFFFF", "k": [5.0, 5.0, 5.0]}}
+    assert M.factors({"core": f, "accent": f}, {"core": g, "accent": g}, ["core", "accent"]).keys() == {"accent"}
