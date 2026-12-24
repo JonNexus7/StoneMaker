@@ -1715,6 +1715,7 @@ class MainWindow(QMainWindow):
         self.make_action.setEnabled(False)
         self.make_button.setEnabled(False)
         self.make_out = out
+        self.make_layer = self.layer_box.currentData()
         self.make_step = "Starting…"
         self.make_t0 = time.time()
         self.make_timer = QTimer(self)
@@ -1737,8 +1738,9 @@ class MainWindow(QMainWindow):
         self.last_out = out
         el = int(time.time() - self.make_t0)
         self.make_status.setText("<b style='color:#1f6f43'>✓ Saved %s</b> in %d:%02d. <a href='folder'>Show in folder</a><br>"
-                                 "<span style='color:#666'>Open it in your slicer, press Sync, and check each part is on its tool.</span>"
-                                 % (_esc(Path(out).name), el // 60, el % 60))
+                                 "<span style='color:#666'>Open it in your slicer, press Sync, and check each part is on its tool. "
+                                 "It prints at %.2f mm layers, whatever Orca's Global tab shows.</span>"
+                                 % (_esc(Path(out).name), el // 60, el % 60, self.make_layer))
         self._make_reset()
         self.idle("Saved %s" % out)
 
