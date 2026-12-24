@@ -82,3 +82,53 @@ def test_unmeasured_filaments_are_left_alone_with_a_note():
     fs = M.factors(r.filaments, mine, r.roles)
     assert fs["skin"][0] is None and "calibrate" in fs["skin"][1]
     assert M.scale(fs) == {} and "calibrate" in M.describe(fs, {"skin": "jade skin"})
+
+
+def _white(k, **kw):
+    return dict({"name": "My white", "color": "#FFFFFF", "td": 5.0, "optics": {"color": "#FFFFFF", "k": [k] * 3}}, **kw)
+
+
+@pytest.mark.parametrize("name", ["statuary", "carrara", "calacatta"])
+def test_white_cover_follows_how_well_the_white_covers(name):
+    """What's hidden under the white shows through as strongly with a denser or a thinner white."""
+    import numpy as np
+    r = load_preset("marble/" + name)
+    assert M.hides_under_white("marble", r.params)
+    kr = M.reach(r.filaments["core"], "core")
+    top = sum(t for _, t in r.params["body"]["stack"])
+    for k in (kr * 1.6, kr * 0.7, 9.0):                 # 9: a white far denser than most
+        s = M.factors(r.filaments, dict(r.filaments, core=_white(k)), r.roles, white=True)
+        assert set(s) == {"core"} and M.LIMITS[0] <= s["core"][0] <= M.LIMITS[1]
+        p = M.apply("marble", r.params, M.scale(s))
+        assert p["body"] == r.params["body"]
+        pairs = [(a, b) for f, g in zip(r.params["features"], p["features"]) if f.get("feather")
+                 for a, b in zip(f["feather"]["skin"], g["feather"]["skin"])]
+        if r.params.get("clouds"):
+            pairs += [(r.params["clouds"][x], p["clouds"][x]) for x in ("skin", "edge")]
+        for a, b in pairs:
+            assert b - top == pytest.approx((a - top) * s["core"][0], abs=0.002)
+            if s["core"][0] not in M.LIMITS:
+                assert np.exp(-k * (b - top)) == pytest.approx(np.exp(-kr * (a - top)), abs=0.01)
+
+
+def test_white_that_hides_nothing_keeps_its_thickness():
+    for name in ("nero-marquina", "bardiglio"):
+        r = load_preset("marble/" + name)
+        assert not M.hides_under_white("marble", r.params)
+        assert M.apply("marble", r.params, {"core": 0.5}) == r.params
+    assert not M.hides_under_white("jade", load_preset("jade/icy").params)
+
+
+def test_unmeasured_white_leaves_the_look_alone_and_says_so():
+    r = load_preset("marble/statuary")
+    fs = M.factors(r.filaments, dict(r.filaments, core={"name": "Brand X White", "color": "#FFFFFF", "td": 4.0}),
+                   r.roles, white=True)
+    assert fs["core"][0] is None and M.apply("marble", r.params, M.scale(fs)) == r.params
+    assert "white: not measured" in M.describe(fs, {"core": "white"})
+
+
+def test_built_in_white_is_only_for_the_plain_kind():
+    from stonemaker.preview import measured_optics
+    assert measured_optics("SUNLU PLA White")["k"] == [3.08, 3.51, 4.2]
+    for other in ("SUNLU PLA Matte White", "SUNLU White PLA+", "SUNLU Silk White", "Inland White"):
+        assert measured_optics(other) is None

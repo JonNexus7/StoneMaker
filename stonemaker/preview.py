@@ -83,7 +83,7 @@ def measured_optics(name):
         _MEASURED = json.loads((Path(__file__).parent / "data" / "optics.json").read_text("utf-8"))["filaments"]
     words = set((name or "").lower().split())
     for m in _MEASURED:
-        if set(m["match"].split()) <= words:
+        if set(m["match"].split()) <= words and not words & set(m.get("not", "").split()):
             return m
     return None
 

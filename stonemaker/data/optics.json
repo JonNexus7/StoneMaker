@@ -1,5 +1,5 @@
 {
-  "about": "Measured optics for the preview: per filament, the colour it tends to when thick and its reach per colour channel (red, green, blue, in 1/mm), from a photo of a printed calibration coupon (TOP tile). A filament matches when its name contains every word of 'match'.",
+  "about": "Measured optics for the preview: per filament, the colour it tends to when thick and its reach per colour channel (red, green, blue, in 1/mm), from a photo of a printed calibration coupon (TOP tile). A filament matches when its name contains every word of 'match', and none of the words of 'not' (other kinds of the same colour).",
   "filaments": [
     {
       "match": "polymaker translucent jade",
@@ -40,6 +40,27 @@
         3.01
       ],
       "source": "stone coupon v3, Snapmaker U1, 2026-12-18"
+    },
+    {
+      "match": "sunlu white",
+      "not": "pla+ silk matte petg abs asa tpu marble glow cold wood high-speed hs meta",
+      "color": "#FFFFFF",
+      "k": [
+        3.08,
+        3.51,
+        4.2
+      ],
+      "source": "SUNLU White, stone coupon v4, Snapmaker U1, 2026-12-24"
+    },
+    {
+      "match": "opaque white pla",
+      "color": "#FFFFFF",
+      "k": [
+        3.08,
+        3.51,
+        4.2
+      ],
+      "source": "the looks' generic white: measured on SUNLU White, stone coupon v4, Snapmaker U1, 2026-12-24"
     }
   ]
 }

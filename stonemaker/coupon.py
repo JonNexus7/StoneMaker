@@ -315,6 +315,8 @@ def check(row):
     row; a large fit error means glare, shadow or a smudged photo."""
     if row.rms > 0.05:
         return "the steps don't follow a smooth curve (glare, shadow or blur in the photo?)"
+    if "dark" in row.measured and float(np.mean(row.measured["dark"][0])) > 0.1:
+        return "the dark under this strip isn't dark (did that filament run out during the print?)"
     if row.slot == WHITE:
         if float(np.mean(row.colour)) < 0.8:
             return "the thickest white step still looks dark (shadow or blur in the photo?)"

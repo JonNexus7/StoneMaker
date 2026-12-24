@@ -1126,8 +1126,9 @@ class MainWindow(QMainWindow):
         self.request_preview()
 
     def _match_factors(self):
-        from ..match import factors
-        return factors(self.wanted, self.recipe.filaments, self.used)
+        from ..match import factors, hides_under_white
+        return factors(self.wanted, self.recipe.filaments, self.used,
+                       hides_under_white(self.recipe.engine, self.recipe.params))
 
     def _show_match(self):
         from ..match import describe

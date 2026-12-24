@@ -4,6 +4,10 @@ Every preset was tuned with particular filaments (its recipe's filaments, measur
 other filaments the same layer thicknesses look deeper or shallower: a clearer jade lets more white through. Matching
 scales each translucent filament's layers so they hold back the same share of light as the preset's did. It changes
 thickness only: hue stays the filament's own, which the preview shows.
+
+Whites differ too: one 0.2 mm layer hides anything from half of what's under it to nearly all. Where a marble hides grey
+clouds or soft veins under its white, that white cover is scaled the same way, so they show through as strongly as they
+did in the preset. White that hides nothing keeps its thickness.
 """
 import copy
 
@@ -27,20 +31,33 @@ def measured(f):
     return bool(f.get("optics") or measured_optics(f.get("name")))
 
 
-def factors(reference, actual, roles):
+def hides_under_white(engine, params):
+    """True if this look has grey clouds or soft veins under a cover of the body's white."""
+    if engine != "marble" or (params.get("body") or {}).get("fill") != "core":
+        return False
+    top = sum(t for _, t in params["body"].get("stack") or [])
+    fe = [f["feather"] for f in params.get("features") or [] if f.get("feather")]
+    c = params.get("clouds") or {}
+    deepest = max([max(f.get("skin") or [0]) for f in fe] + [c.get("skin", 0), c.get("edge") or 0])
+    return deepest > top + 1e-6
+
+
+def factors(reference, actual, roles, white=False):
     """{role: (factor or None, note)} for the translucent roles whose filament differs from the preset's: the preset's
     reach over the user's, within LIMITS. Only measured filaments are matched (TD estimates are too rough to be worth
-    reshaping a look for): an unmeasured one gets factor None and a note."""
+    reshaping a look for): an unmeasured one gets factor None and a note. white: match the opaque white too, for a look
+    that hides_under_white; its factor is for that cover only."""
     out = {}
     for role in roles:
-        if role in ("core", "dark"):
+        cover = role == "core" and white
+        if role in ("core", "dark") and not cover:
             continue                       # opaque white and black: their thickness isn't scaled
         ref, act = reference.get(role), actual.get(role)
         if not ref or not act:
             continue
         kr, ka = reach(ref, role), reach(act, role)
-        if kr >= OPAQUE_K or ka >= OPAQUE_K:
-            continue                       # white, black: opaque either way
+        if (kr >= OPAQUE_K or ka >= OPAQUE_K) and not cover:
+            continue                       # opaque either way
         if abs(kr / ka - 1) <= 0.02:
             continue                       # the same filament, or near enough
         if not (measured(ref) and measured(act)):
@@ -80,13 +97,14 @@ def _stack(layers, s, warp=None):
     return out
 
 
-def _body_warp(stack, s):
-    """Depth below the surface before -> after the body's layers are scaled (deeper than the stack: shifted)."""
+def _body_warp(stack, s, below=1.0):
+    """Depth below the surface before -> after the body's layers are scaled. Deeper than the stack it's shifted, with
+    the distance below the stack scaled by `below` (the white cover over clouds and soft veins)."""
     xs, ys = [0.0], [0.0]
     for role, t in stack:
         xs.append(xs[-1] + t)
         ys.append(ys[-1] + t * s.get(role, 1.0))
-    return lambda d: float(np.interp(d, xs, ys)) if d <= xs[-1] else ys[-1] + (d - xs[-1])
+    return lambda d: float(np.interp(d, xs, ys)) if d <= xs[-1] else ys[-1] + (d - xs[-1]) * below
 
 
 def apply(engine, params, s):
@@ -114,7 +132,10 @@ def apply(engine, params, s):
     elif engine == "marble":
         body = p.get("body") or {}
         stack = body.get("stack") or []
+        s = dict(s)
+        white = s.pop("core", 1.0)            # only ever the cover over what's hidden, never white streaks or the body
         warp = _body_warp(stack, s)
+        under = _body_warp(stack, s, white if hides_under_white(engine, p) else 1.0)
         body["stack"] = [[role, round(t * s.get(role, 1.0), 3)] for role, t in stack]
         for feat in p.get("features") or []:
             for zone in feat.get("zones") or []:
@@ -122,13 +143,15 @@ def apply(engine, params, s):
             fe = feat.get("feather")
             if fe:
                 if "skin" in fe:
-                    fe["skin"] = [round(warp(x), 3) for x in fe["skin"]]
+                    fe["skin"] = [round(under(x), 3) for x in fe["skin"]]
                 if "thick" in fe:
                     fe["thick"] = [round(x * s.get(fe.get("role", "accent"), 1.0), 3) for x in fe["thick"]]
         c = p.get("clouds")
         if c:
             if "skin" in c:
-                c["skin"] = round(warp(c["skin"]), 3)
+                c["skin"] = round(under(c["skin"]), 3)
+            if c.get("edge"):
+                c["edge"] = round(under(c["edge"]), 3)
             c["thick"] = round(c["thick"] * s.get(c.get("role", "accent"), 1.0), 3)
     elif engine == "granite":
         for mineral, layers in (p.get("layers") or {}).items():
@@ -143,6 +166,8 @@ def describe(fs, words):
     parts = []
     for role, (f, note) in fs.items():
         w = words.get(role, role)
+        if role == "core" and f is not None:
+            w += " over the soft veins"
         if f is None:
             parts.append("%s: %s" % (w, note))
         else:

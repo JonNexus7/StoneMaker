@@ -223,3 +223,11 @@ def test_top_tile_has_round_corners_with_ears_and_room_round_the_markers(family)
         assert not solid(x + sx * 0.8, y + sy * 0.8, 5.0)                    # rounded
         assert solid(x + sx * 1.8, y + sy * 1.8, 5.0)                        # and over 1.5 mm of tile outside the marker,
         assert solid(x - sx * 2, y - sy * 2, 0.2) and not solid(x - sx * 2, y - sy * 2, 0.6)   # whose corner is at 3, 3
+
+
+def test_a_strip_whose_dark_ran_out_is_flagged():
+    """A real WALL tile: the black spool ran out partway up, so the strip that should be over black was over grey."""
+    ok = {i: np.full(3, 0.02 + 0.03 * i) for i in range(9)}
+    bad = {**ok, 0: np.full(3, 0.23)}
+    row = lambda m: C.RowResult(2, np.full(3, 0.6), np.full(3, 0.16), 0.02, {"dark": m})      # noqa: E731
+    assert C.check(row(ok)) is None and "run out" in C.check(row(bad))
