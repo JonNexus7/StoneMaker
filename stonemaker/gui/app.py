@@ -1739,7 +1739,7 @@ class MainWindow(QMainWindow):
         el = int(time.time() - self.make_t0)
         self.make_status.setText("<b style='color:#1f6f43'>✓ Saved %s</b> in %d:%02d. <a href='folder'>Show in folder</a><br>"
                                  "<span style='color:#666'>Open it in your slicer, press Sync, and check each part is on its tool. "
-                                 "It prints at %.2f mm layers, whatever Orca's Global tab shows.</span>"
+                                 "The model is set to %.2f mm layers, which overrides Orca's Global layer height.</span>"
                                  % (_esc(Path(out).name), el // 60, el % 60, self.make_layer))
         self._make_reset()
         self.idle("Saved %s" % out)
