@@ -230,4 +230,4 @@ def test_a_strip_whose_dark_ran_out_is_flagged():
     ok = {i: np.full(3, 0.02 + 0.03 * i) for i in range(9)}
     bad = {**ok, 0: np.full(3, 0.23)}
     row = lambda m: C.RowResult(2, np.full(3, 0.6), np.full(3, 0.16), 0.02, {"dark": m})      # noqa: E731
-    assert C.check(row(ok)) is None and "ran out" in C.check(row(bad))
+    assert C.check(row(ok)) is None and "run out" in C.check(row(bad))
