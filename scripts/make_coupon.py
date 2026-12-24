@@ -86,7 +86,11 @@ def tile(family, which):
     L = layout(family)
     top = BASE + DEPTH
     st = STEPS_BY_TILE[which]
-    body = mf.Manifold.cube([L["W"], L["H"], top])
+    if which == "top":                                          # lying flat, square corners are the first to lift
+        outline = box(CORNER, CORNER, L["W"] - CORNER, L["H"] - CORNER).buffer(CORNER, quad_segs=16)
+        body = extrude(outline, 0.0, top)
+    else:                                                       # stands on its bottom edge, so that stays full length
+        body = mf.Manifold.cube([L["W"], L["H"], top])
     parts = {}
 
     def add(slot, m):
@@ -137,6 +141,8 @@ BACKING = "backing"                                              # key of that s
 
 
 FIN_GAP, FIN_T, TAB = 0.3, 1.6, 0.8                              # support fins: gap to the tile, thickness, tab size
+CORNER = 5.0                                                     # radius of the TOP tile's corners: leaves the markers
+                                                                 # over 2 mm of white, which reading them needs
 EAR_R, EAR_H = 6.0, 0.4                                          # mouse ears: radius, thickness (two layers)
 
 
@@ -169,6 +175,12 @@ def ear(x, y):
     return mf.Manifold.cylinder(EAR_H, EAR_R, EAR_R, 48).translate([x, y, 0])
 
 
+def corner_ears(W, H):
+    """Mouse ears under the TOP tile's four corners. They are as low as the bed, so the tile lies flat with them on."""
+    i = CORNER * (1 - 0.5 ** 0.5)                                 # the middle of the rounded corner
+    return mf.Manifold.batch_boolean([ear(x, y) for x in (i, W - i) for y in (i, H - i)], mf.OpType.Add)
+
+
 def stand_up(m, depth):
     """Turn a tile lying face up into one standing on its bottom edge with the face towards -y (the front)."""
     return m.transform(np.array([[1, 0, 0, 0], [0, 0, -1, depth], [0, 1, 0, 0]], float))
@@ -187,9 +199,12 @@ def main():
     L = layout(args.family)
     depth = BASE + DEPTH
     top = tile(args.family, "top")
+    white = top[fam["white"]]
+    others = mf.Manifold.batch_boolean([m for s, m in top.items() if s != fam["white"]], mf.OpType.Add)
+    top[fam["white"]] = white + (corner_ears(L["W"], L["H"]) - others)
     wall = {s: stand_up(m, depth) for s, m in tile(args.family, "wall").items()}
     wall[fam["white"]] = wall[fam["white"]] + fins(L["W"], L["H"], depth)
-    wall = {s: m.translate([0, L["H"] + 10, 0]) for s, m in wall.items()}
+    wall = {s: m.translate([0, L["H"] + 14, 0]) for s, m in wall.items()}
     keys = sorted(set(top) | set(wall), key=lambda k: (k == BACKING, k if k != BACKING else 0))
     parts = []
     for key in keys:

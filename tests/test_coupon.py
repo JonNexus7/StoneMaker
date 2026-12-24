@@ -203,3 +203,23 @@ def test_white_and_black_are_not_matched_by_scaling():
     f = {"name": "x", "optics": {"color": "#FFFFFF", "k": [3.0, 3.0, 3.0]}}
     g = {"name": "y", "optics": {"color": "#FFFFFF", "k": [5.0, 5.0, 5.0]}}
     assert M.factors({"core": f, "accent": f}, {"core": g, "accent": g}, ["core", "accent"]).keys() == {"accent"}
+
+
+@pytest.mark.parametrize("family", ["jade", "stone"])
+def test_top_tile_has_round_corners_with_ears_and_room_round_the_markers(family):
+    import json
+    from pathlib import Path
+    mf = pytest.importorskip("manifold3d")
+    with np.load(Path(C.__file__).parent / "data" / ("coupon-%s.npz" % family)) as z:
+        parts = [mf.Manifold(mf.Mesh(vert_properties=z["V%d" % i], tri_verts=z["F%d" % i].astype(np.uint32)))
+                 for i in range(len(json.loads(str(z["meta"]))["parts"]))]
+    assert all(p.status() == mf.Error.NoError for p in parts)
+    W, H, _, corners = C.layout(len(C.FAMILY_ROWS[family]))
+    whole = mf.Manifold.batch_boolean(parts, mf.OpType.Add)
+    assert abs(sum(p.volume() for p in parts) - whole.volume()) < 1          # the ears don't overlap anything
+    def solid(x, y, z):                                                      # noqa: E306
+        return (whole ^ mf.Manifold.cube([0.1, 0.1, 0.02], True).translate([x, y, z])).volume() > 1e-4
+    for x, y, sx, sy in ((0, 0, 1, 1), (W, 0, -1, 1), (W, H, -1, -1), (0, H, 1, -1)):
+        assert not solid(x + sx * 0.8, y + sy * 0.8, 5.0)                    # rounded
+        assert solid(x + sx * 1.8, y + sy * 1.8, 5.0)                        # and over 1.5 mm of tile outside the marker,
+        assert solid(x - sx * 2, y - sy * 2, 0.2) and not solid(x - sx * 2, y - sy * 2, 0.6)   # whose corner is at 3, 3
