@@ -2,7 +2,7 @@
 OrcaSlicer, Bambu Studio) open with each part already assigned to its tool.
 
 Only geometry, per-part tool/infill settings and a few object settings the stone layers need (the
-Arachne wall generator) are written. Printer, filament and other process settings come from whatever
+Arachne wall generator and the layer height) are written. Printer, filament and other process settings come from whatever
 profiles are selected in the slicer.
 """
 import uuid
@@ -18,22 +18,40 @@ import numpy as np
 # Arachne varies the line width to print them.
 OBJECT_SETTINGS = {"wall_generator": "arachne"}
 
-# Where slicers cut: the middle of each layer, for 0.2 mm layers on a first layer of 0.2 or 0.25 mm (both are common).
-LAYER, FIRST_LAYERS, CLEARANCE = 0.2, (0.2, 0.25), 0.04
+# Layer heights the app offers. The chosen one is set on the object, because avoid_cuts depends on it. The first layer's
+# height can't be set per object, so both common ones are allowed for.
+LAYER_HEIGHTS, LAYER = (0.2, 0.16, 0.12, 0.1, 0.08), 0.2
+FIRST_LAYERS, CLEARANCE = (0.2, 0.25), 0.04
 
 
-def _cut_shift(z):
-    """How far to move a flat surface at height z (mm above the bed) so that no layer is cut within CLEARANCE of it."""
-    cuts = sorted((f + LAYER / 2) % LAYER for f in FIRST_LAYERS)
-    r = z % LAYER
-    if min(abs((r - c + LAYER / 2) % LAYER - LAYER / 2) for c in cuts) >= CLEARANCE - 1e-9:
+def check_layer(layer):
+    """The layer height as a number, or a ValueError in plain words."""
+    layer = float(layer)
+    if not any(abs(layer - x) < 1e-6 for x in LAYER_HEIGHTS):
+        raise ValueError("layer height must be one of %s mm" % ", ".join("%g" % x for x in LAYER_HEIGHTS))
+    return layer
+
+
+def _cuts(layer):
+    """Where slicers cut, the middle of each layer, as heights within one layer; and how far to stay clear of them:
+    CLEARANCE, or for thin layers as far as the two first layers' cuts leave room for."""
+    cuts = sorted(round((f + layer / 2) % layer, 6) % layer for f in FIRST_LAYERS)
+    gap = max(cuts[1] - cuts[0], layer - (cuts[1] - cuts[0]))
+    return cuts, min(CLEARANCE, gap / 2)
+
+
+def _cut_shift(z, layer):
+    """How far to move a flat surface at height z (mm above the bed) so that no layer is cut right at it."""
+    cuts, clear = _cuts(layer)
+    room = lambda x: min(abs((x - c + layer / 2) % layer - layer / 2) for c in cuts)      # noqa: E731
+    r = z % layer
+    if room(r) >= clear - 1e-6:
         return 0.0
-    spots = [c + s * CLEARANCE + k * LAYER for c in cuts for s in (-1, 1) for k in (-1, 0, 1)]
-    spots = [x for x in spots if min(abs((x - c + LAYER / 2) % LAYER - LAYER / 2) for c in cuts) >= CLEARANCE - 1e-9]
-    return min((x - r for x in spots), key=abs)
+    spots = [c + s * clear + k * layer for c in cuts for s in (-1, 1) for k in (-1, 0, 1)]
+    return min((x - r for x in spots if room(x) >= clear - 1e-6), key=abs)
 
 
-def avoid_cuts(parts, min_area=10.0):
+def avoid_cuts(parts, min_area=10.0, layer=LAYER):
     """Move flat colour boundaries off the heights where a slicer cuts its layers, in place; returns how many moved.
 
     Under a flat top the boundary between two filaments is a level sheet. If a layer is cut exactly at that height,
@@ -57,15 +75,16 @@ def avoid_cuts(parts, min_area=10.0):
         return 0
     idx = np.rint(zs / 0.01).astype(int)
     hist = np.bincount(np.maximum(idx, 0), areas)
+    moment = np.convolve(np.bincount(np.maximum(idx, 0), areas * zs), np.ones(3), "same")
     sheet = np.convolve(hist, np.ones(3), "same")            # area within 0.015 mm of each height
     knots = {}                                               # height -> shift, biggest sheets first
     for i in np.argsort(-sheet, kind="stable"):
-        z = i * 0.01
         if sheet[i] < min_area:
             break
+        z = moment[i] / sheet[i]                             # its exact height, not the 0.01 mm step it falls in
         if z < 0.1 or any(abs(z - k) < 0.03 for k in knots):
             continue                                         # the bed face stays put; next to a sheet already placed
-        d = _cut_shift(z)
+        d = _cut_shift(z, layer)
         if all(z - k + d - knots[k] > 0.3 * (z - k) if z > k else k - z + knots[k] - d > 0.3 * (k - z) for k in knots):
             knots[z] = d                                     # never squeezes what lies between two sheets to nothing
     moved = {z: d for z, d in knots.items() if d}
@@ -122,9 +141,9 @@ def _mesh_xml(V, F):
     return "".join(out)
 
 
-def write_3mf(path, parts, title="StoneMaker print", bed_center=(135.0, 135.0)):
+def write_3mf(path, parts, title="StoneMaker print", bed_center=(135.0, 135.0), layer=LAYER):
     """parts: list of dicts {name, slot, V, F, infill (e.g. '100%'), pattern and settings (optional: {Orca key: value})};
-    empty parts are skipped."""
+    empty parts are skipped. layer: the layer height to print at (mm), set on the object."""
     parts = [p for p in parts if len(p["F"])]
     if not parts:
         raise ValueError("nothing to write")
@@ -150,7 +169,7 @@ def write_3mf(path, parts, title="StoneMaker print", bed_center=(135.0, 135.0)):
     cfg = ['<?xml version="1.0" encoding="UTF-8"?>\n<config>\n  <object id="%d">\n' % obj_id,
            '    <metadata key="name" value=%s/>\n' % quoteattr(title),
            '    <metadata key="extruder" value="%d"/>\n' % parts[0]["slot"]]
-    for key, value in OBJECT_SETTINGS.items():
+    for key, value in dict(OBJECT_SETTINGS, layer_height="%g" % layer).items():
         cfg.append('    <metadata key=%s value=%s/>\n' % (quoteattr(key), quoteattr(value)))
     cfg.append('    <metadata face_count="%d"/>\n' % sum(len(p["F"]) for p in parts))
     for i, p in enumerate(parts, 1):
