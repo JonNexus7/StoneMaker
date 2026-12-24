@@ -5,7 +5,7 @@
   "engine": "marble",
   "author": "StoneMaker",
   "notes": "Fine statuary marble, the best of Carrara: clean white with a few fine veins that surface, thin out and sink back into the stone, and faint blue-grey clouds under the white. After Michelangelo's David and Kevin Francis Gray's Ghost Girl. Three filaments (natural, white, grey). Turn Vein strength down toward the near-flawless stone of Rodin's The Kiss.",
-  "status": "draft",
+  "status": "tested",
   "filaments": {
     "clear": {
       "slot": 2,

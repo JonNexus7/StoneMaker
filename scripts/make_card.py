@@ -36,9 +36,10 @@ FAMILIES = {
                        ["jade/emerald-vein", "jade/oil-green", "jade/celadon"]],
                  title="3D LAYERED JADE", card_slot=4, text_slot=3,
                  slots={1: "Translucent jade", 2: "Translucent natural", 3: "Opaque white", 4: "Translucent green"}),
-    "stone": dict(rows=[["marble/calacatta", "marble/carrara", "marble/nero-marquina"],
-                        ["marble/bardiglio", "granite/fine", "granite/salt-and-pepper"],
-                        ["granite/bianco-sardo", "granite/impala", "granite/coarse-white"]],
+    "stone": dict(rows=[["marble/calacatta", "marble/carrara", "marble/statuary"],
+                        ["marble/nero-marquina", "marble/bardiglio"],
+                        ["granite/fine", "granite/salt-and-pepper", "granite/bianco-sardo"],
+                        ["granite/impala", "granite/coarse-white"]],
                   title="3D LAYERED STONE", card_slot=3, text_slot=1,
                   slots={1: "Black", 2: "Translucent natural", 3: "Opaque white", 4: "Translucent grey"}),
 }

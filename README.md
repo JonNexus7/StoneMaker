@@ -37,9 +37,9 @@ You can use it to:
 - pick from tested presets, or tune your own look with sliders and save it,
 - share your look with others as a recipe file or a one-line code.
 
-![Nine marble and granite looks printed with StoneMaker](docs/images/stone-looks.jpg)
+![Five marble and five granite looks printed with StoneMaker](docs/images/stone-looks.jpg)
 
-*Top row: Carrara, Calacatta (draft) and Bardiglio marble. Middle row: Nero Marquina marble, Coarse white and Bianco Sardo granite. Bottom row: Salt and pepper, Fine and Impala granite.*
+*Top row, marble: Carrara, Calacatta, Statuary, Bardiglio and Nero Marquina. Bottom row, granite: Coarse white, Bianco Sardo, Salt and pepper, Fine and Impala. Printed as 40 mm tiles and 26 mm domes.*
 
 <p align="center">
   <img src="docs/images/venus-calacatta-bardiglio.jpg" alt="Two 145 mm Venus statues printed with StoneMaker: Calacatta and Bardiglio" width="45%">
@@ -56,7 +56,7 @@ It is a classical algorithm (noise fields, distance transforms and mesh booleans
 
 ![The StoneMaker app](docs/images/app-screenshot.jpg)
 
-Open a model (or click **Use test dome**), pick a preset (**Browse looks…** shows a photo of each one printed on a test dome), and adjust it with the sliders. Hover over any setting to see what it does. The preview updates a second or two after each change. It's approximate: it shows the pattern, its scale, and roughly how deep and how white each area will look. In the **Filaments** box, enter what's loaded on each tool of your printer: colour, name and TD, or pick it from the filament library with **Library…** (about 3,000 filaments from FilamentColors.xyz and Polymaker, around 1,100 with TD). StoneMaker remembers two such lists between sessions, one for jade looks and one for marble and granite looks, since you swap spools between them: picking a look switches to its list, and your edits stay with it. For each look it picks the best tool for every role and flags (⚠) any role whose filament differs a lot from what the look was designed with. You can change any role's tool by hand. When you like it, click **Make 3MF**.
+Open a model (or click **Use test dome**), pick a preset (**Browse looks…** shows a photo of each one, printed on a test dome or tile), and adjust it with the sliders. Hover over any setting to see what it does. The preview updates a second or two after each change. It's approximate: it shows the pattern, its scale, and roughly how deep and how white each area will look. In the **Filaments** box, enter what's loaded on each tool of your printer: colour, name and TD, or pick it from the filament library with **Library…** (about 3,000 filaments from FilamentColors.xyz and Polymaker, around 1,100 with TD). StoneMaker remembers two such lists between sessions, one for jade looks and one for marble and granite looks, since you swap spools between them: picking a look switches to its list, and your edits stay with it. For each look it picks the best tool for every role and flags (⚠) any role whose filament differs a lot from what the look was designed with. You can change any role's tool by hand. When you like it, click **Make 3MF**.
 
 The 3D view has a **ViewCube** in the corner, like CAD tools: click a face, edge or corner to swing to that view, or drag the cube to turn the view. There are also **Fit**, **Iso**, **Front**, **Side** and **Top** buttons, and a floor with a 10 mm grid.
 
@@ -116,9 +116,9 @@ A 26 mm test dome takes about 30 seconds. Big models take several minutes: an 80
 | `jade/celadon` | Even, pale green-grey |
 | `marble/bardiglio` | Blue-grey body with lighter veins and thin dark streaks |
 | `marble/nero-marquina` | Black body with white veins and soft grey edges |
-| `marble/calacatta` | White body with bold grey veins and a black spine (*draft*) |
+| `marble/calacatta` | White body with bold grey veins and a black spine |
 | `marble/carrara` | White body with soft grey veins, no black |
-| `marble/statuary` | Fine statuary marble: white, a few pale, wispy veins and soft blue-grey clouds (*draft*) |
+| `marble/statuary` | Fine statuary marble: clean white, with a few fine veins that surface and sink back into the stone, and faint clouds |
 | `granite/fine` | Fine white granite with grey quartz and small black flakes |
 | `granite/salt-and-pepper` | White granite evenly peppered with black |
 | `granite/bianco-sardo` | Light grey granite: white, pale grey quartz and scattered black |
