@@ -1,4 +1,6 @@
 """Mesh loading, voxelisation and depth below the surface."""
+import os
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 import manifold3d as mf
@@ -153,7 +155,7 @@ def _depth(blk, h):
     return np.sqrt(sq.astype(np.float64)) * h
 
 
-EDT_THREADS = 1
+EDT_THREADS = min(4, os.cpu_count() or 1)      # whole-number distances: the same on any number of cores
 
 
 def ball_opening(X, r):
@@ -204,7 +206,8 @@ def voxelize(model, h=0.12, bed_is_surface=True, nearest=True, log=print):
     nz = inside.shape[2]
     dist = np.zeros(inside.shape, np.float32)
     idx = np.zeros(inside.shape, np.int32) if nearest else None
-    for z0 in range(0, nz, ch):
+
+    def measure(z0):
         z1 = min(nz, z0 + ch)
         a0, a1 = max(0, z0 - ovl), min(nz, z1 + ovl)
         blk = inside[:, :, a0:a1]
@@ -221,7 +224,10 @@ def voxelize(model, h=0.12, bed_is_surface=True, nearest=True, log=print):
             iz = np.clip(ii[2][:, :, sl] - pre + a0, 0, nz - 1)
             idx[:, :, z0:z1] = np.ravel_multi_index((ii[0][:, :, sl], ii[1][:, :, sl], iz), inside.shape)
             del ii
-        del dd, blk
+
+    starts = range(0, nz, ch)
+    with ThreadPoolExecutor(min(3, max(1, (os.cpu_count() or 1) // 2 + 1), len(starts))) as pool:     # each needs a lot
+        list(pool.map(measure, starts))                                                                # of memory
     dist -= h / 2                  # in place: same values as np.where(inside, dist - h / 2, 0), no extra full-size copies
     dist[~inside] = 0
     t = dist

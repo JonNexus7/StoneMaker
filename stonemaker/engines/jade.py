@@ -52,6 +52,48 @@ PARAMS = {
 }
 
 
+def _sizes(lab, n):
+    """How many voxels each labelled piece has."""
+    return np.bincount(lab[lab > 0], minlength=n + 1)[1:]
+
+
+def _gradient(a, at):
+    """np.gradient(a) at the voxels `at` (3 x n indices) only."""
+    out = []
+    for ax in range(3):
+        lo, hi = list(at), list(at)
+        lo[ax], hi[ax] = np.maximum(at[ax] - 1, 0), np.minimum(at[ax] + 1, a.shape[ax] - 1)
+        out.append((a[tuple(hi)] - a[tuple(lo)]) / (hi[ax] - lo[ax]))
+    return np.stack(out, 1)
+
+
+def _blur(v, at, shape, sigma):
+    """Values on the surface voxels `at` averaged with their neighbours (Gaussian, sigma in voxels). A wide blur is done
+    on a grid a few times coarser, which looks the same and is many times faster."""
+    f = max(1, int(sigma / 1.9))
+    pos = (at + 0.5) / f - 0.5
+    cell = np.floor(pos).astype(np.int64)
+    fr = (pos - cell).astype(np.float32)
+    big = tuple(int(np.ceil(n / f)) + 2 for n in shape)
+    corners = []
+    for c in range(8 if f > 1 else 1):                    # each value is shared among the coarse cells around it, and read
+        o = [(c >> 2) & 1, (c >> 1) & 1, c & 1]           # back from them the same way
+        w = np.ones(len(v), np.float32)
+        for d in range(3 if f > 1 else 0):
+            w = w * (fr[d] if o[d] else 1 - fr[d])
+        corners.append((np.ravel_multi_index([cell[d] + 1 + o[d] for d in range(3)], big), w))
+    n = int(np.prod(big))
+    s = np.sqrt(max((sigma / f) ** 2 - (1 / 3 if f > 1 else 0), 0.01))      # the sharing blurs a little by itself
+    out = []
+    for x in (np.asarray(v, float), np.ones(len(v))):
+        a = np.zeros(n)
+        for i, w in corners:
+            a += np.bincount(i, x * w, n)
+        a = ndimage.gaussian_filter(a.reshape(big).astype(np.float32), s, mode="constant").ravel()
+        out.append(sum(a[i] * w for i, w in corners))
+    return out[0] / np.maximum(out[1], 1e-6)
+
+
 def generate(model, grid, p, log=print, look=None):
     """Material of every voxel. If `look` is a dict, the surface look (per surface voxel) is also put in it."""
     h, inside, t, idx = grid.h, grid.inside, grid.t, grid.idx
@@ -63,10 +105,9 @@ def generate(model, grid, p, log=print, look=None):
 
     shell = ndimage.binary_dilation(inside) & ~inside
     SP = points(grid, shell)
-    sm = ndimage.gaussian_filter(inside.astype(np.float32), 1.5)
-    nrm = -np.stack([g[shell] for g in np.gradient(sm)], 1)
+    at = np.stack(np.nonzero(shell))
+    nrm = -_gradient(ndimage.gaussian_filter(inside.astype(np.float32), 1.5), at)
     nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-9
-    del sm
     log("surface voxels %d" % len(SP))
     kc = None                                 # painting: how strongly each surface voxel is painted, 0-1,
     if p.get("keep_clear"):                   # kept clear (kc), white (kw) and rich (kr); pa: painted at all
@@ -88,12 +129,7 @@ def generate(model, grid, p, log=print, look=None):
     log("pattern evaluated, cloud size %.1f mm" % size)
 
     # ---- waxy-white patches ----
-    val = np.zeros(inside.shape, np.float32)
-    wgt = np.zeros(inside.shape, np.float32)
-    val[shell] = score
-    wgt[shell] = 1
-    sig = 1.0 / h
-    smooth = ndimage.gaussian_filter(val, sig)[shell] / np.maximum(ndimage.gaussian_filter(wgt, sig)[shell], 1e-6)
+    smooth = _blur(score, at, inside.shape, 1.0 / h)
     smooth = smooth + 0.12 * (np.std(smooth) / 0.5) * fbm(P / 2.0 + 31.7, 3)
     # thin-part rule: white needs room for the clear skin plus a real core behind it
     reach = np.zeros(inside.size, np.float32)
@@ -122,12 +158,12 @@ def generate(model, grid, p, log=print, look=None):
         del op, band
         lab, n = ndimage.label(natv, structure=np.ones((3, 3, 3)))
         if n:
-            sz = ndimage.sum(natv, lab, range(1, n + 1)) * h * h
+            sz = _sizes(lab, n) * h * h
             natv = np.isin(lab, 1 + np.nonzero(sz >= 3 * p["min_patch"] ** 2)[0])
         holes = shell & ~natv
         lab, n = ndimage.label(holes, structure=np.ones((3, 3, 3)))
         if n:
-            sz = ndimage.sum(holes, lab, range(1, n + 1)) * h * h
+            sz = _sizes(lab, n) * h * h
             natv |= np.isin(lab, 1 + np.nonzero(sz < 3 * p["min_w"] ** 2)[0])
         del lab, holes
         nat = natv[shell]
@@ -210,7 +246,7 @@ def generate(model, grid, p, log=print, look=None):
         vv[shell] = vm
         lab, n = ndimage.label(vv, structure=np.ones((3, 3, 3)))
         if n:
-            sz = ndimage.sum(vv, lab, range(1, n + 1)) * h * h
+            sz = _sizes(lab, n) * h * h
             vm = vm & np.isin(lab, 1 + np.nonzero(sz >= p["vminarea"])[0])[shell]
         return vm
 
@@ -253,8 +289,7 @@ def generate(model, grid, p, log=print, look=None):
         vq = P / np.array([size * 1.2, size * 1.2, size * 2.2])
         vq = vq + np.stack([fbm(vq * .8 + 2.7, 2), fbm(vq * .8 + 6.1, 2), fbm(vq * .8 + 9.3, 2)], 1) * 0.7
         ridge = (1 - np.abs(fbm(vq, 2)) * 4) if vmode == "ridge" else fbm(P / (size * 0.3) + 17.7, 3)
-        val[:] = 0; val[shell] = ridge; wgt[:] = 0; wgt[shell] = 1
-        rs = ndimage.gaussian_filter(val, 0.8 / h)[shell] / np.maximum(ndimage.gaussian_filter(wgt, 0.8 / h)[shell], 1e-6)
+        rs = _blur(ridge, at, inside.shape, 0.8 / h)
         if vmode == "all":
             g[okv] = VMIN + (VMAX - VMIN) * np.clip(0.5 + rs[okv] * 2, 0, 1)
         else:
@@ -274,7 +309,6 @@ def generate(model, grid, p, log=print, look=None):
             vprof[rich] = np.maximum(vprof[rich], kr[rich])
         vprof[g == 0] = 0
     log("accent on %.1f%% of the surface" % (100 * (g > 0).mean()))
-    del val, wgt
 
     if p["vskin_max"] is None:
         sk = np.full(len(SP), VSKIN, np.float32)
