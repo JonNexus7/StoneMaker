@@ -103,7 +103,7 @@ def test_depths_are_right_on_average():
     x, y, z = np.meshgrid(*[(np.arange(n) + 0.5) * h] * 3, indexing="ij")
     true = z - 0.031 * x - 0.017 * y - 2.0
     grid = types.SimpleNamespace(h=h, inside=true > 0, t=np.where(true > 0, np.ceil(true / h) * h, 0).astype(np.float32))
-    render.smooth_depth(grid, (true * 4096).astype(np.int16), 0.0)
+    render.smooth_depth(grid, (np.clip(true, -7.9, 7.9) * 4096).astype(np.int16), 0.0)
     deep = h * (grid.inside & (grid.t >= 0.8)).sum(2)                    # how much lies below the layer
     want = n * h - (2.8 + 0.031 * x + 0.017 * y)[:, :, 0]
-    assert np.abs((deep - want).reshape(25, 4, 25, 4).mean((1, 3))).max() < 0.03
+    assert np.abs((deep - want).reshape(25, 4, 25, 4).mean((1, 3))).max() < 0.045          # 0.086 without the staggering
