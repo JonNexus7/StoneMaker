@@ -70,3 +70,16 @@ def test_stop_keeps_what_there_is(tmp_path):
     stop.touch()
     im, note = render.render(_ball(tmp_path), load_preset("marble/nero-marquina"), VIEW, (48, 40), voxel=0.3, stop=str(stop))
     assert im is None and note == ""
+
+
+def test_grain_is_the_noise_that_is_left():
+    rng = np.random.default_rng(1)
+    first, second = (100 + rng.normal(0, 2, (160, 160, 1)) * np.ones(3) for _ in range(2))
+    assert render.grain(first, (first + second) / 2) == pytest.approx(2 / np.sqrt(2), rel=0.15)
+
+
+def test_stops_when_clean(tmp_path):
+    _device()
+    _, note = render.render(_ball(tmp_path), load_preset("marble/nero-marquina"), VIEW, (48, 40), voxel=0.3, samples=200,
+                            clean=50.0)
+    assert note.startswith("16 samples")

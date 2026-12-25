@@ -4,11 +4,12 @@ import tempfile
 import time
 from pathlib import Path
 
+import numpy as np
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import QDialog, QFileDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton, QSizePolicy, QVBoxLayout
 
-LONGEST = 1100             # pixels along the picture's longer side
+LONGEST = 1600             # pixels along the picture's longer side
 
 
 class Picture(QLabel):
@@ -21,15 +22,33 @@ class Picture(QLabel):
         self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
         self.setStyleSheet("background:#ececec")
         self.full = None
+        self.light = None                  # the picture as rendered, before contrast
+        self.power = 1.0
 
     def show_array(self, im):
-        im = im.copy(order="C")
+        self.light = im
+        self.redraw()
+
+    def set_contrast(self, percent):
+        self.power = 1 + 0.8 * percent / 100
+        self.redraw()
+
+    def redraw(self):
+        """The picture with the contrast applied: a gamma curve, which deepens the darks and keeps white white."""
+        if self.light is None:
+            return
+        curve = (255 * (np.arange(256) / 255) ** self.power + 0.5).astype(np.uint8)
+        im = curve[self.light].copy(order="C")
+        self.setStyleSheet("background:rgb(%d,%d,%d)" % tuple(int(v) for v in im[0].mean(0)))   # any space left blends in
         self.full = QPixmap.fromImage(QImage(im.data, im.shape[1], im.shape[0], 3 * im.shape[1], QImage.Format_RGB888).copy())
         self._fit()
 
     def _fit(self):
         if self.full is not None:
-            self.setPixmap(self.full.scaled(self.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            r = self.devicePixelRatioF()
+            pm = self.full.scaled(self.size() * r, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            pm.setDevicePixelRatio(r)
+            self.setPixmap(pm)
 
     def resizeEvent(self, e):
         self._fit()
@@ -50,6 +69,7 @@ class RenderWindow(QDialog):
         lay.addWidget(self.picture, 1)
         self.line = QLabel()
         self.line.setWordWrap(True)
+        self.line.setFixedHeight(2 * self.line.fontMetrics().lineSpacing() + 4)     # steady while the text changes
         lay.addWidget(self.line)
         row = QHBoxLayout()
         self.again = QPushButton("Render the current view")
@@ -64,11 +84,42 @@ class RenderWindow(QDialog):
             b.setAutoDefault(False)
             row.addWidget(b)
         row.addStretch(1)
+        from .app import Slider
+        row.addWidget(QLabel("Contrast"))
+        self.contrast = Slider(Qt.Horizontal)
+        self.contrast.setRange(0, 100)
+        self.contrast.setFixedWidth(140)
+        self.contrast.setToolTip("Changes the picture at once, without rendering again. 0 is the light as simulated.")
+        self.contrast.valueChanged.connect(self.picture.set_contrast)
+        self.contrast.valueChanged.connect(lambda v: win.settings.setValue("render/contrast", v))
+        self.contrast.setValue(win.settings.value("render/contrast", 30, type=int))
+        self.picture.set_contrast(self.contrast.value())
+        row.addWidget(self.contrast)
         lay.addLayout(row)
+        self.aspect = None                 # the picture's width / height
+        self.fit_timer = QTimer(self)      # after a resize settles, take away empty space above and below the picture
+        self.fit_timer.setSingleShot(True)
+        self.fit_timer.setInterval(150)
+        self.fit_timer.timeout.connect(self._fit_window)
         self.timer = QTimer(self)
         self.timer.setInterval(500)
         self.timer.timeout.connect(self._tick)
         self._buttons()
+
+    def _fit_window(self):
+        """Make the window as tall as the picture needs at its present width (narrower if that is too tall for the screen)."""
+        if self.aspect is None or self.isMaximized() or self.isFullScreen():
+            return
+        rest_w, rest_h = self.width() - self.picture.width(), self.height() - self.picture.height()
+        room = self.screen().availableGeometry().height() - 60 - rest_h
+        w = min(self.picture.width(), int(room * self.aspect))
+        w, h = w + rest_w, int(round(w / self.aspect)) + rest_h
+        if abs(w - self.width()) > 2 or abs(h - self.height()) > 2:
+            self.resize(w, h)
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self.fit_timer.start()
 
     def _buttons(self):
         self.again.setEnabled(not self.busy)
@@ -83,6 +134,8 @@ class RenderWindow(QDialog):
         vw, vh = w.plotter.window_size
         s = LONGEST / max(vw, vh, 1)
         size = (max(16, int(vw * s)), max(16, int(vh * s)))
+        self.aspect = size[0] / size[1]
+        self.fit_timer.start()
         view = (tuple(cam.position), tuple(cam.focal_point), tuple(cam.up), float(cam.view_angle))
         self.stop_file = os.path.join(tempfile.gettempdir(), "stonemaker-stop-%d-%d" % (os.getpid(), time.monotonic_ns()))
         self.busy = True

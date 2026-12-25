@@ -39,7 +39,11 @@ static int material(const V *v, float3 p) {
     int3 i = clamp(convert_int3(p / v->h), (int3)(0), (int3)(v->nx - 1, v->ny - 1, v->nz - 1));
     return max(1, (int)v->m[((size_t)i.x * v->ny + i.y) * v->nz + i.z]);
 }
-static float env(float3 d, float amb, float sun) { return d.z > 0 ? amb + (1 - amb) * d.z * sun : amb * .75f; }
+// the light: a soft sky, and a large lamp in direction key whose strength is key.w
+static float env(float3 d, float amb, float sun, float4 key) {
+    float l = max(dot(d, key.xyz), 0.f); l *= l; l *= l; l *= l;     // to the 8th: about as wide as a big softbox nearby
+    return (d.z > 0 ? amb + sun * d.z : amb * .75f) + key.w * l;
+}
 // march through air from p along d to the model: 1 hit, 0 sky, 2 floor
 static int air(const V *v, float3 *p, float3 d) {
     float3 lo = (float3)(v->h), hi = (float3)(v->nx - 1, v->ny - 1, v->nz - 1) * v->h;
@@ -54,10 +58,21 @@ static int air(const V *v, float3 *p, float3 d) {
     if (fl < 1e8f) { *p += d * fl; return 2; }
     return 0;
 }
+// the lamp's light on a matt surface with normal n: one shadow ray towards a random spot of the lamp. Far less grain than
+// waiting for light to find the lamp by chance. Light leaving the stone has forgotten its direction, so it counts as matt.
+static float lamplight(const V *v, float3 p, float3 n, float4 key, R *r) {
+    float c = pow(U(r), 1.f / 9), q = sqrt(max(0.f, 1 - c * c)), a = PI2 * U(r);
+    float3 x = normalize(fabs(key.z) < .9f ? cross(key.xyz, (float3)(0, 0, 1)) : cross(key.xyz, (float3)(1, 0, 0))), y = cross(key.xyz, x);
+    float3 d = key.xyz * c + (x * cos(a) + y * sin(a)) * q;
+    float f = dot(d, n);
+    if (f <= 0 || d.z <= 0) return 0;
+    return air(v, &p, d) == 0 ? key.w * (2.f / 9) * f : 0;
+}
 // sum: per pixel, the light in red, green and blue, and the number of light steps taken (to report the speed)
 __kernel void sample(__global const short *D, __global const uchar *M, int nx, int ny, int nz, float h,
                      __global const float *opt,            // [channel][material] (absorption, scattering) per mm
-                     __constant float *cam,                // eye, forward, right, up; half the view's width and height at 1 mm
+                     __constant float *cam,                // eye, forward, right, up; half the view's width and height at 1 mm;
+                                                           // the lamp's direction and strength; what an empty floor looks like
                      int W, int H, int pass, float amb, float sun, float bump, float layer, float skin, int core,
                      __global float *sum) {
     int px = get_global_id(0), py = get_global_id(1), at = py * W + px;
@@ -65,7 +80,8 @@ __kernel void sample(__global const short *D, __global const uchar *M, int nx, i
     float3 eye = vload3(0, cam), F = vload3(1, cam), Rt = vload3(2, cam), Up = vload3(3, cam);
     float3 mid = (float3)(nx, ny, 0) * h * .5f;
     float size = length((float3)(nx, ny, nz)) * h;
-    float back = FLOOR * (amb + (1 - amb) * sun * .6667f); // an empty floor looks like this, so the backdrop is seamless
+    float4 key = vload4(0, cam + 14);
+    float back = cam[18];                                  // the backdrop matches the floor, so there is no edge between them
     float total = 0;
     for (int ch = 0; ch < 3; ch++) {
         R r; r.s = hash(at + 1u) ^ hash(pass * 7919u + 17u); r.c = 2891336453u; U(&r); U(&r);   // the same dice for all three
@@ -73,12 +89,12 @@ __kernel void sample(__global const short *D, __global const uchar *M, int nx, i
         for (int k = 0; k < 4; k++) mj = max(mj, opt[ch * 8 + k * 2] + opt[ch * 8 + k * 2 + 1]);
         float X = ((px + U(&r)) / W * 2 - 1) * cam[12], Y = (1 - (py + U(&r)) / H * 2) * cam[13];
         float3 p = eye, d = normalize(F + Rt * X + Up * Y);
-        float w = 1, L = 0; int inside = 0, first = 1;
+        float w = 1, L = 0, lit = 0; int inside = 0, first = 1, counted = 0;     // counted: the lamp has been added already
         for (int st = 0; st < 8000; st++) {
             total += 1;
             if (!inside) {
                 int hit = air(&v, &p, d);
-                if (hit == 0) { L = first ? back : env(d, amb, sun); break; }
+                if (hit == 0) { L = first ? back : env(d, amb, sun, counted ? (float4)(key.xyz, 0) : key); break; }
                 if (hit == 2) {                            // the pale floor, which fades into the backdrop far away
                     if (first && U(&r) < smoothstep(.7f, 2.f, length(p - mid) / size)) { L = back; break; }
                     first = 0;
@@ -86,6 +102,7 @@ __kernel void sample(__global const short *D, __global const uchar *M, int nx, i
                     if (w < .02f) break;
                     float g = sqrt(U(&r)), a = PI2 * U(&r), q = sqrt(1 - g * g);
                     d = (float3)(q * cos(a), q * sin(a), g); p.z = 1e-3f;
+                    lit += w * lamplight(&v, p, (float3)(0, 0, 1), key, &r); counted = 1;
                     continue;
                 }
                 first = 0;
@@ -120,19 +137,20 @@ __kernel void sample(__global const short *D, __global const uchar *M, int nx, i
                 float c = dot(d, m), ct;
                 if (!inside) {
                     float ci = max(-c, 1e-3f), f = fres(ci, 1, NI, &ct);
-                    if (U(&r) < f) { d = d - 2 * c * m; if (dot(d, n) < 0) d -= 2 * dot(d, n) * n; p += n * .006f; continue; }
+                    if (U(&r) < f) { d = d - 2 * c * m; if (dot(d, n) < 0) d -= 2 * dot(d, n) * n; p += n * .006f; counted = 0; continue; }
                     d = normalize(d / NI + (ci / NI - ct) * m); inside = 1; if (dot(d, n) > 0) d -= 2 * dot(d, n) * n; p -= n * .006f;
                 } else if (dot(d, n) > 0) {
                     float ci = max(c, 1e-3f), f = fres(ci, NI, 1, &ct);
-                    if (U(&r) >= f) { d = normalize(d * NI + (ct - NI * ci) * m); if (dot(d, n) < 0) d -= 2 * dot(d, n) * n; inside = 0; p += n * .006f; }
+                    if (U(&r) >= f) { d = normalize(d * NI + (ct - NI * ci) * m); if (dot(d, n) < 0) d -= 2 * dot(d, n) * n; inside = 0; p += n * .006f; lit += w * lamplight(&v, p, n, key, &r); counted = 1; }
                     else { d = d - 2 * c * m; if (dot(d, n) > 0) d -= 2 * dot(d, n) * n; p -= n * .006f; }
                 } else p -= n * .006f;
                 continue;
             }
-            int k = material(&v, p) - 1; float sa = opt[ch * 8 + k * 2], ss = opt[ch * 8 + k * 2 + 1], e = sa + ss;
+            // a voxel's width of dice in the lookup blends the edges between filaments, so veins don't show the grid's steps
+            int k = material(&v, p + ((float3)(U(&r), U(&r), U(&r)) - .5f) * h) - 1; float sa = opt[ch * 8 + k * 2], ss = opt[ch * 8 + k * 2 + 1], e = sa + ss;
             if (U(&r) * mj < e) { w *= ss / e; d = iso(&r); if (w < .05f) { if (U(&r) < .2f) w *= 5; else break; } }
         }
-        sum[at * 4 + ch] += w * L;
+        sum[at * 4 + ch] += w * L + lit;
     }
     sum[at * 4 + 3] += total;
 }

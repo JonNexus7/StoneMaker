@@ -15,7 +15,10 @@ from . import engines
 from .preview import filament_optics
 from .voxel import load_model, voxelize
 
-SAMPLES = 256              # light paths per pixel for a finished picture
+SAMPLES = 2048             # light paths per pixel at most
+CLEAN = 5.0                # the picture is finished when its grain is down to this many of the 255 brightness steps
+SKY, ZENITH, LAMP = 0.32, 0.26, 2.4      # the light: from all round, extra from overhead, and a large lamp for the shadow
+FLOOR = 0.6                # how much light the floor gives back (as in stone.cl)
 GAIN = 1.2                 # brightness of the picture: white stone comes out light, but not burnt out
 WHITE = 0.88               # the diffuse reflectance of thick white PLA, which measured colours are relative to
 # thick plastic's diffuse reflectance for its scattering share (scattering / (scattering + absorption)), simulated
@@ -23,6 +26,7 @@ SHARE = np.array([0.0, 0.2, 0.4, 0.6, 0.7, 0.8, 0.88, 0.93, 0.96, 0.98, 0.99, 0.
 REFL = np.array([0.0, 0.013, 0.0324, 0.0651, 0.0925, 0.1363, 0.1996, 0.2739, 0.3554, 0.4561, 0.55, 0.6321, 0.719, 0.7689,
                  0.851, 0.8661])
 _READY = {}
+_SIZES = {}
 
 
 class NoGraphicsCard(OSError):
@@ -121,6 +125,14 @@ def spread(mat, n=3):
     return mat
 
 
+def _tallest(model_path, scale):
+    key = (str(model_path), os.path.getmtime(model_path))
+    if key not in _SIZES:
+        bb = load_model(model_path, 1.0, log=lambda *a: None).bounding_box()
+        _SIZES[key] = max(bb[3] - bb[0], bb[4] - bb[1], bb[5] - bb[2])
+    return _SIZES[key] * scale
+
+
 def prepare(model_path, recipe, scale=1.0, voxel=None, log=lambda *a: None, stop=None):
     """The stone as the renderer needs it: materials and distance on a grid whose floor is z = 0. Remembered, so looking
     at the same stone from another side is quick."""
@@ -131,7 +143,7 @@ def prepare(model_path, recipe, scale=1.0, voxel=None, log=lambda *a: None, stop
     p = recipe.params
     log("Reading the model")
     model = load_model(model_path, scale, log=log)
-    h = voxel or voxel_size(model)
+    h = voxel_size(model, voxel[1]) if isinstance(voxel, tuple) else voxel or voxel_size(model)
     grid = voxelize(model, h, bed_is_surface=p.get("bed_skin", True), nearest=eng.NEEDS_NEAREST, log=log)
     if stop and os.path.exists(stop):
         return None
@@ -148,19 +160,53 @@ def prepare(model_path, recipe, scale=1.0, voxel=None, log=lambda *a: None, stop
     return _READY[key]
 
 
+def lamp(fwd, right):
+    """Where the lamp is: behind the viewer's left shoulder and well up, so the shadow falls to the right and stays in view
+    from every side."""
+    back, left = -np.array([fwd[0], fwd[1], 0.0]), -np.asarray(right, float)
+    n = np.linalg.norm(back)
+    back = back / n if n > 1e-3 else np.cross(left, (0.0, 0.0, 1.0))
+    d = 0.8 * left + 0.25 * back + np.array([0, 0, 0.95])
+    return d / np.linalg.norm(d)
+
+
+def floor_light(key, n=400):
+    """The light an empty floor gives off under this sky and lamp."""
+    z = np.sqrt((np.arange(n) + 0.5) / n)[:, None]                  # directions weighted by the cosine
+    a = (np.arange(n) + 0.5)[None] / n * 2 * np.pi
+    r = np.sqrt(1 - z * z)
+    c = np.clip(r * np.cos(a) * key[0] + r * np.sin(a) * key[1] + z * key[2], 0, None)
+    return float(FLOOR * (SKY + ZENITH * z + LAMP * c ** 8).mean())
+
+
 def to_picture(light):
     """Linear light to 8-bit sRGB."""
     x = np.clip(light * GAIN, 0, 1)
     return (255 * np.where(x <= 0.0031308, 12.92 * x, 1.055 * x ** (1 / 2.4) - 0.055) + 0.5).astype(np.uint8)
 
 
-def render(model_path, recipe, camera, size, scale=1.0, voxel=None, layer=0.2, samples=SAMPLES, stop=None, show=None,
+def grain(half, now):
+    """How grainy a picture is, in brightness steps, from the same picture at half as many samples: the change between the
+    two is as large as the grain that is left. Taken where it is grainiest, as a dark stone on a clean floor would hide it."""
+    change = (now - half).mean(-1) ** 2
+    h, w = (n // 16 * 16 for n in change.shape)
+    if not h or not w:
+        return float(np.sqrt(change.mean()))
+    tiles = change[:h, :w].reshape(h // 16, 16, w // 16, 16).mean((1, 3))
+    return float(np.sqrt(np.percentile(tiles, 95)))
+
+
+def render(model_path, recipe, camera, size, scale=1.0, voxel=None, layer=0.2, samples=SAMPLES, clean=CLEAN, stop=None, show=None,
            log=lambda *a: None, device=None):
     """A picture (height, width, 3) of the stone. camera: (eye, target, up, vertical view angle in degrees) in the model's
-    coordinates; size: (width, height); stop: a file whose appearance ends the render early, keeping the picture so far;
+    coordinates; size: (width, height); samples: at most this many per pixel, fewer once the grain is below clean; stop: a file whose appearance ends the render early, keeping the picture so far;
     show: called with (picture, samples done, samples wanted) now and then. Returns (picture, a line about how it went)."""
     dev = device or devices()[0]
     import pyopencl as cl
+    if voxel is None:                                 # close-ups get a finer grid
+        eye, target, _, angle = camera
+        seen = 2 * np.linalg.norm(np.subtract(eye, target)) * np.tan(np.radians(angle) / 2)
+        voxel = ("close", 130e6) if seen < 0.6 * _tallest(model_path, scale) else ("whole", 60e6)
     ready = prepare(model_path, recipe, scale, voxel, log, stop)
     if ready is None or (stop and os.path.exists(stop)):
         return None, ""                               # stopped before there was a picture
@@ -179,17 +225,18 @@ def render(model_path, recipe, camera, size, scale=1.0, voxel=None, layer=0.2, s
         right = np.cross(fwd, up)
         right /= np.linalg.norm(right)
         tv = np.tan(np.radians(angle) / 2)
-        cam = np.r_[eye, fwd, right, np.cross(right, fwd), tv * W / H, tv].astype(np.float32)
+        key = lamp(fwd, right)
+        cam = np.r_[eye, fwd, right, np.cross(right, fwd), tv * W / H, tv, key, LAMP, floor_light(key)].astype(np.float32)
         light = np.zeros((H, W, 4), np.float32)
         bufs = [cl.Buffer(ctx, ro, hostbuf=np.ascontiguousarray(a)) for a in (D, mat, optics(recipe), cam)]
         out = cl.Buffer(ctx, cl.mem_flags.READ_WRITE | cl.mem_flags.COPY_HOST_PTR, hostbuf=light)
         i32, f32 = np.int32, np.float32
         kernel.set_args(bufs[0], bufs[1], i32(mat.shape[0]), i32(mat.shape[1]), i32(mat.shape[2]), f32(h), bufs[2], bufs[3],
-                        i32(W), i32(H), i32(0), f32(0.55), f32(1.0), f32(0.25), f32(layer), f32(0), i32(-1), out)
+                        i32(W), i32(H), i32(0), f32(SKY), f32(ZENITH), f32(0.25), f32(layer), f32(0), i32(-1), out)
         t0 = shown = time.time()
         rows, done = min(16, H), 0                    # Windows resets a graphics card that is busy for 2 s: small bites
-        halted = False
-        while done < samples and not halted:
+        halted, half, wanted, look = False, None, samples, 8
+        while done < wanted and not halted:
             kernel.set_arg(10, i32(done))
             y = 0
             while y < H:
@@ -208,9 +255,16 @@ def render(model_path, recipe, camera, size, scale=1.0, voxel=None, layer=0.2, s
                     break
             else:
                 done += 1
+            if done == look and not halted:           # has the grain gone? if not, how many more will it take?
+                cl.enqueue_copy(q, light, out)
+                now = to_picture(light[..., :3] / done).astype(np.float32)
+                if half is not None:
+                    g = grain(half, now)
+                    wanted = min(samples, max(done, int(np.ceil(done * (g / clean) ** 2)))) if clean else samples
+                half, look = now, done * 2
             if show and (time.time() - shown > (1.0 if done < 16 else 3.0)) and done and not halted:
                 cl.enqueue_copy(q, light, out)
-                show(to_picture(light[..., :3] / done), done, samples)
+                show(to_picture(light[..., :3] / done), done, wanted)
                 shown = time.time()
         cl.enqueue_copy(q, light, out)
     except cl.Error as e:
