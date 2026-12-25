@@ -9,7 +9,7 @@ from scipy.spatial import cKDTree
 
 from ..noise import PermNoise
 from ..parts import mesh_of
-from ..voxel import ball_opening, points
+from ..voxel import ball_opening, grow as dilate, points, slabs
 
 ROLES = ["skin", "clear", "core", "accent"]
 NEEDS_NEAREST = True
@@ -103,7 +103,7 @@ def generate(model, grid, p, log=print, look=None):
     nz = PermNoise(int(p["seed"]))
     vnoise, fbm = nz, nz.fbm
 
-    shell = ndimage.binary_dilation(inside) & ~inside
+    shell = dilate(inside) & ~inside
     SP = points(grid, shell)
     at = np.stack(np.nonzero(shell))
     nrm = -_gradient(ndimage.gaussian_filter(inside.astype(np.float32), 1.5), at)
@@ -151,9 +151,9 @@ def generate(model, grid, p, log=print, look=None):
         natv = np.zeros(inside.shape, bool)
         natv[shell] = nat
         r = max(1, int(round(p["min_w"] / 2 / h)))
-        band = ndimage.binary_dilation(shell, iterations=r + 1)
-        op = ball_opening(natv | (ndimage.binary_dilation(natv, iterations=r + 1) & band
-                                  & ~ndimage.binary_dilation(~natv & shell, iterations=r + 1)), r)
+        band = dilate(shell, r + 1)
+        op = ball_opening(natv | (dilate(natv, r + 1) & band
+                                  & ~dilate(~natv & shell, r + 1)), r)
         natv = op & shell
         del op, band
         lab, n = ndimage.label(natv, structure=np.ones((3, 3, 3)))
@@ -320,25 +320,19 @@ def generate(model, grid, p, log=print, look=None):
         look.update(SP=SP, nat=natv[shell], d=d, g=g, sk=sk)
 
     # ---- every interior voxel takes the look of its nearest surface voxel ----
-    def spread(vals, dtype=np.float32):
+    def full(vals, dtype=np.float32):
         a = np.zeros(inside.shape, dtype)
         a[shell] = vals
-        return a.ravel()[idx]
+        return a.ravel()
 
-    dj, isn, gv, skv = spread(d), natv.ravel()[idx], spread(g), spread(sk)
-    core = 3 if p["core_role"] == "core" else 2
+    d_, g_, sk_, nat_ = full(d), full(g), full(sk), natv.ravel()
     mat = np.zeros(inside.shape, np.int8)
-    cm = np.maximum(t, 0) >= p["core_min"]
-    mat[inside & isn] = 2
-    mat[inside & isn & (t >= p["nat_skin"]) & cm] = core
-    mat[inside & ~isn & (t < dj)] = 1
-    mat[inside & ~isn & (t >= dj)] = 2
-    mat[inside & ~isn & (t >= dj) & cm] = core
-    vz = inside & ~isn & (gv > 0)
-    mat[vz & (t < skv)] = 1
-    mat[vz & (t >= skv) & (t < skv + gv)] = 4
-    mat[vz & (t >= skv + gv)] = 2
-    mat[vz & (t >= skv + gv) & cm] = core
+
+    def layer(x0, x1):
+        w = np.flatnonzero(inside[x0:x1])
+        i, tt = idx[x0:x1].ravel()[w], t[x0:x1].ravel()[w]
+        mat[x0:x1].reshape(-1)[w] = assign(nat_[i], d_[i], g_[i], sk_[i], tt, p)
+    slabs(layer, len(mat))
     mat[shell & natv] = 2                     # carry the clear look just outside so the cut is exact
     return mat
 

@@ -22,3 +22,16 @@ def test_gradient_at_points():
     a = np.random.default_rng(1).random((9, 8, 7))
     at = np.stack(np.nonzero(a > 0.3))
     assert np.allclose(_gradient(a, at), np.stack([g[tuple(at)] for g in np.gradient(a)], 1))
+
+
+def test_grow_is_a_plain_dilation():
+    from stonemaker.voxel import grow
+    m = np.random.default_rng(3).random((70, 30, 40)) > 0.995
+    for n in (1, 2, 5):
+        assert (grow(m, n) == ndimage.binary_dilation(m, iterations=n)).all(), n
+
+
+def test_noise_in_pieces_is_the_same():
+    from stonemaker.noise import PermNoise
+    n, p = PermNoise(7), np.random.default_rng(4).random((40000, 3)) * 50
+    assert (n(p) == n._at(p)).all()

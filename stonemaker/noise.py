@@ -18,7 +18,17 @@ class PermNoise:
         self.val = rng.uniform(-1, 1, 256)
 
     def __call__(self, p):
+        """In small pieces: they stay in the processor's cache, and Windows is slow to hand out big blocks of memory."""
         p = np.asarray(p, dtype=np.float64)
+        n = 16384
+        if len(p) <= n:
+            return self._at(p)
+        out = np.empty(len(p))
+        for i in range(0, len(p), n):
+            out[i:i + n] = self._at(p[i:i + n])
+        return out
+
+    def _at(self, p):
         pi = np.floor(p).astype(np.int64)
         pf = p - pi
         u = pf ** 3 * (pf * (pf * 6 - 15) + 10)

@@ -179,6 +179,33 @@ def ball_opening(X, r):
     return np.ascontiguousarray(di[p:-p, p:-p, p:-p])
 
 
+def slabs(fn, n, step=16):
+    """fn(start, stop) over 0..n in slices, a few at a time."""
+    with ThreadPoolExecutor(min(6, os.cpu_count() or 1)) as pool:
+        list(pool.map(lambda i: fn(i, min(n, i + step)), range(0, n, step)))
+
+
+def grow(mask, n=1):
+    """ndimage.binary_dilation(mask, iterations=n), the same result, on several cores."""
+    out = np.empty_like(mask)
+
+    def part(a, b):
+        lo, hi = max(0, a - n), min(len(mask), b + n)
+        m = mask[lo:hi]
+        for _ in range(n):
+            o = m.copy()
+            o[1:] |= m[:-1]
+            o[:-1] |= m[1:]
+            o[:, 1:] |= m[:, :-1]
+            o[:, :-1] |= m[:, 1:]
+            o[:, :, 1:] |= m[:, :, :-1]
+            o[:, :, :-1] |= m[:, :, 1:]
+            m = o
+        out[a:b] = m[a - lo:b - lo]
+    slabs(part, len(mask), max(16, 4 * n))
+    return out
+
+
 def voxelize(model, h=0.12, bed_is_surface=True, nearest=True, log=print):
     """Slice the solid layer by layer (exact even-odd fill), then measure depth with a z-chunked EDT.
 
