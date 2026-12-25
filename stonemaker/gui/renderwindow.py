@@ -63,6 +63,8 @@ class RenderWindow(QDialog):
         self.resize(900, 760)
         self.busy = False
         self.stop_file = None
+        self.last_view = None
+        self.again_after = False           # start over when this one has stopped (the light was changed)
         self.status = "Starting…"
         lay = QVBoxLayout(self)
         self.picture = Picture()
@@ -84,7 +86,16 @@ class RenderWindow(QDialog):
             b.setAutoDefault(False)
             row.addWidget(b)
         row.addStretch(1)
-        from .app import Slider
+        from ..render import LIGHTS
+        from .app import ComboBox, Slider
+        row.addWidget(QLabel("Light"))
+        self.light = ComboBox()
+        self.light.addItems(list(LIGHTS))
+        self.light.setCurrentText(win.settings.value("render/light", "Left", type=str))
+        self.light.setToolTip("Where the lamp is, as you look at the picture. Behind shows best how light glows through the stone; "
+                              "Even is a cloudy day, with hardly any shadow. Changing it renders the same view again.")
+        self.light.currentIndexChanged.connect(self.relight)
+        row.addWidget(self.light)
         row.addWidget(QLabel("Contrast"))
         self.contrast = Slider(Qt.Horizontal)
         self.contrast.setRange(0, 100)
@@ -126,7 +137,16 @@ class RenderWindow(QDialog):
         self.stop_btn.setEnabled(self.busy)
         self.save_btn.setEnabled(self.picture.full is not None)
 
-    def start(self):
+    def relight(self):
+        """The same view again, with the light just picked."""
+        self.win.settings.setValue("render/light", self.light.currentText())
+        if self.busy:
+            self.again_after = True
+            self.stop()
+        elif self.last_view is not None:
+            self.start(same_view=True)
+
+    def start(self, *_, same_view=False):
         w = self.win
         if self.busy or not w.model_path or w.display is None:
             return
@@ -134,9 +154,12 @@ class RenderWindow(QDialog):
         vw, vh = w.plotter.window_size
         s = LONGEST / max(vw, vh, 1)
         size = (max(16, int(vw * s)), max(16, int(vh * s)))
-        self.aspect = size[0] / size[1]
         self.fit_timer.start()
         view = (tuple(cam.position), tuple(cam.focal_point), tuple(cam.up), float(cam.view_angle))
+        if same_view and self.last_view is not None:
+            view, size = self.last_view
+        self.last_view = view, size
+        self.aspect = size[0] / size[1]
         self.stop_file = os.path.join(tempfile.gettempdir(), "stonemaker-stop-%d-%d" % (os.getpid(), time.monotonic_ns()))
         self.busy = True
         self.status = "Starting…"
@@ -145,7 +168,7 @@ class RenderWindow(QDialog):
         self._buttons()
         self._tick()
         w.workers.submit("render", "render", (w.model_path, w._matched(), view, size, w.scale_spin.value() / 100,
-                                              w.layer_box.currentData(), self.stop_file), self._done, self._failed)
+                                              w.layer_box.currentData(), self.stop_file, self.light.currentText()), self._done, self._failed)
 
     def _tick(self):
         el = int(time.time() - self.t0)
@@ -180,6 +203,9 @@ class RenderWindow(QDialog):
         except OSError:
             pass
         self._buttons()
+        if self.again_after:
+            self.again_after = False
+            QTimer.singleShot(0, lambda: self.start(same_view=True))
 
     def _done(self, res):
         im, note = res
@@ -207,5 +233,6 @@ class RenderWindow(QDialog):
             QMessageBox.warning(self, "Render", "The picture couldn't be saved there.")
 
     def closeEvent(self, e):
+        self.again_after = False
         self.stop()
         super().closeEvent(e)

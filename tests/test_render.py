@@ -83,3 +83,27 @@ def test_stops_when_clean(tmp_path):
     _, note = render.render(_ball(tmp_path), load_preset("marble/nero-marquina"), VIEW, (48, 40), voxel=0.3, samples=200,
                             clean=50.0)
     assert note.startswith("16 samples")
+
+
+def test_lamp_goes_with_the_viewer():
+    for light, (r, n, u) in ((k, v) for k, v in render.LIGHTS.items() if v):
+        for a in (0.3, 2.0, 4.5):
+            fwd = np.array([-np.cos(a), -np.sin(a), -0.3])
+            right = np.cross(fwd, (0, 0, 1.0))
+            right /= np.linalg.norm(right)
+            d, strength, _ = render.lamp(fwd / np.linalg.norm(fwd), right, light)
+            assert strength > 0 and d[2] > 0
+            assert np.sign(round(d @ right, 6)) == np.sign(r) and np.sign(round(-d[:2] @ fwd[:2], 6)) == np.sign(n), light
+
+
+def test_depths_are_right_on_average():
+    """A gently sloping surface: the share of voxels shallower than a layer's depth must follow the slope, not steps."""
+    import types
+    h, n = 0.2, 100
+    x, y, z = np.meshgrid(*[(np.arange(n) + 0.5) * h] * 3, indexing="ij")
+    true = z - 0.031 * x - 0.017 * y - 2.0
+    grid = types.SimpleNamespace(h=h, inside=true > 0, t=np.where(true > 0, np.ceil(true / h) * h, 0).astype(np.float32))
+    render.smooth_depth(grid, (true * 4096).astype(np.int16), 0.0)
+    deep = h * (grid.inside & (grid.t >= 0.8)).sum(2)                    # how much lies below the layer
+    want = n * h - (2.8 + 0.031 * x + 0.017 * y)[:, :, 0]
+    assert np.abs((deep - want).reshape(25, 4, 25, 4).mean((1, 3))).max() < 0.03

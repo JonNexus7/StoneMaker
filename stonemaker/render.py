@@ -111,6 +111,21 @@ def distance_field(model, inside, h, origin, samples=1_500_000):
     return D
 
 
+def smooth_depth(grid, D, less):
+    """Give the grid depths measured to the real surface. Counted in whole voxels, they climb in steps, and layers thinner
+    than a few voxels break up into speckles. less: taken off, so that layers come out as thick as in Make 3MF, whose
+    0.1 mm voxels count as 0.05 mm deeper than they are (the stone looks were tuned with that).
+    The depths are also staggered by up to half a voxel, evenly among neighbours, so that a boundary sloping gently through
+    the grid is right on average everywhere, where whole voxels would show it as bands."""
+    nx, ny, nz = D.shape
+    yz = np.arange(ny)[:, None] * 0.6710436067037893 + np.arange(nz) * 0.5497004779019703
+    for i in range(0, D.shape[0], 32):                # in slabs, to keep memory down
+        t, true = grid.t[i:i + 32], D[i:i + 32] / 4096.0
+        ok = grid.inside[i:i + 32] & (np.abs(true - t) < 1.5 * grid.h) & (true < 7.5)
+        stagger = ((np.arange(i, min(i + 32, nx))[:, None, None] * 0.8191725133961645 + yz) % 1 - 0.5) * grid.h
+        t[ok] = np.maximum((true - less + stagger)[ok], 1e-3)
+
+
 def spread(mat, n=3):
     """Carry the skin's materials a few voxels outward, so every point just inside the smooth surface has one."""
     for _ in range(n):
@@ -147,36 +162,46 @@ def prepare(model_path, recipe, scale=1.0, voxel=None, log=lambda *a: None, stop
     grid = voxelize(model, h, bed_is_surface=p.get("bed_skin", True), nearest=eng.NEEDS_NEAREST, log=log)
     if stop and os.path.exists(stop):
         return None
+    log("Measuring the surface")
+    origin = np.array([grid.xs[0], grid.ys[0], grid.zs[0]]) - h / 2
+    D = distance_field(model, grid.inside, h, origin)
+    smooth_depth(grid, D, 0.0 if recipe.engine == "jade" else h / 2 - 0.05)
+    if stop and os.path.exists(stop):
+        return None
     log("Laying out the stone")
     mat = eng.generate(model, grid, p, log=log)
     k = int(np.argmax(grid.zs > model.bounding_box()[2]))
-    mat, inside = mat[:, :, k:].astype(np.uint8), grid.inside[:, :, k:].copy()
-    origin = np.array([grid.xs[0], grid.ys[0], grid.zs[k]]) - h / 2
+    mat, D = mat[:, :, k:].astype(np.uint8), D[:, :, k:].copy()
+    origin[2] = grid.zs[k] - h / 2
     del grid
-    log("Measuring the surface")
-    D = distance_field(model, inside, h, origin)
     _READY.clear()
     _READY[key] = (spread(mat), D, h, origin)
     return _READY[key]
 
 
-def lamp(fwd, right):
-    """Where the lamp is: behind the viewer's left shoulder and well up, so the shadow falls to the right and stays in view
-    from every side."""
-    back, left = -np.array([fwd[0], fwd[1], 0.0]), -np.asarray(right, float)
-    n = np.linalg.norm(back)
-    back = back / n if n > 1e-3 else np.cross(left, (0.0, 0.0, 1.0))
-    d = 0.8 * left + 0.25 * back + np.array([0, 0, 0.95])
-    return d / np.linalg.norm(d)
+LIGHTS = {"Left": (-0.8, 0.3, 0.8), "Right": (0.8, 0.3, 0.8), "Front": (-0.15, 0.95, 0.6), "Behind": (-0.45, -0.8, 0.7),
+          "Overhead": (0.0, 0.0, 1.0), "Even": None}         # to the viewer's right, towards the viewer, up
 
 
-def floor_light(key, n=400):
+def lamp(fwd, right, light="Left"):
+    """(direction to the lamp, its strength, how much brighter the sky is). The lamp goes with the viewer, so the light
+    comes from the same side whichever way the model is turned. "Even" has no lamp: a soft, cloudy-day light."""
+    right = np.asarray(right, float)
+    near = np.cross((0.0, 0.0, 1.0), right) * -1.0           # level, from the model towards the viewer
+    if LIGHTS[light] is None:
+        return np.array([0.0, 0.0, 1.0]), 0.0, 1.7
+    r, n, u = LIGHTS[light]
+    d = r * right + n * near / max(np.linalg.norm(near), 1e-9) + np.array([0, 0, u])
+    return d / np.linalg.norm(d), LAMP, 1.0
+
+
+def floor_light(key, strength=LAMP, sky=1.0, n=400):
     """The light an empty floor gives off under this sky and lamp."""
     z = np.sqrt((np.arange(n) + 0.5) / n)[:, None]                  # directions weighted by the cosine
     a = (np.arange(n) + 0.5)[None] / n * 2 * np.pi
     r = np.sqrt(1 - z * z)
     c = np.clip(r * np.cos(a) * key[0] + r * np.sin(a) * key[1] + z * key[2], 0, None)
-    return float(FLOOR * (SKY + ZENITH * z + LAMP * c ** 8).mean())
+    return float(FLOOR * (sky * (SKY + ZENITH * z) + strength * c ** 8).mean())
 
 
 def to_picture(light):
@@ -197,9 +222,10 @@ def grain(half, now):
 
 
 def render(model_path, recipe, camera, size, scale=1.0, voxel=None, layer=0.2, samples=SAMPLES, clean=CLEAN, stop=None, show=None,
-           log=lambda *a: None, device=None):
+           log=lambda *a: None, device=None, light_from="Left"):
     """A picture (height, width, 3) of the stone. camera: (eye, target, up, vertical view angle in degrees) in the model's
     coordinates; size: (width, height); samples: at most this many per pixel, fewer once the grain is below clean; stop: a file whose appearance ends the render early, keeping the picture so far;
+    light_from: one of LIGHTS;
     show: called with (picture, samples done, samples wanted) now and then. Returns (picture, a line about how it went)."""
     dev = device or devices()[0]
     import pyopencl as cl
@@ -225,14 +251,14 @@ def render(model_path, recipe, camera, size, scale=1.0, voxel=None, layer=0.2, s
         right = np.cross(fwd, up)
         right /= np.linalg.norm(right)
         tv = np.tan(np.radians(angle) / 2)
-        key = lamp(fwd, right)
-        cam = np.r_[eye, fwd, right, np.cross(right, fwd), tv * W / H, tv, key, LAMP, floor_light(key)].astype(np.float32)
+        key, strength, sky = lamp(fwd, right, light_from)
+        cam = np.r_[eye, fwd, right, np.cross(right, fwd), tv * W / H, tv, key, strength, floor_light(key, strength, sky)].astype(np.float32)
         light = np.zeros((H, W, 4), np.float32)
         bufs = [cl.Buffer(ctx, ro, hostbuf=np.ascontiguousarray(a)) for a in (D, mat, optics(recipe), cam)]
         out = cl.Buffer(ctx, cl.mem_flags.READ_WRITE | cl.mem_flags.COPY_HOST_PTR, hostbuf=light)
         i32, f32 = np.int32, np.float32
         kernel.set_args(bufs[0], bufs[1], i32(mat.shape[0]), i32(mat.shape[1]), i32(mat.shape[2]), f32(h), bufs[2], bufs[3],
-                        i32(W), i32(H), i32(0), f32(SKY), f32(ZENITH), f32(0.25), f32(layer), f32(0), i32(-1), out)
+                        i32(W), i32(H), i32(0), f32(SKY * sky), f32(ZENITH * sky), f32(0.25), f32(layer), f32(0), i32(-1), out)
         t0 = shown = time.time()
         rows, done = min(16, H), 0                    # Windows resets a graphics card that is busy for 2 s: small bites
         halted, half, wanted, look = False, None, samples, 8
