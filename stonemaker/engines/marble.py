@@ -304,17 +304,10 @@ def _sink(P, f, p, rels=None):
 PIECE = 65536              # points given to one processor core at a time
 
 
-def _unpainted(p):
-    """The recipe without its painting, which the pattern doesn't use and which can be large to send to another process."""
-    from ..paint import KEY
-    return {k: v for k, v in p.items() if k != KEY}
-
-
 def _pattern(P, p, on=None):
     """_pattern_at for any number of points, shared out over the processor's cores."""
     if len(P) <= PIECE:
         return _pattern_at(P, p, on)
-    p = _unpainted(p)
     got = share(_pattern_at, [(P[i:i + PIECE], p, None if on is None else on[:, i:i + PIECE])
                               for i in range(0, len(P), PIECE)])
     join = lambda parts: None if parts[0] is None else np.concatenate(parts)      # noqa: E731

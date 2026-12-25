@@ -243,3 +243,29 @@ def test_an_eraser_takes_away_exactly_where_it_goes_and_part_strength_fades():
     assert paint.fields(P, [rub, big])[1].min() == 1                     # an eraser before painting does nothing
     assert paint.prune([big, rub]) == [big, rub] and paint.prune([rub]) == []
     assert paint.prune([[0, 0, 0, 1, 0, 0, 1, 1.0, 1], rub]) == []       # covered completely: both go
+
+
+@pytest.mark.parametrize("helpers", [False, True])
+def test_painting_reaches_big_marbles(helpers, monkeypatch):
+    """Big models are worked out in pieces, by helper processes in the app: the painting must get there too (0.5.1 lost it)."""
+    from stonemaker import cores
+    from stonemaker.engines import marble
+    from stonemaker.presets import load_preset
+    monkeypatch.setattr(marble, "PIECE", 1500)
+    monkeypatch.setattr(cores.os, "cpu_count", lambda: 2)
+    P = np.random.default_rng(3).uniform(0, 30, (6000, 3))
+    p = dict(load_preset("marble/calacatta").params, keep_clear=[[15.0, 15.0, 15.0, 9.0]])
+    inside = np.linalg.norm(P - 15, axis=1) < 9
+    bare = marble._pattern(P, dict(p, keep_clear=[]))
+    assert (bare[0][inside] < 1).any() and (bare[-1][0] is None or (bare[-1][0][inside] > 0).any())
+    cores.allow_processes(helpers)
+    try:
+        with cores.crew():
+            got = marble._pattern(P, p)
+    finally:
+        cores.allow_processes(False)
+    whole = marble._pattern_at(P, p)
+    assert np.isinf(got[0][inside]).all()                  # no veins where it was kept clear
+    for a, b in zip(got[:-1], whole[:-1]):
+        assert (a == b).all()
+    assert got[-1][0] is None or (got[-1][0] == whole[-1][0]).all()
