@@ -15,6 +15,10 @@ A recipe describes:
   feather   sink: the vein's depth drifts along its length, so it surfaces, thins and sinks away under the white;
             cover: the narrowest strip of white (mm) over a soft vein on steep sides, about one printed line.
 """
+import os
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
 import numpy as np
 
 from ..noise import hash_noise as vn, hash_turb
@@ -53,6 +57,29 @@ def _ihash(a, b, c, seed):
     return h ^ (h >> 16)
 
 
+def _cell_seed(net, p):
+    return int(net.get("seed", 0) * 1000) + int(p["seed"]) * 7919
+
+
+def _cells_at(P, net, p):
+    """_cells at points P, in small blocks and remembered: a second feature often uses the same cells."""
+    size = net["size"] * p["pattern_scale"]
+    sd = _cell_seed(net, p)
+    fp = (len(P), P[0].tobytes(), P[len(P) // 2].tobytes(), P[-1].tobytes()) if len(P) else (0,)   # these points
+    key = (fp, size, sd, tuple(net.get("dir", [1, 0, 0])), net.get("warp", 0.6), net.get("warp_len", 2.5),
+           net.get("stretch", 1.0), net.get("turb", 0.25))
+    cache = _CELLS.__dict__
+    hit = cache.get(key)                     # the same cells for a second feature (a dark line inside a vein)
+    if hit is None:
+        parts = [_cells(P[i:i + 16384], size, sd, net) for i in range(0, max(len(P), 1), 16384)]   # small blocks
+        hit = (np.concatenate([c[0] for c in parts]), np.concatenate([c[1] for c in parts]),        # stay in cache
+               [tuple(np.concatenate([c[2][e][k] for c in parts]) for k in range(3)) for e in range(3)])
+        if len(cache) >= 6:
+            cache.clear()
+        cache[key] = hit
+    return hit
+
+
 def _cells_rel(P, net, p, ends=False):
     """Veins along fractures. The stone broke into irregular pieces and the cracks between them filled with vein.
     dir and stretch shape the pieces: stretch below 1 flattens them across dir (layers lying across dir, so cracks
@@ -62,19 +89,8 @@ def _cells_rel(P, net, p, ends=False):
     over end mm instead of stopping dead. Every crack has its own width (vary)."""
     s = p["pattern_scale"]
     size = net["size"] * s
-    sd = int(net.get("seed", 0) * 1000) + int(p["seed"]) * 7919
-    fp = (len(P), P[0].tobytes(), P[len(P) // 2].tobytes(), P[-1].tobytes()) if len(P) else (0,)   # these points
-    key = (fp, size, sd, tuple(net.get("dir", [1, 0, 0])), net.get("warp", 0.6), net.get("warp_len", 2.5),
-           net.get("stretch", 1.0), net.get("turb", 0.25))
-    hit = _CELLS.get(key)                     # the same cells for a second feature (a dark line inside a vein)
-    if hit is None:
-        parts = [_cells(P[i:i + 16384], size, sd, net) for i in range(0, max(len(P), 1), 16384)]   # small blocks
-        hit = (np.concatenate([c[0] for c in parts]), np.concatenate([c[1] for c in parts]),        # stay in cache
-               [tuple(np.concatenate([c[2][e][k] for c in parts]) for k in range(3)) for e in range(3)])
-        if len(_CELLS) >= 6:
-            _CELLS.clear()
-        _CELLS[key] = hit
-    dist, dist3, edges = hit
+    sd = _cell_seed(net, p)
+    dist, dist3, edges = _cells_at(P, net, p)
     v = p.get("veins", 1.0)
     keep = net.get("keep", 1.0) * (0.35 + 0.65 * v)
     cross, vary = net.get("cross", 1.0), net.get("vary", 0.0)
@@ -111,7 +127,7 @@ def _printable(dist, half, net, ends=False):
     return (rel, thin) if ends else rel
 
 
-_CELLS = {}
+_CELLS = threading.local()                    # each thread keeps its own
 
 
 def _edge(a, b, sd):
@@ -119,6 +135,10 @@ def _edge(a, b, sd):
     e = (np.minimum(a, b) * 2654435761 + np.maximum(a, b) * 40503 + sd) % 4294967296
     e = (e ^ (e >> 15)) * 2246822519 % 4294967296
     return (e & 65535) / 65535.0, (e >> 16) / 65535.0
+
+
+_NEIGHBOURS = sorted(((x, y, z) for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1)),
+                     key=lambda o: o[0] ** 2 + o[1] ** 2 + o[2] ** 2)
 
 
 def _cells(P, size, sd, net):
@@ -142,24 +162,31 @@ def _cells(P, size, sd, net):
     F = [np.full(n, np.inf, np.float32) for _ in range(3)]          # the three nearest centres: squared distance,
     V = [np.zeros((n, 3), np.float32) for _ in range(3)]            # offset from the point
     I = [np.zeros(n, np.int64) for _ in range(3)]                   # and which piece
-    for ox in (-1, 0, 1):
-        for oy in (-1, 0, 1):
-            for oz in (-1, 0, 1):
-                h = _ihash(k[:, 0] + ox, k[:, 1] + oy, k[:, 2] + oz, sd)
-                o = np.stack([ox + 0.15 + 0.7 / 1023.0 * (h & 1023), oy + 0.15 + 0.7 / 1023.0 * ((h >> 10) & 1023),
-                              oz + 0.15 + 0.7 / 1023.0 * ((h >> 20) & 1023)], 1).astype(np.float32) - fr
-                d = np.einsum("ij,ij->i", o, o)
-                hit = np.flatnonzero(d < F[2])
-                dh, oh, hh = d[hit], o[hit], h[hit]
-                r = (dh < F[1][hit]).astype(int) + (dh < F[0][hit])            # how many places it moves up
-                for to in (2, 1, 0):                                            # shift the ones it passes, then put it in
-                    mv = r > 2 - to
-                    if to and mv.any():
-                        a = hit[mv]
-                        F[to][a], V[to][a], I[to][a] = F[to - 1][a], V[to - 1][a], I[to - 1][a]
-                    at = r == 2 - to
-                    a = hit[at]
-                    F[to][a], V[to][a], I[to][a] = dh[at], oh[at], hh[at]
+    lo = np.stack([o + 0.15 - fr for o in (-1, 0, 1)], 2)           # centres keep to the middle 0.7 of their lattice cell:
+    gap = np.maximum(np.maximum(lo, -(lo + 0.7)), 0).astype(np.float32) ** 2       # the least they can be away, per axis
+    for ox, oy, oz in _NEIGHBOURS:                                  # nearest lattice cells first, so most of the others
+        if ox or oy or oz:                                          # can be passed over: too far to be among the nearest
+            may = np.flatnonzero(gap[:, 0, ox + 1] + gap[:, 1, oy + 1] + gap[:, 2, oz + 1] < F[2] + 1e-6)
+            if not len(may):
+                continue
+        else:
+            may = np.arange(n)
+        kk, ff = k[may], fr[may]
+        h = _ihash(kk[:, 0] + ox, kk[:, 1] + oy, kk[:, 2] + oz, sd)
+        o = np.stack([ox + 0.15 + 0.7 / 1023.0 * (h & 1023), oy + 0.15 + 0.7 / 1023.0 * ((h >> 10) & 1023),
+                      oz + 0.15 + 0.7 / 1023.0 * ((h >> 20) & 1023)], 1).astype(np.float32) - ff
+        d = np.einsum("ij,ij->i", o, o)
+        sel = np.flatnonzero(d < F[2][may])
+        hit, dh, oh, hh = may[sel], d[sel], o[sel], h[sel]
+        r = (dh < F[1][hit]).astype(int) + (dh < F[0][hit])         # how many places it moves up
+        for to in (2, 1, 0):                                        # shift the ones it passes, then put it in
+            mv = r > 2 - to
+            if to and mv.any():
+                a = hit[mv]
+                F[to][a], V[to][a], I[to][a] = F[to - 1][a], V[to - 1][a], I[to - 1][a]
+            at = r == 2 - to
+            a = hit[at]
+            F[to][a], V[to][a], I[to][a] = dh[at], oh[at], hh[at]
 
     def across(a, b):
         """The line between centres a and b back in the stone's own space: its length factor and lean to the flow."""
@@ -259,33 +286,103 @@ def _clouds(P, p):
     return np.where(g > 0.06, g, 0.0)
 
 
-def _sink(P, f, p):
+def _sink(P, f, p, rels=None):
     """How far a soft vein has sunk into the stone at points P: 0 at the skin, 1 gone. It drifts slowly, so a vein
     surfaces, sinks and fades along its length instead of stopping, and it sinks where it narrows toward an end.
-    None if the recipe has no "sink"."""
+    None if the recipe has no "sink". rels: the feature's nets at P, if they are already worked out."""
     s = (f.get("feather") or {}).get("sink")
     if not s:
         return None
     L = p["pattern_scale"] * s.get("scale", 9.0)
     n = vn(P / L, s.get("seed", 17.0) + p["seed"]) + 0.3 * vn(P / (L * 0.4), s.get("seed", 17.0) + p["seed"] + 5.0)
     drift = np.clip((s.get("above", 0.15) - n) / s.get("soft", 0.5), 0, 1)
-    rels = [_rel(P, net, p, True) for net in f["nets"]]
+    rels = rels or [_rel(P, net, p, True) for net in f["nets"]]
     first = np.argmin([r for r, _ in rels], axis=0)                          # the vein each point belongs to
     return np.maximum(drift, np.choose(first, [t for _, t in rels]))
 
 
-def _pattern(P, p):
+PIECE = 65536              # points given to one processor core at a time
+
+
+def _pattern(P, p, on=None):
+    """_pattern_at for any number of points, shared out over the processor's cores."""
+    n = os.cpu_count() or 1
+    if n == 1 or len(P) <= PIECE:
+        return _pattern_at(P, p, on)
+    with ThreadPoolExecutor(min(n, 16)) as pool:
+        got = list(pool.map(lambda i: _pattern_at(P[i:i + PIECE], p, None if on is None else on[:, i:i + PIECE]),
+                            range(0, len(P), PIECE)))
+    join = lambda parts: None if parts[0] is None else np.concatenate(parts)      # noqa: E731
+    rels = [join([g[k] for g in got]) for k in range(len(p["features"]))]
+    return rels + [(join([g[-1][0] for g in got]), [join([g[-1][1][k] for g in got]) for k in range(len(p["features"]))])]
+
+
+def _near(P, p, r):
+    """For every net of every feature, and then the clouds: which points P may have one of its veins within r mm. A
+    quick look at a coarse grid, so each net is worked out only near its own veins. Errs on the side of yes."""
+    out = []
+    s, v = p["pattern_scale"], p.get("veins", 1.0)
+    for f in p["features"]:
+        rel = max([1.0] + [z["rel"][1] for z in f.get("zones", []) if p["halo"] or not z.get("halo")])
+        for net in f["nets"]:
+            half = max(net["width"] * s * p["width_scale"] * (1 + net.get("vary", 0.0)) * max(v, 1.0), net.get("min", 0.0) / 2)
+            t = rel * half + 2.5 * r                     # veins bend, so distances can change faster than you move
+            keep = net.get("keep", 1.0) * (0.35 + 0.65 * v)
+            if net.get("type") == "cells":
+                d, d3, (e, _, _) = _cells_at(P, net, p)
+                on = ((d < t) & (e[0] < keep * (net.get("cross", 1.0) + (1 - net.get("cross", 1.0)) * e[2] + 0.1))) | (d3 < t + 2.5 * r)
+            else:
+                on = _rel(P, dict(net, width=1.0 / (s * p["width_scale"]), vary=0.0, pinch=1.0, gate=None, min=0), p) * min(v, 1.0) < t
+            gate = net.get("gate")
+            if gate and not gate.get("lens"):
+                seed = gate["seed"] + p["seed"]
+                on &= vn(P / (gate["scale"] * s), seed) > gate["above"] - 3 * r / (gate["scale"] * s)
+            out.append(on)
+    c = p.get("clouds")
+    if c:
+        out.append(_clouds(P, dict(p, clouds=dict(c, above=c.get("above", 0.15) - 6 * r / (s * c.get("scale", 30.0) * 0.4)))) > 0)
+    return np.array(out)
+
+
+BLOCK = 4                  # voxels along the side of a block that is looked at, or skipped, as one
+
+
+def _rel_on(P, net, p, ends, on):
+    """_rel, worked out only at the points `on`; the rest are outside any vein of this net."""
+    if on is None or on.all():
+        return _rel(P, net, p, ends)
+    rel, thin = np.full(len(P), np.inf), np.zeros(len(P))
+    if on.any():
+        got = _rel(P[on], net, p, ends)
+        rel[on] = got[0] if ends else got
+        if ends:
+            thin[on] = got[1]
+    return (rel, thin) if ends else rel
+
+
+def _pattern_at(P, p, on=None):
     """The vein distance field of every feature at points P (the slow part; it doesn't depend on depth).
     Painting: keep clear narrows the veins with the strength (gone at full strength: the plain body). White widens
     veins lighter than the body and narrows darker ones, rich the other way round, so at full strength white gives
     the lightest part of the look and rich the darkest (Nero Marquina: white veins everywhere or plain black)."""
     from ..paint import KEY, fields
-    rels = [np.min([_rel(P, net, p) for net in f["nets"]], axis=0) for f in p["features"]]
-    cl = _clouds(P, p)
+    rels, sinks, k = [], [], 0
+    for f in p["features"]:
+        ends = bool((f.get("feather") or {}).get("sink"))
+        nets = [_rel_on(P, net, p, ends, None if on is None else on[k + i]) for i, net in enumerate(f["nets"])]
+        k += len(nets)
+        rels.append(np.min([n[0] for n in nets] if ends else nets, axis=0))
+        sinks.append(_sink(P, f, p, nets) if ends else None)
+    if on is None or not p.get("clouds") or on[k].all():
+        cl = _clouds(P, p)
+    else:
+        cl = np.zeros(len(P))
+        if on[k].any():
+            cl[on[k]] = _clouds(P[on[k]], p)
     if cl is not None and p.get(KEY):         # painting: keep clear and white fade the clouds, rich deepens them
         F = fields(P, p[KEY])
         cl = cl * (1 - np.clip(F[0] + F[1], 0, 1)) + F[2] * p["clouds"]["thick"]
-    rels.append((cl, [_sink(P, f, p) for f in p["features"]]))
+    rels.append((cl, sinks))
     if p.get(KEY):
         F = fields(P, p[KEY])
         if F.any():
@@ -376,8 +473,8 @@ def _assign(rels, tn, p, steep=None):
     return m
 
 
-def _layers(P, tn, p, steep=None):
-    return _assign(_pattern(P, p), tn, p, steep)
+def _layers(P, tn, p, steep=None, on=None):
+    return _assign(_pattern(P, p, on), tn, p, steep)
 
 
 def needed_depth(p):
@@ -465,6 +562,32 @@ def merge_small_pieces(mat, grid, p, log=print):
     del clear
 
 
+def _by_blocks(P, ii, tn, grid, p, steep):
+    """_layers, skipping blocks of voxels with no vein or cloud near them: those are just the body's own layers."""
+    from ..paint import KEY
+    if p.get(KEY):                            # painting can put veins anywhere
+        return _layers(P, tn, p, steep)
+    B = [i // BLOCK for i in ii]
+    lo = [int(b.min()) for b in B]
+    B = [b - o for b, o in zip(B, lo)]
+    seen = np.zeros([int(b.max()) + 1 for b in B], bool)
+    seen[tuple(B)] = True
+    at = np.argwhere(seen)
+    C = np.stack([a[0] + grid.h * ((at[:, k] + lo[k]) * BLOCK + (BLOCK - 1) / 2) for k, a in
+                  enumerate((grid.xs, grid.ys, grid.zs))], 1)
+    r = grid.h * BLOCK * 0.87
+    with ThreadPoolExecutor(min(os.cpu_count() or 1, 16)) as pool:
+        near = np.concatenate(list(pool.map(lambda i: _near(C[i:i + PIECE], p, r), range(0, len(C), PIECE))), 1)
+    number = np.zeros(seen.shape, np.int32)
+    number[seen] = np.arange(len(at))         # argwhere and this go through the blocks in the same order
+    block = number[tuple(B)]
+    some = near.any(0)[block]
+    m = _assign([(None, [])], tn, dict(p, features=[], clouds=None))
+    if some.any():
+        m[some] = _layers(P[some], tn[some], p, steep[some], near[:, block[some]])
+    return m
+
+
 def generate(model, grid, p, log=print):
     fill = CODE[p["body"]["fill"]]
     depth = min(p["depth"], needed_depth(p) + grid.h)
@@ -475,7 +598,7 @@ def generate(model, grid, p, log=print):
         ii = np.unravel_index(idx, grid.inside.shape)
         P = np.stack([grid.xs[ii[0]], grid.ys[ii[1]], grid.zs[ii[2]]], 1)
         tn = grid.t.ravel()[idx] + grid.h / 2      # voxel-centre depth: the convention the stone presets were tuned with
-        m = _layers(P, tn, p, _steepness(grid, idx))
+        m = _by_blocks(P, ii, tn, grid, p, _steepness(grid, idx))
         surf = (tn >= 0.3) & (tn < 0.45)
         counts += np.bincount(m[surf], minlength=5)[:5]
         mat.ravel()[idx] = m
