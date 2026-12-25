@@ -1974,13 +1974,23 @@ def selftest():
         importlib.import_module(m)
     from ..presets import list_presets
     from ..recipe import Recipe
+    from .worker import run as worker_run
     for p in list_presets().values():
         Recipe.load(p)
+    if (os.cpu_count() or 1) > 1:            # a worker process, and its own helpers for big models
+        w = Workers(lambda tag, msg: None)
+        try:
+            got = w._pool("make").submit(worker_run, "helpers", (), {}, "selftest").result(timeout=180)
+        finally:
+            w.shutdown()
+        if got != ("ok", True):
+            raise RuntimeError("helper processes don't start: %r" % (got,))
     return 0
 
 
 def main():
     if "--selftest" in sys.argv:
+        app = QApplication.instance() or QApplication(sys.argv[:1])       # noqa: F841  (the workers use a timer)
         try:
             return selftest()
         except Exception:

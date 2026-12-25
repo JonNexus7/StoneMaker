@@ -6,6 +6,7 @@ import sys
 from . import __version__
 from .presets import list_presets, load_preset
 from .threemf import LAYER_HEIGHTS
+from .cores import allow_processes
 from .recipe import Recipe, RecipeError, match_filaments
 
 
@@ -172,6 +173,8 @@ def build_parser():
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
+    if argv is None:                       # run as a program, not called from someone's script
+        allow_processes()
     try:
         return args.func(args)
     except (RecipeError, OSError, ValueError) as e:
