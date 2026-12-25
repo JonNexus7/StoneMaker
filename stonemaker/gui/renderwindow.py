@@ -77,8 +77,8 @@ class RenderWindow(QDialog):
         self.line.setFixedHeight(2 * self.line.fontMetrics().lineSpacing() + 4)     # steady while the text changes
         lay.addWidget(self.line)
         row = QHBoxLayout()
-        self.again = QPushButton("Render the current view")
-        self.again.setToolTip("Turn the model in the main window, then press this for a picture from there")
+        self.again = QPushButton("Render the main window's view")
+        self.again.setToolTip("For another angle: turn or zoom the model in the main window, then press this")
         self.again.clicked.connect(self.start)
         self.stop_btn = QPushButton("Stop")
         self.stop_btn.setToolTip("Stop here and keep the picture as it is")

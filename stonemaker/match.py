@@ -27,8 +27,8 @@ def reach(f, role):
 
 def measured(f):
     """True if the preview knows this filament from a coupon (its own measurement, or a built-in one)."""
-    from .preview import measured_optics
-    return bool(f.get("optics") or measured_optics(f.get("name")))
+    from .preview import measurement
+    return bool(measurement(f))
 
 
 def hides_under_white(engine, params):

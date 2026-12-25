@@ -202,6 +202,8 @@ class CalibrateDialog(QDialog):
             seen = white if white is not None else next(iter(row.measured.values()))
             back = seen[0]
             f = dict(self.win.tools[t - 1])
+            if "was" in f:                        # recoloured by hand
+                f["own_color"] = True
             f.pop("optics", None)                 # what the preview shows without a measurement of its own
             col0, k0 = filament_optics(f, role)
             use = QCheckBox("Tool %d" % t)
@@ -237,6 +239,7 @@ class CalibrateDialog(QDialog):
                 t = tools[pos][0]
                 own = (self.win.tools[t - 1].get("color") or "#FFFFFF") if pos == C.WHITE else None
                 self.win.tools[t - 1]["optics"] = C.optics_of(row, source, own)
+                self.win.tools[t - 1].pop("was", None)          # measured as it is now, whatever its colour was before
                 done.append(t)
         if not done:
             self.reject()

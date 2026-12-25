@@ -965,7 +965,8 @@ class MainWindow(QMainWindow):
             if isinstance(tools, list) and tools and all(isinstance(t, dict) for t in tools):
                 out = [dict({"name": t.get("name") or "", "color": t.get("color") or "#808080", "td": t.get("td"),
                              "loaded": t.get("loaded", True) is not False},
-                            **({"optics": t["optics"]} if _optics_ok(t.get("optics")) else {}))
+                            **({"optics": t["optics"]} if _optics_ok(t.get("optics")) else {}),
+                            **({"was": t["was"]} if isinstance(t.get("was"), str) else {}))
                        for t in tools][:16]
                 while len(out) < 4:                  # older lists could be shorter; the extra tools start empty
                     out.append({"name": "", "color": "#808080", "td": None, "loaded": False})
@@ -983,7 +984,11 @@ class MainWindow(QMainWindow):
         except (OSError, ValueError, TypeError, AttributeError):
             pass
         for key in self.SETUP_PRESET:
-            self.setups.setdefault(key, self._default_tools(key))
+            usual = {t["name"]: t["color"] for t in self._default_tools(key)}
+            for t in self.setups.setdefault(key, self._default_tools(key)):
+                old = usual.get(t["name"])           # recoloured before the app kept track of that
+                if t.get("optics") and "was" not in t and old and old.upper() != t["color"].upper():
+                    t["was"] = old
         self.setup_key = "jade"
         self._save_tools()
         return self.setups["jade"]
@@ -1021,7 +1026,9 @@ class MainWindow(QMainWindow):
             t = min(t, len(self.tools))
             tool = self.tools[t - 1]
             self.recipe.filaments[role] = {"slot": t, "name": tool["name"], "color": tool["color"], "td": tool["td"]}
-            if tool.get("optics"):                # measured from the user's calibration coupon: the preview uses it
+            if "was" in tool:                     # recoloured by hand: use that colour, not a measurement of the old one
+                self.recipe.filaments[role]["own_color"] = True
+            elif tool.get("optics"):              # measured from the user's calibration coupon: the preview uses it
                 self.recipe.filaments[role]["optics"] = tool["optics"]
             self.assignment[role] = (t, _warning(self.wanted[role], tool))
         used = getattr(self, "used", self.recipe.roles)
@@ -1073,7 +1080,7 @@ class MainWindow(QMainWindow):
                                                               w.setCursorPosition(0)))
             td.valueChanged.connect(lambda v, i=i: self._tool_set(i, "td", float(v) or None))
             lib.clicked.connect(lambda _=False, i=i: self.pick_from_library(i))
-            if tool.get("optics"):                 # measured: the preview doesn't use the TD, so show that instead
+            if tool.get("optics") and "was" not in tool:      # measured: the preview doesn't use the TD, so show that instead
                 td = QPushButton("Measured")
                 td.setStyleSheet("color:#1f6f43")
                 td.setToolTip("The preview uses this filament's colour and clarity as measured from your calibration "
@@ -1209,7 +1216,22 @@ class MainWindow(QMainWindow):
     def _tool_set(self, i, key, value):
         if self.tools[i].get(key) == value:
             return
-        self.tools[i][key] = value
+        tool = self.tools[i]
+        if key == "color":
+            from ..preview import measured_optics
+            if "was" in tool:
+                if value.upper() == tool["was"].upper():
+                    del tool["was"]
+                    self.log("Tool %d has its measured colour back, so its measurement is used again." % (i + 1))
+                    QTimer.singleShot(0, self._build_filaments)
+            elif tool.get("optics") or measured_optics(tool["name"]):
+                tool["was"] = tool["color"]
+                self.log("Tool %d has a new colour, so the measurement made with %s is set aside: the preview works from the "
+                         "new colour and the TD. Put %s back to use it again." % (i + 1, tool["was"], tool["was"]))
+                QTimer.singleShot(0, self._build_filaments)
+        tool[key] = value
+        if key == "name":
+            tool.pop("was", None)
         if key == "name" and self.tools[i].pop("optics", None):      # a different filament: the measurement was
             self.log("Tool %d's measurement was for another filament, so it's forgotten." % (i + 1))   # for the old one
             QTimer.singleShot(0, self.request_preview)
