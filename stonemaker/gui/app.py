@@ -171,6 +171,7 @@ def _test_dome():
 # ------------------------------------------------------------------ widgets
 HINT = ("Preview is approximate: it shows pattern, scale and roughly how deep and how white areas look. "
         "Judge final colours on a test print.")
+PAINT_HINT = "Drag to paint, Shift-drag to erase. Right-drag turns the view, Ctrl + wheel sizes the brush."
 STATUS_BUSY = "background:#fff4cc; color:#5a4500; padding:4px; font-weight:600;"
 STATUS_IDLE = "color:#666; padding:4px;"
 
@@ -766,10 +767,9 @@ class MainWindow(QMainWindow):
                                   "view; the wheel zooms.")
         self.paint_btn.toggled.connect(self._paint_mode)
         vbar.addWidget(self.paint_btn)
-        self.paint_row = QWidget()            # the brush controls, on a row of their own while painting
+        self.paint_row = QWidget()            # the brush controls: beside the line under the view while painting
         prow = QHBoxLayout(self.paint_row)
-        prow.setContentsMargins(6, 2, 6, 0)
-        prow.addStretch(1)
+        prow.setContentsMargins(6, 0, 6, 0)
         from ..paint import BRUSHES
         from .painting import TINTS
         from PySide6.QtGui import QPixmap
@@ -831,7 +831,6 @@ class MainWindow(QMainWindow):
             sc.activated.connect(lambda i=i: self._brush_key(i))
         vl.addLayout(vbar)
         self.paint_row.hide()
-        vl.addWidget(self.paint_row)
         self.plotter = QtInteractor(view_holder)
         self.plotter.set_background("#ececec")
         self._set_lights()
@@ -845,7 +844,12 @@ class MainWindow(QMainWindow):
         self.hint.setStyleSheet(STATUS_IDLE)
         self.hint.setFixedHeight(2 * self.hint.fontMetrics().lineSpacing() + 12)   # the same height either way
         self.view_status = self.hint
-        vl.addWidget(self.hint)
+        foot = QHBoxLayout()                  # one height with or without the brush controls, so painting never resizes the view
+        foot.setContentsMargins(0, 0, 0, 0)
+        foot.setSpacing(0)
+        foot.addWidget(self.hint, 1)
+        foot.addWidget(self.paint_row)
+        vl.addLayout(foot)
         right.addWidget(view_holder)
         self.log_view = QPlainTextEdit()
         self.log_view.setReadOnly(True)
@@ -1272,6 +1276,8 @@ class MainWindow(QMainWindow):
         self.strength_spin.setVisible(on)
         self.paint_clear_btn.setVisible(on)
         self.painter.set_on(on)
+        if self.view_status.styleSheet() == STATUS_IDLE:       # (not while it says what the app is busy with)
+            self._status_idle()
         if on:
             self.statusBar().showMessage("Painting: drag to paint with the chosen brush (C, W, R; E erases), Shift-drag to erase, "
                                          "Ctrl + wheel for the brush size, right-drag (or Alt + drag) to turn the view.")
@@ -1409,7 +1415,7 @@ class MainWindow(QMainWindow):
         self.set_model(_test_dome(), "Test dome (26 mm)")
 
     def _status_idle(self):
-        self.view_status.setText(HINT)
+        self.view_status.setText(PAINT_HINT if self.paint_btn.isChecked() else HINT)
         self.view_status.setStyleSheet(STATUS_IDLE)
 
     def set_model(self, path, label=None):
