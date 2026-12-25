@@ -16,7 +16,7 @@ from .preview import filament_optics
 from .voxel import load_model, voxelize
 
 SAMPLES = 2048             # light paths per pixel at most
-CLEAN = 5.0                # the picture is finished when its grain is down to this many of the 255 brightness steps
+CLEAN = 3.5                # the picture is finished when its grain is down to this many of the 255 brightness steps
 SKY, ZENITH, LAMP = 0.32, 0.26, 2.4      # the light: from all round, extra from overhead, and a large lamp for the shadow
 FLOOR = 0.6                # how much light the floor gives back (as in stone.cl)
 GAIN = 1.2                 # brightness of the picture: white stone comes out light, but not burnt out
@@ -210,6 +210,24 @@ def to_picture(light):
     return (255 * np.where(x <= 0.0031308, 12.92 * x, 1.055 * x ** (1 / 2.4) - 0.055) + 0.5).astype(np.uint8)
 
 
+def picture(light, count):
+    share = np.clip(light[..., 4:] / count, 0, 1)
+    return np.concatenate([to_picture(light[..., :3] / count), (255 * share + 0.5).astype(np.uint8)], -1)
+
+
+def contrast(im, power):
+    """The picture (as from render) in 3 channels, with a gamma curve on the stone alone: the floor and backdrop stay as they
+    are. It turns about the stone's brightest parts, so white stone stays white while everything darker deepens."""
+    rgb, stone = im[..., :3], im[..., 3]
+    if power == 1 or not (stone > 250).any():
+        return rgb.copy()
+    top = max(np.percentile(rgb[stone > 250].max(-1), 99), 1.0)
+    x = np.arange(256) / top
+    curve = top * np.where(x < 1, np.minimum(x, 1) ** power, x)
+    a = stone[..., None] / 255.0
+    return (curve[rgb] * a + rgb * (1 - a) + 0.5).astype(np.uint8)
+
+
 def grain(half, now):
     """How grainy a picture is, in brightness steps, from the same picture at half as many samples: the change between the
     two is as large as the grain that is left. Taken where it is grainiest, as a dark stone on a clean floor would hide it."""
@@ -221,9 +239,19 @@ def grain(half, now):
     return float(np.sqrt(np.percentile(tiles, 95)))
 
 
+def smooth(rgb, strength):
+    """Takes off the last faint grain. Kept to half of the grain's own size: that removes about half of it, while more
+    would wipe out faint veins and clouds along with it."""
+    try:
+        import cv2
+    except ImportError:
+        return rgb
+    return cv2.fastNlMeansDenoisingColored(np.ascontiguousarray(rgb), None, strength, strength, 3, 15)
+
+
 def render(model_path, recipe, camera, size, scale=1.0, voxel=None, layer=0.2, samples=SAMPLES, clean=CLEAN, stop=None, show=None,
            log=lambda *a: None, device=None, light_from="Left"):
-    """A picture (height, width, 3) of the stone. camera: (eye, target, up, vertical view angle in degrees) in the model's
+    """A picture (height, width, 4) of the stone: red, green, blue, and how much of each pixel is stone (0-255). camera: (eye, target, up, vertical view angle in degrees) in the model's
     coordinates; size: (width, height); samples: at most this many per pixel, fewer once the grain is below clean; stop: a file whose appearance ends the render early, keeping the picture so far;
     light_from: one of LIGHTS;
     show: called with (picture, samples done, samples wanted) now and then. Returns (picture, a line about how it went)."""
@@ -253,7 +281,7 @@ def render(model_path, recipe, camera, size, scale=1.0, voxel=None, layer=0.2, s
         tv = np.tan(np.radians(angle) / 2)
         key, strength, sky = lamp(fwd, right, light_from)
         cam = np.r_[eye, fwd, right, np.cross(right, fwd), tv * W / H, tv, key, strength, floor_light(key, strength, sky)].astype(np.float32)
-        light = np.zeros((H, W, 4), np.float32)
+        light = np.zeros((H, W, 5), np.float32)
         bufs = [cl.Buffer(ctx, ro, hostbuf=np.ascontiguousarray(a)) for a in (D, mat, optics(recipe), cam)]
         out = cl.Buffer(ctx, cl.mem_flags.READ_WRITE | cl.mem_flags.COPY_HOST_PTR, hostbuf=light)
         i32, f32 = np.int32, np.float32
@@ -261,7 +289,7 @@ def render(model_path, recipe, camera, size, scale=1.0, voxel=None, layer=0.2, s
                         i32(W), i32(H), i32(0), f32(SKY * sky), f32(ZENITH * sky), f32(0.25), f32(layer), f32(0), i32(-1), out)
         t0 = shown = time.time()
         rows, done = min(16, H), 0                    # Windows resets a graphics card that is busy for 2 s: small bites
-        halted, half, wanted, look = False, None, samples, 8
+        halted, half, wanted, look, g = False, None, samples, 8, None
         while done < wanted and not halted:
             kernel.set_arg(10, i32(done))
             y = 0
@@ -285,12 +313,12 @@ def render(model_path, recipe, camera, size, scale=1.0, voxel=None, layer=0.2, s
                 cl.enqueue_copy(q, light, out)
                 now = to_picture(light[..., :3] / done).astype(np.float32)
                 if half is not None:
-                    g = grain(half, now)
-                    wanted = min(samples, max(done, int(np.ceil(done * (g / clean) ** 2)))) if clean else samples
+                    g = grain(half, now) * done ** 0.5            # the grain of one sample: it falls with the root
+                    wanted = min(samples, max(done, int(np.ceil((g / clean) ** 2)))) if clean else samples
                 half, look = now, done * 2
             if show and (time.time() - shown > (1.0 if done < 16 else 3.0)) and done and not halted:
                 cl.enqueue_copy(q, light, out)
-                show(to_picture(light[..., :3] / done), done, wanted)
+                show(picture(light, done), done, wanted)
                 shown = time.time()
         cl.enqueue_copy(q, light, out)
     except cl.Error as e:
@@ -301,4 +329,7 @@ def render(model_path, recipe, camera, size, scale=1.0, voxel=None, layer=0.2, s
         count[:y] = done + 1                          # rows that got one more sample before the stop
     note = "%d samples in %.0f s on %s (%.0f million light steps a second)" % (done, el, dev.name.strip(), light[..., 3].sum() / el / 1e6)
     log(note)
-    return to_picture(light[..., :3] / count), note
+    im = picture(light, count)
+    if clean and g and done:
+        im = np.concatenate([smooth(im[..., :3], 0.5 * g / done ** 0.5), im[..., 3:]], -1)
+    return im, note

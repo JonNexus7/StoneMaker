@@ -60,8 +60,8 @@ def test_picture(tmp_path):
     shown = []
     im, note = render.render(_ball(tmp_path), load_preset("marble/nero-marquina"), VIEW, (48, 40), voxel=0.3, samples=4,
                              show=lambda *a: shown.append(a))
-    assert im.shape == (40, 48, 3) and "samples" in note
-    assert im[20, 24].mean() < im[1, 1].mean() - 40        # black stone on a pale backdrop
+    assert im.shape == (40, 48, 4) and im[12, 24, 3] == 255 and im[1, 1, 3] == 0 and "samples" in note
+    assert im[12, 24, :3].mean() < im[1, 1, :3].mean() - 40        # black stone on a pale backdrop
 
 
 def test_stop_keeps_what_there_is(tmp_path):
@@ -107,3 +107,13 @@ def test_depths_are_right_on_average():
     deep = h * (grid.inside & (grid.t >= 0.8)).sum(2)                    # how much lies below the layer
     want = n * h - (2.8 + 0.031 * x + 0.017 * y)[:, :, 0]
     assert np.abs((deep - want).reshape(25, 4, 25, 4).mean((1, 3))).max() < 0.045          # 0.086 without the staggering
+
+
+def test_contrast_leaves_the_background_alone():
+    im = np.zeros((20, 20, 4), np.uint8)
+    im[..., :3] = 200
+    im[5:15, 5:15] = (240, 240, 240, 255)
+    im[8:10, 8:10, :3] = 100
+    out = render.contrast(im, 1.7)
+    assert (out[0] == 200).all() and (out[6, 6] == 240).all() and (out[8, 8] < 70).all()
+    assert (render.contrast(im, 1.0) == im[..., :3]).all()

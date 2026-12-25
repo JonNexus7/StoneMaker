@@ -68,7 +68,8 @@ static float lamplight(const V *v, float3 p, float3 n, float4 key, R *r) {
     if (f <= 0 || d.z <= 0) return 0;
     return air(v, &p, d) == 0 ? key.w * (2.f / 9) * f : 0;
 }
-// sum: per pixel, the light in red, green and blue, and the number of light steps taken (to report the speed)
+// sum: per pixel, the light in red, green and blue, the light steps taken (to report the speed), and how often the camera
+// saw the stone rather than the floor or the backdrop
 __kernel void sample(__global const short *D, __global const uchar *M, int nx, int ny, int nz, float h,
                      __global const float *opt,            // [channel][material] (absorption, scattering) per mm
                      __constant float *cam,                // eye, forward, right, up; half the view's width and height at 1 mm;
@@ -94,6 +95,7 @@ __kernel void sample(__global const short *D, __global const uchar *M, int nx, i
             total += 1;
             if (!inside) {
                 int hit = air(&v, &p, d);
+                if (first && ch == 0 && hit == 1) sum[at * 5 + 4] += 1;
                 if (hit == 0) { L = first ? back : env(d, amb, sun, counted ? (float4)(key.xyz, 0) : key); break; }
                 if (hit == 2) {                            // the pale floor, which fades into the backdrop far away
                     if (first && U(&r) < smoothstep(.7f, 2.f, length(p - mid) / size)) { L = back; break; }
@@ -150,7 +152,7 @@ __kernel void sample(__global const short *D, __global const uchar *M, int nx, i
             int k = material(&v, p + ((float3)(U(&r), U(&r), U(&r)) - .5f) * h) - 1; float sa = opt[ch * 8 + k * 2], ss = opt[ch * 8 + k * 2 + 1], e = sa + ss;
             if (U(&r) * mj < e) { w *= ss / e; d = iso(&r); if (w < .05f) { if (U(&r) < .2f) w *= 5; else break; } }
         }
-        sum[at * 4 + ch] += w * L + lit;
+        sum[at * 5 + ch] += w * L + lit;
     }
-    sum[at * 4 + 3] += total;
+    sum[at * 5 + 3] += total;
 }

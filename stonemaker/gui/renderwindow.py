@@ -4,7 +4,6 @@ import tempfile
 import time
 from pathlib import Path
 
-import numpy as np
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import QDialog, QFileDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton, QSizePolicy, QVBoxLayout
@@ -29,16 +28,20 @@ class Picture(QLabel):
         self.light = im
         self.redraw()
 
+    def forget(self):
+        self.light = self.full = None
+        self.clear()
+
     def set_contrast(self, percent):
         self.power = 1 + 0.8 * percent / 100
         self.redraw()
 
     def redraw(self):
-        """The picture with the contrast applied: a gamma curve, which deepens the darks and keeps white white."""
+        """The picture with the contrast applied to the stone."""
         if self.light is None:
             return
-        curve = (255 * (np.arange(256) / 255) ** self.power + 0.5).astype(np.uint8)
-        im = curve[self.light].copy(order="C")
+        from ..render import contrast
+        im = contrast(self.light, self.power).copy(order="C")
         self.setStyleSheet("background:rgb(%d,%d,%d)" % tuple(int(v) for v in im[0].mean(0)))   # any space left blends in
         self.full = QPixmap.fromImage(QImage(im.data, im.shape[1], im.shape[0], 3 * im.shape[1], QImage.Format_RGB888).copy())
         self._fit()
@@ -100,7 +103,8 @@ class RenderWindow(QDialog):
         self.contrast = Slider(Qt.Horizontal)
         self.contrast.setRange(0, 100)
         self.contrast.setFixedWidth(140)
-        self.contrast.setToolTip("Changes the picture at once, without rendering again. 0 is the light as simulated.")
+        self.contrast.setToolTip("Deepens the stone's darker parts; the background stays as it is. Changes the picture at once, without "
+                                 "rendering again. 0 is the light as simulated.")
         self.contrast.valueChanged.connect(self.picture.set_contrast)
         self.contrast.valueChanged.connect(lambda v: win.settings.setValue("render/contrast", v))
         self.contrast.setValue(win.settings.value("render/contrast", 30, type=int))
@@ -158,6 +162,8 @@ class RenderWindow(QDialog):
         view = (tuple(cam.position), tuple(cam.focal_point), tuple(cam.up), float(cam.view_angle))
         if same_view and self.last_view is not None:
             view, size = self.last_view
+        else:
+            self.picture.forget()          # a new angle or a changed stone: don't leave the old picture up meanwhile
         self.last_view = view, size
         self.aspect = size[0] / size[1]
         self.stop_file = os.path.join(tempfile.gettempdir(), "stonemaker-stop-%d-%d" % (os.getpid(), time.monotonic_ns()))
