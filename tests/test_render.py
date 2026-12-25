@@ -1,0 +1,72 @@
+"""The renderer: filament optics from the preview's, the grid it works on, and (where OpenCL exists) a small picture."""
+import numpy as np
+import pytest
+
+from stonemaker import render
+from stonemaker.presets import list_presets, load_preset
+
+
+def test_formula_matches_the_coupon():
+    """Absorption and scattering fitted to the printed coupon with a full simulation, green channel."""
+    o = render.optics(load_preset("marble/statuary"))[1]
+    grey, white = o[3], o[2]
+    assert grey[0] == pytest.approx(0.313, rel=0.15) and grey[1] == pytest.approx(1.373, rel=0.15)
+    assert white[1] == pytest.approx(20.9, rel=0.05) and white[0] < 0.01
+
+
+def test_every_look_has_usable_optics():
+    for name in list_presets():
+        o = render.optics(load_preset(name))
+        assert o.shape == (3, 4, 2) and np.isfinite(o).all() and (o >= 0).all() and (o.sum(-1) > 0.01).all(), name
+
+
+def test_spread_only_fills_air():
+    m = np.zeros((9, 9, 9), np.uint8)
+    m[3:6, 3:6, 3:6] = 2
+    s = render.spread(m, 2)
+    assert (s[m > 0] == 2).all() and s[1, 4, 4] == 2 and s[0, 4, 4] == 0
+
+
+def test_distance_is_smooth_on_a_ball():
+    import manifold3d as mf
+    h, r = 0.4, 6.0
+    ball = mf.Manifold.sphere(r, 128)
+    x = (np.arange(40) + 0.5) * h - 8
+    q = np.sqrt(x[:, None, None] ** 2 + x[None, :, None] ** 2 + x[None, None, :] ** 2)
+    D = render.distance_field(ball, q < r, h, np.array([-8.0, -8, -8]), samples=200_000) / 4096
+    near = np.abs(q - r) < 0.7
+    assert np.abs(D - (r - q))[near].max() < 0.06
+
+
+def _ball(tmp_path):
+    import trimesh
+    f = tmp_path / "ball.stl"
+    trimesh.creation.icosphere(3, 6.0).export(f)
+    return str(f)
+
+
+def _device():
+    try:
+        return render.devices()[0]
+    except render.NoGraphicsCard as e:
+        pytest.skip(str(e))
+
+
+VIEW = ((0, -60, 25), (0, 0, 0), (0, 0, 1), 20.0)
+
+
+def test_picture(tmp_path):
+    _device()
+    shown = []
+    im, note = render.render(_ball(tmp_path), load_preset("marble/nero-marquina"), VIEW, (48, 40), voxel=0.3, samples=4,
+                             show=lambda *a: shown.append(a))
+    assert im.shape == (40, 48, 3) and "samples" in note
+    assert im[20, 24].mean() < im[1, 1].mean() - 40        # black stone on a pale backdrop
+
+
+def test_stop_keeps_what_there_is(tmp_path):
+    _device()
+    stop = tmp_path / "stop"
+    stop.touch()
+    im, note = render.render(_ball(tmp_path), load_preset("marble/nero-marquina"), VIEW, (48, 40), voxel=0.3, stop=str(stop))
+    assert im is None and note == ""

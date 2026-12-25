@@ -12,10 +12,11 @@ datas = [(p, "stonemaker/presets/" + os.path.basename(os.path.dirname(p)))
          for p in glob.glob(root + "/stonemaker/presets/*/*.json") + glob.glob(root + "/stonemaker/presets/*/*.jpg")]
 datas += [(p, "stonemaker/data") for p in glob.glob(root + "/stonemaker/data/*.json")]   # filament library snapshot
 datas += [(p, "stonemaker/data") for p in glob.glob(root + "/stonemaker/data/*.npz")]    # calibration coupon shapes
+datas += [(p, "stonemaker/data") for p in glob.glob(root + "/stonemaker/data/*.cl")]     # the renderer
 datas += [(root + "/stonemaker/gui/icon.png", "stonemaker/gui"), (root + "/stonemaker/gui/icon.ico", "stonemaker/gui")]
 datas += collect_data_files("trimesh") + collect_data_files("pyvista")
 hidden = ["stonemaker.engines.jade", "stonemaker.engines.marble", "stonemaker.engines.granite", "stonemaker.preview",
-          "stonemaker.pipeline", "stonemaker.coupon", "stonemaker.gui.calibrate", "vtkmodules.util.numpy_support"] + collect_submodules("pyvistaqt")
+          "stonemaker.pipeline", "stonemaker.coupon", "stonemaker.gui.calibrate", "stonemaker.gui.renderwindow", "stonemaker.render", "pyopencl", "vtkmodules.util.numpy_support"] + collect_submodules("pyvistaqt")
 # optional extras that trimesh, pyvista or scikit-image try to import but StoneMaker never needs
 excludes = ["tkinter", "IPython", "jupyter", "notebook", "pytest", "sklearn", "pandas",
             "imageio_ffmpeg", "cryptography", "torch", "shapely", "rtree", "pyglet", "sympy",

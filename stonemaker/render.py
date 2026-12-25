@@ -1,0 +1,224 @@
+"""A rendered picture of the printed stone: light followed through the actual layers of filament, on the graphics card.
+
+The preview guesses each point's colour from the layers straight beneath it. Here light enters the surface, scatters
+from speck to speck, crosses into other filaments, is partly absorbed, and leaves somewhere else, as in the print. The
+simulation (data/stone.cl, OpenCL) was fitted to photos of the printed calibration coupon, and checked against Monte
+Carlo eXtreme (mcx.space). It treats every part as solid plastic: infill is not modelled.
+"""
+import os
+import time
+from pathlib import Path
+
+import numpy as np
+
+from . import engines
+from .preview import filament_optics
+from .voxel import load_model, voxelize
+
+SAMPLES = 256              # light paths per pixel for a finished picture
+GAIN = 1.2                 # brightness of the picture: white stone comes out light, but not burnt out
+WHITE = 0.88               # the diffuse reflectance of thick white PLA, which measured colours are relative to
+# thick plastic's diffuse reflectance for its scattering share (scattering / (scattering + absorption)), simulated
+SHARE = np.array([0.0, 0.2, 0.4, 0.6, 0.7, 0.8, 0.88, 0.93, 0.96, 0.98, 0.99, 0.995, 0.998, 0.999, 0.9999, 1.0])
+REFL = np.array([0.0, 0.013, 0.0324, 0.0651, 0.0925, 0.1363, 0.1996, 0.2739, 0.3554, 0.4561, 0.55, 0.6321, 0.719, 0.7689,
+                 0.851, 0.8661])
+_READY = {}
+
+
+class NoGraphicsCard(OSError):
+    pass
+
+
+def scattering(color, k):
+    """(absorption, scattering) per mm, for each of red, green and blue, from the preview's optics: the linear colour a
+    filament tends to when thick, and k, how fast it hides what lies below. Light goes down and back up, so k is twice
+    the one-way loss of diffuse light, sqrt(3 a (a + s)). Whites lose almost nothing, so there scattering itself does the
+    hiding: 6 k matches the white measured on the coupon."""
+    share = np.interp(np.clip(np.asarray(color, float) * WHITE, REFL[0], REFL[-2]), REFL, SHARE)
+    k = np.minimum(np.asarray(k, float), 12.0)               # beyond this a 0.2 mm layer is opaque anyway
+    total = np.minimum(k / 2 / np.sqrt(3 * (1 - share)), 6 * k)
+    return np.stack([(1 - share) * total, share * total], -1)
+
+
+def optics(recipe):
+    """[channel][material code - 1] (absorption, scattering) per mm."""
+    roles = engines.get(recipe.engine).ROLES
+    return np.stack([scattering(*filament_optics(recipe.filaments[r], r)) for r in roles], 1).astype(np.float32)
+
+
+def devices():
+    """OpenCL devices, best first: graphics cards with the most memory, then anything else."""
+    try:
+        import pyopencl as cl
+    except ImportError as e:
+        raise NoGraphicsCard("Rendering needs OpenCL, which comes with the graphics card's driver (%s). Installing the latest "
+                             "driver from NVIDIA, AMD or Intel usually fixes this." % e) from None
+    found = []
+    try:
+        platforms = cl.get_platforms()
+    except cl.Error:
+        platforms = []
+    for pf in platforms:
+        try:
+            found += pf.get_devices()
+        except cl.Error:
+            pass
+    if not found:
+        raise NoGraphicsCard("No graphics card that can run OpenCL was found. Installing the latest driver from NVIDIA, AMD "
+                             "or Intel usually fixes this.")
+    return sorted(found, key=lambda d: (bool(d.type & cl.device_type.GPU), not d.host_unified_memory, d.global_mem_size), reverse=True)
+
+
+def voxel_size(model, target=60e6):
+    bb = np.asarray(model.bounding_box(), float)
+    return float(max(0.1, (np.prod(bb[3:] - bb[:3] + 2.0) / target) ** (1 / 3)))
+
+
+def distance_field(model, inside, h, origin, samples=1_500_000):
+    """Signed distance to the surface (inside positive) in 1/4096 mm. Near the surface it is measured to the real mesh, so
+    gentle slopes don't show the voxels as steps."""
+    import trimesh
+    import trimesh.sample
+    from scipy import ndimage as nd
+    from scipy.spatial import cKDTree
+    try:
+        from edt import edt
+    except ImportError:
+        edt = nd.distance_transform_edt
+    d = edt(inside) - edt(~inside)
+    d = np.where(d > 0, d - 0.5, d + 0.5).astype(np.float32)
+    d = nd.gaussian_filter(d, 1.0, truncate=2.5) * h
+    D = (np.clip(d, -7.9, 7.9) * 4096).astype(np.int16)
+    del d
+    m = model.to_mesh()
+    tm = trimesh.Trimesh(np.asarray(m.vert_properties)[:, :3], np.asarray(m.tri_verts), process=False)
+    P, f = trimesh.sample.sample_surface(tm, samples, seed=1)
+    N = tm.face_normals[f]
+    tree = cKDTree(P)
+    near = np.flatnonzero(np.abs(D.ravel()) < 2.6 * h * 4096)
+    flat = D.reshape(-1)
+    for i in range(0, len(near), 1_000_000):
+        idx = near[i:i + 1_000_000]
+        q = origin + (np.stack(np.unravel_index(idx, D.shape), 1) + 0.5) * h
+        _, j = tree.query(q, k=3, workers=-1)
+        s = -np.einsum("ijk,ijk->ij", q[:, None] - P[j], N[j]).mean(1)
+        old = flat[idx] / 4096.0
+        flat[idx] = (np.where(np.abs(s - old) < 1.5 * h, s, old) * 4096).astype(np.int16)
+    return D
+
+
+def spread(mat, n=3):
+    """Carry the skin's materials a few voxels outward, so every point just inside the smooth surface has one."""
+    for _ in range(n):
+        grown = mat.copy()
+        for ax in range(3):
+            a, b = [slice(None)] * 3, [slice(None)] * 3
+            a[ax], b[ax] = slice(1, None), slice(None, -1)
+            for to, fr in ((tuple(a), tuple(b)), (tuple(b), tuple(a))):
+                empty = mat[to] == 0
+                grown[to] = np.where(empty, np.maximum(grown[to], mat[fr]), grown[to])
+        mat = grown
+    return mat
+
+
+def prepare(model_path, recipe, scale=1.0, voxel=None, log=lambda *a: None, stop=None):
+    """The stone as the renderer needs it: materials and distance on a grid whose floor is z = 0. Remembered, so looking
+    at the same stone from another side is quick."""
+    key = (str(model_path), os.path.getmtime(model_path), scale, voxel, recipe.engine, repr(sorted(recipe.params.items(), key=str)))
+    if key in _READY:
+        return _READY[key]
+    eng = engines.get(recipe.engine)
+    p = recipe.params
+    log("Reading the model")
+    model = load_model(model_path, scale, log=log)
+    h = voxel or voxel_size(model)
+    grid = voxelize(model, h, bed_is_surface=p.get("bed_skin", True), nearest=eng.NEEDS_NEAREST, log=log)
+    if stop and os.path.exists(stop):
+        return None
+    log("Laying out the stone")
+    mat = eng.generate(model, grid, p, log=log)
+    k = int(np.argmax(grid.zs > model.bounding_box()[2]))
+    mat, inside = mat[:, :, k:].astype(np.uint8), grid.inside[:, :, k:].copy()
+    origin = np.array([grid.xs[0], grid.ys[0], grid.zs[k]]) - h / 2
+    del grid
+    log("Measuring the surface")
+    D = distance_field(model, inside, h, origin)
+    _READY.clear()
+    _READY[key] = (spread(mat), D, h, origin)
+    return _READY[key]
+
+
+def to_picture(light):
+    """Linear light to 8-bit sRGB."""
+    x = np.clip(light * GAIN, 0, 1)
+    return (255 * np.where(x <= 0.0031308, 12.92 * x, 1.055 * x ** (1 / 2.4) - 0.055) + 0.5).astype(np.uint8)
+
+
+def render(model_path, recipe, camera, size, scale=1.0, voxel=None, layer=0.2, samples=SAMPLES, stop=None, show=None,
+           log=lambda *a: None, device=None):
+    """A picture (height, width, 3) of the stone. camera: (eye, target, up, vertical view angle in degrees) in the model's
+    coordinates; size: (width, height); stop: a file whose appearance ends the render early, keeping the picture so far;
+    show: called with (picture, samples done, samples wanted) now and then. Returns (picture, a line about how it went)."""
+    dev = device or devices()[0]
+    import pyopencl as cl
+    ready = prepare(model_path, recipe, scale, voxel, log, stop)
+    if ready is None or (stop and os.path.exists(stop)):
+        return None, ""                               # stopped before there was a picture
+    mat, D, h, origin = ready
+    log("Rendering on %s" % dev.name.strip())
+    ctx = cl.Context([dev])
+    q = cl.CommandQueue(ctx)
+    try:
+        prg = cl.Program(ctx, (Path(__file__).parent / "data" / "stone.cl").read_text("utf-8"))
+        kernel = cl.Kernel(prg.build("-cl-fast-relaxed-math -cl-mad-enable"), "sample")
+        ro = cl.mem_flags.READ_ONLY | cl.mem_flags.COPY_HOST_PTR
+        W, H = int(size[0]), int(size[1])
+        eye, target, up, angle = camera
+        eye, target = np.asarray(eye, float) - origin, np.asarray(target, float) - origin
+        fwd = (target - eye) / np.linalg.norm(target - eye)
+        right = np.cross(fwd, up)
+        right /= np.linalg.norm(right)
+        tv = np.tan(np.radians(angle) / 2)
+        cam = np.r_[eye, fwd, right, np.cross(right, fwd), tv * W / H, tv].astype(np.float32)
+        light = np.zeros((H, W, 4), np.float32)
+        bufs = [cl.Buffer(ctx, ro, hostbuf=np.ascontiguousarray(a)) for a in (D, mat, optics(recipe), cam)]
+        out = cl.Buffer(ctx, cl.mem_flags.READ_WRITE | cl.mem_flags.COPY_HOST_PTR, hostbuf=light)
+        i32, f32 = np.int32, np.float32
+        kernel.set_args(bufs[0], bufs[1], i32(mat.shape[0]), i32(mat.shape[1]), i32(mat.shape[2]), f32(h), bufs[2], bufs[3],
+                        i32(W), i32(H), i32(0), f32(0.55), f32(1.0), f32(0.25), f32(layer), f32(0), i32(-1), out)
+        t0 = shown = time.time()
+        rows, done = min(16, H), 0                    # Windows resets a graphics card that is busy for 2 s: small bites
+        halted = False
+        while done < samples and not halted:
+            kernel.set_arg(10, i32(done))
+            y = 0
+            while y < H:
+                n = min(rows, H - y)
+                t = time.time()
+                cl.enqueue_nd_range_kernel(q, kernel, (W, n), None, global_work_offset=(0, y))
+                q.finish()
+                t = time.time() - t
+                y += n
+                if t > 0.3:
+                    rows = max(1, rows // 2)
+                elif t < 0.08 and rows < H:
+                    rows = min(H, rows * 2)
+                if stop and os.path.exists(stop):
+                    halted = True
+                    break
+            else:
+                done += 1
+            if show and (time.time() - shown > (1.0 if done < 16 else 3.0)) and done and not halted:
+                cl.enqueue_copy(q, light, out)
+                show(to_picture(light[..., :3] / done), done, samples)
+                shown = time.time()
+        cl.enqueue_copy(q, light, out)
+    except cl.Error as e:
+        raise OSError("The graphics card couldn't finish the render (%s)." % str(e).splitlines()[0]) from None
+    el = max(time.time() - t0, 1e-3)
+    count = np.full((H, 1, 1), max(done, 1), np.float32)
+    if halted:
+        count[:y] = done + 1                          # rows that got one more sample before the stop
+    note = "%d samples in %.0f s on %s (%.0f million light steps a second)" % (done, el, dev.name.strip(), light[..., 3].sum() / el / 1e6)
+    log(note)
+    return to_picture(light[..., :3] / count), note

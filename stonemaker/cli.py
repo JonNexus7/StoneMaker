@@ -113,6 +113,14 @@ def cmd_filaments(args):
     return 0
 
 
+def cmd_graphics(args):
+    """List what the app's Render button could run on."""
+    from .render import devices
+    for i, d in enumerate(devices()):
+        print("%s %s (%.1f GB, %d units)" % ("*" if i == 0 else " ", d.name.strip(), d.global_mem_size / 2 ** 30, d.max_compute_units))
+    return 0
+
+
 def build_parser():
     ap = argparse.ArgumentParser(prog="stonemaker", description="Layered-filament jade, marble and granite looks for multi-tool printers.")
     ap.add_argument("--version", action="version", version="StoneMaker " + __version__)
@@ -163,6 +171,9 @@ def build_parser():
     p.add_argument("--limit", type=int, default=40)
     p.add_argument("--out", help="update: where to save (default: your StoneMaker data folder)")
     p.set_defaults(func=cmd_filaments)
+
+    p = sub.add_parser("graphics", help="list the graphics cards the app's Render button can use (* is the one it picks)")
+    p.set_defaults(func=cmd_graphics)
 
     p = sub.add_parser("match", help="suggest which of your filaments to use for each role of a recipe")
     source(p)

@@ -30,6 +30,14 @@ jobs:
       - run: pyinstaller --noconfirm packaging/stonemaker.spec
       - name: Check the command line works when bundled
         run: dist\StoneMaker\stonemaker-cli.exe presets
+      # the build machine has no graphics card, so "No graphics card" is the right answer; a missing module is not
+      - name: Check the renderer's library is bundled
+        shell: pwsh
+        run: |
+          $out = dist\StoneMaker\stonemaker-cli.exe graphics 2>&1 | Out-String
+          Write-Host $out
+          if ($out -match "No module|Traceback") { exit 1 }
+          exit 0
       - name: Check the app starts when bundled (loads every module it needs)
         shell: pwsh
         run: |

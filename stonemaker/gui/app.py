@@ -747,6 +747,14 @@ class MainWindow(QMainWindow):
             b.setFocusPolicy(Qt.NoFocus)
             b.toggled.connect(lambda on, k=key: (self.settings.setValue(k, on), self.redraw()))
             vbar.addWidget(b)
+        self.render_btn = QPushButton("Render…")
+        self.render_btn.setToolTip("A realistic picture from this angle: light is followed through the layers of filament on "
+                                   "the graphics card. Getting a new look ready takes a minute or so for a big model; after "
+                                   "that, other angles start quickly.")
+        self.render_btn.setFixedHeight(26)
+        self.render_btn.setFocusPolicy(Qt.NoFocus)
+        self.render_btn.clicked.connect(self.open_render)
+        vbar.addWidget(self.render_btn)
         self.paint_btn = QPushButton("Paint")
         self.paint_btn.setCheckable(True)
         self.paint_btn.setFixedHeight(26)
@@ -1800,11 +1808,26 @@ class MainWindow(QMainWindow):
         self._make_reset()
         self.idle("Make 3MF cancelled")
 
+    def open_render(self):
+        if not self.model_path or self.display is None:
+            QMessageBox.information(self, APP, "Open a model first.")
+            return
+        from .renderwindow import RenderWindow
+        if getattr(self, "render_window", None) is None:
+            self.render_window = RenderWindow(self)
+        self.render_window.show()
+        self.render_window.raise_()
+        self.render_window.start()
+
     # ---------- misc
     def log(self, msg):
         self.log_view.appendPlainText(msg)
 
     def _worker_log(self, tag, msg):
+        if tag == "render":
+            if getattr(self, "render_window", None) is not None:
+                self.render_window.progress(msg)
+            return
         if tag == "library":
             dlg = getattr(self, "library_dialog", None)
             if dlg is not None and dlg.isVisible():
@@ -1968,7 +1991,7 @@ def use_light_theme(app):
 def selftest():
     """Import everything the app loads lazily, so a bundled build that is missing a module fails here (exit 1)."""
     import importlib
-    for m in ("stonemaker.gui.viewcube", "stonemaker.gui.worker", "stonemaker.preview", "stonemaker.pipeline",
+    for m in ("stonemaker.gui.viewcube", "stonemaker.gui.worker", "stonemaker.gui.renderwindow", "stonemaker.render", "stonemaker.preview", "stonemaker.pipeline",
               "stonemaker.filamentdb", "pyvista", "pyvistaqt", "manifold3d", "skimage.measure", "scipy.ndimage",
               "trimesh", "vtkmodules.vtkRenderingOpenGL2", "networkx", "lxml.etree", "edt"):
         importlib.import_module(m)
