@@ -135,3 +135,14 @@ def test_contrast_leaves_the_background_alone():
     out = render.contrast(im, 1.7)
     assert (out[0] == 200).all() and (out[6, 6] == 240).all() and (out[8, 8] < 70).all()
     assert (render.contrast(im, 1.0) == im[..., :3]).all()
+
+
+def test_smoothing_leaves_no_rings():
+    """A soft shadow with a little grain: cleaned, it must still change gradually, not in steps of a whole level."""
+    pytest.importorskip("cv2")
+    true = np.tile(np.linspace(180, 186, 600), (200, 1))[..., None] * np.ones(3)
+    raw = np.clip(true + np.random.default_rng(2).normal(0, 2, (200, 600, 1)), 0, 255).astype(np.uint8)
+    out = render.smooth(raw, 1.0).astype(float)
+    assert out.std(0).mean() < raw.std(0).mean() * 0.7
+    off = (out - (true - 0.5)).mean((0, 2))
+    assert np.abs(np.convolve(off, np.ones(20) / 20, "valid")).max() < 0.3

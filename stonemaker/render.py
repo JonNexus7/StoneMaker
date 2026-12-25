@@ -270,7 +270,12 @@ def smooth(rgb, strength):
         import cv2
     except ImportError:
         return rgb
-    return cv2.fastNlMeansDenoisingColored(np.ascontiguousarray(rgb), None, strength, strength, 3, 15)
+    clean = cv2.fastNlMeansDenoisingColored(np.ascontiguousarray(rgb), None, strength, strength, 3, 15).astype(np.float32)
+    # It works in whole brightness steps, which draws rings in a soft shadow. So put back the gentle change it rounded away,
+    # and round with a trace of noise.
+    clean += cv2.GaussianBlur(rgb.astype(np.float32) - clean, (0, 0), 6)
+    dice = np.random.default_rng(1).random(rgb.shape[:2], np.float32)[..., None]
+    return np.clip(clean + dice, 0, 255).astype(np.uint8)
 
 
 def render(model_path, recipe, camera, size, scale=1.0, voxel=None, layer=0.2, samples=SAMPLES, clean=CLEAN, stop=None, show=None,
