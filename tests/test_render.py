@@ -29,13 +29,31 @@ def test_spread_only_fills_air():
 
 def test_distance_is_smooth_on_a_ball():
     import manifold3d as mf
-    h, r = 0.4, 6.0
-    ball = mf.Manifold.sphere(r, 128)
-    x = (np.arange(40) + 0.5) * h - 8
-    q = np.sqrt(x[:, None, None] ** 2 + x[None, :, None] ** 2 + x[None, None, :] ** 2)
-    D = render.distance_field(ball, q < r, h, np.array([-8.0, -8, -8]), samples=200_000) / 4096
-    near = np.abs(q - r) < 0.7
-    assert np.abs(D - (r - q))[near].max() < 0.06
+
+    from stonemaker.voxel import voxelize
+    h, r = 0.3, 6.0
+    for bed in (True, False):
+        g = voxelize(mf.Manifold.sphere(r, 128), h, bed_is_surface=bed, nearest=False, log=lambda *a: None)
+        o = np.array([g.xs[0], g.ys[0], g.zs[0]]) - h / 2
+        D = render.distance_field(mf.Manifold.sphere(r, 128), g, o, samples=200_000) / 4096
+        q = np.sqrt(g.xs[:, None, None] ** 2 + g.ys[None, :, None] ** 2 + g.zs[None, None, :] ** 2)
+        near = np.abs(q - r) < 0.45
+        assert np.abs(D - (r - q))[near].max() < 0.06
+        assert (-D <= q - r + 0.06)[q > r].all()            # never claims more free space than there is
+        assert ((D > 0) == (q < r))[np.abs(q - r) > 0.06].all()
+
+
+def test_another_look_keeps_the_shape(tmp_path):
+    f = _ball(tmp_path)
+    a = render.prepare(f, load_preset("marble/nero-marquina"), voxel=0.3)
+    assert "surface" in render._TOOK
+    b = render.prepare(f, load_preset("marble/statuary"), voxel=0.3)
+    assert list(render._TOOK) == ["stone"]
+    render._SHAPE.clear()
+    fresh = render.prepare(f, load_preset("marble/bardiglio"), voxel=0.3)
+    render.prepare(f, load_preset("marble/statuary"), voxel=0.3)
+    again = render.prepare(f, load_preset("marble/bardiglio"), voxel=0.3)     # using a shape twice doesn't change it
+    assert (fresh[0] == again[0]).all() and (a[0] != b[0]).any()
 
 
 def _ball(tmp_path):

@@ -25,7 +25,9 @@ WHITE = 0.88               # the diffuse reflectance of thick white PLA, which m
 SHARE = np.array([0.0, 0.2, 0.4, 0.6, 0.7, 0.8, 0.88, 0.93, 0.96, 0.98, 0.99, 0.995, 0.998, 0.999, 0.9999, 1.0])
 REFL = np.array([0.0, 0.013, 0.0324, 0.0651, 0.0925, 0.1363, 0.1996, 0.2739, 0.3554, 0.4561, 0.55, 0.6321, 0.719, 0.7689,
                  0.851, 0.8661])
-_READY = {}
+_READY = {}                # the last stone prepared,
+_SHAPE = {}                # the last shape,
+_TOOK = {}                 # and how long each part took
 _SIZES = {}
 
 
@@ -78,20 +80,27 @@ def voxel_size(model, target=60e6):
     return float(max(0.1, (np.prod(bb[3:] - bb[:3] + 2.0) / target) ** (1 / 3)))
 
 
-def distance_field(model, inside, h, origin, samples=1_500_000):
-    """Signed distance to the surface (inside positive) in 1/4096 mm. Near the surface it is measured to the real mesh, so
-    gentle slopes don't show the voxels as steps."""
+def distance_field(model, grid, origin, samples=1_500_000):
+    """Signed distance to the surface (inside positive) in 1/4096 mm. Within a few voxels of the surface it is measured to
+    the real mesh, so gentle slopes don't show the voxels as steps. Deeper in, it is the grid's own depth. Further out it only
+    tells a ray how far it can safely jump, so it comes from a grid four times as coarse."""
     import trimesh
     import trimesh.sample
     from scipy import ndimage as nd
     from scipy.spatial import cKDTree
-    try:
-        from edt import edt
-    except ImportError:
-        edt = nd.distance_transform_edt
-    d = edt(inside) - edt(~inside)
-    d = np.where(d > 0, d - 0.5, d + 0.5).astype(np.float32)
-    d = nd.gaussian_filter(d, 1.0, truncate=2.5) * h
+    from .voxel import _depth
+    h, inside = grid.h, grid.inside
+    pad = [(0, -n % 4) for n in inside.shape]
+    c = np.pad(inside, pad).reshape(
+        [v for n, p in zip(inside.shape, pad) for v in ((n + p[1]) // 4, 4)]).any((1, 3, 5))
+    c = np.pad(~c, 1, constant_values=True)
+    far = np.maximum((_depth(c, 4 * h)[1:-1, 1:-1, 1:-1] - 7 * h), 1.9 * h).astype(np.float32)
+    far = np.minimum(far, 7.9)
+    nx, ny, nz = inside.shape
+    d = -far.repeat(4, 0)[:nx].repeat(4, 1)[:, :ny].repeat(4, 2)[:, :, :nz]
+    np.copyto(d, grid.t, where=inside)
+    d = nd.gaussian_filter(d, 1.0, truncate=2.5)
+    np.minimum(d, -1.9 * h, out=d, where=~inside)
     D = (np.clip(d, -7.9, 7.9) * 4096).astype(np.int16)
     del d
     m = model.to_mesh()
@@ -99,15 +108,16 @@ def distance_field(model, inside, h, origin, samples=1_500_000):
     P, f = trimesh.sample.sample_surface(tm, samples, seed=1)
     N = tm.face_normals[f]
     tree = cKDTree(P)
-    near = np.flatnonzero(np.abs(D.ravel()) < 2.6 * h * 4096)
-    flat = D.reshape(-1)
+    band = nd.binary_dilation(inside, iterations=3) & ~nd.binary_erosion(inside, iterations=3)
+    near = np.flatnonzero(band.ravel())
+    flat, solid = D.reshape(-1), inside.reshape(-1)
     for i in range(0, len(near), 1_000_000):
         idx = near[i:i + 1_000_000]
         q = origin + (np.stack(np.unravel_index(idx, D.shape), 1) + 0.5) * h
-        _, j = tree.query(q, k=3, workers=-1)
-        s = -np.einsum("ijk,ijk->ij", q[:, None] - P[j], N[j]).mean(1)
-        old = flat[idx] / 4096.0
-        flat[idx] = (np.where(np.abs(s - old) < 1.5 * h, s, old) * 4096).astype(np.int16)
+        r, j = tree.query(q, k=3, workers=-1)
+        s = -np.einsum("ijk,ijk->ij", q[:, None] - P[j], N[j]).mean(1)       # to the planes of the nearest bits of surface
+        rough = np.where(solid[idx], r[:, 0], -r[:, 0])
+        flat[idx] = (np.where(np.abs(s - rough) < 1.5 * h, s, rough) * 4096).astype(np.int16)
     return D
 
 
@@ -148,34 +158,48 @@ def _tallest(model_path, scale):
     return _SIZES[key] * scale
 
 
+def _shape(model_path, scale, voxel, bed, nearest, log, stop):
+    """The model on its grid, and the distances to its surface. Remembered: it is the same for every look."""
+    key = (str(model_path), os.path.getmtime(model_path), scale, voxel, bed, nearest)
+    if key not in _SHAPE:
+        _SHAPE.clear()                                # before making the new one: they are large
+        t = time.time()
+        log("Reading the model")
+        model = load_model(model_path, scale, log=log)
+        h = voxel_size(model, voxel[1]) if isinstance(voxel, tuple) else voxel or voxel_size(model)
+        grid = voxelize(model, h, bed_is_surface=bed, nearest=nearest, log=log)
+        if stop and os.path.exists(stop):
+            return None
+        _TOOK["model"], t = time.time() - t, time.time()
+        log("Measuring the surface")
+        origin = np.array([grid.xs[0], grid.ys[0], grid.zs[0]]) - h / 2
+        D = distance_field(model, grid, origin)
+        _TOOK["surface"] = time.time() - t
+        _SHAPE[key] = model, grid, D, origin
+    return _SHAPE[key]
+
+
 def prepare(model_path, recipe, scale=1.0, voxel=None, log=lambda *a: None, stop=None):
     """The stone as the renderer needs it: materials and distance on a grid whose floor is z = 0. Remembered, so looking
     at the same stone from another side is quick."""
     key = (str(model_path), os.path.getmtime(model_path), scale, voxel, recipe.engine, repr(sorted(recipe.params.items(), key=str)))
+    _TOOK.clear()
     if key in _READY:
         return _READY[key]
+    _READY.clear()
     eng = engines.get(recipe.engine)
     p = recipe.params
-    log("Reading the model")
-    model = load_model(model_path, scale, log=log)
-    h = voxel_size(model, voxel[1]) if isinstance(voxel, tuple) else voxel or voxel_size(model)
-    grid = voxelize(model, h, bed_is_surface=p.get("bed_skin", True), nearest=eng.NEEDS_NEAREST, log=log)
-    if stop and os.path.exists(stop):
+    shape = _shape(model_path, scale, voxel, p.get("bed_skin", True), eng.NEEDS_NEAREST, log, stop)
+    if shape is None or (stop and os.path.exists(stop)):
         return None
-    log("Measuring the surface")
-    origin = np.array([grid.xs[0], grid.ys[0], grid.zs[0]]) - h / 2
-    D = distance_field(model, grid.inside, h, origin)
-    smooth_depth(grid, D, 0.0 if recipe.engine == "jade" else h / 2 - 0.05)
-    if stop and os.path.exists(stop):
-        return None
+    model, grid, D, origin = shape
+    h, t = grid.h, time.time()
     log("Laying out the stone")
+    smooth_depth(grid, D, 0.0 if recipe.engine == "jade" else h / 2 - 0.05)
     mat = eng.generate(model, grid, p, log=log)
     k = int(np.argmax(grid.zs > model.bounding_box()[2]))
-    mat, D = mat[:, :, k:].astype(np.uint8), D[:, :, k:].copy()
-    origin[2] = grid.zs[k] - h / 2
-    del grid
-    _READY.clear()
-    _READY[key] = (spread(mat), D, h, origin)
+    _READY[key] = (spread(mat[:, :, k:].astype(np.uint8)), D[:, :, k:], h, origin + np.array([0, 0, k * h]))
+    _TOOK["stone"] = time.time() - t
     return _READY[key]
 
 
@@ -328,6 +352,8 @@ def render(model_path, recipe, camera, size, scale=1.0, voxel=None, layer=0.2, s
     if halted:
         count[:y] = done + 1                          # rows that got one more sample before the stop
     note = "%d samples in %.0f s on %s (%.0f million light steps a second)" % (done, el, dev.name.strip(), light[..., 3].sum() / el / 1e6)
+    if _TOOK:
+        note += ". Before that: " + ", ".join("%s %.0f s" % (k, v) for k, v in _TOOK.items())
     log(note)
     im = picture(light, count)
     if clean and g and done:
