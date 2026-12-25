@@ -163,3 +163,24 @@ def test_statuary_veins_sink_instead_of_stopping():
     assert grey[on & (sink < 0.4)].mean() > 0.95
     deep = M._layers(P, np.full(len(P), top + 0.95), p, np.ones(len(P))) == M.CODE["accent"]
     assert deep[on & (sink > 0.6) & (sink < 0.95)].mean() > 0.5
+
+
+@pytest.mark.parametrize("name", ["statuary", "calacatta", "bardiglio"])
+def test_skipping_empty_stone_changes_nothing(name):
+    """Large models: each set of veins is only worked out near its own veins. The result has to be the same."""
+    import trimesh
+    from stonemaker.engines import marble as M
+    from stonemaker.pipeline import load_model
+    from stonemaker.voxel import band_chunks, voxelize
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        trimesh.creation.icosphere(subdivisions=4, radius=11).export(d + "/b.stl")
+        model = load_model(d + "/b.stl", 1.0, log=lambda *a: None)
+    g = voxelize(model, 0.15, bed_is_surface=True, nearest=False, log=lambda *a: None)
+    p = load_preset("marble/" + name).params
+    idx = next(iter(band_chunks(g, M.needed_depth(p), 10 ** 7)))
+    ii = np.unravel_index(idx, g.inside.shape)
+    P = np.stack([g.xs[ii[0]], g.ys[ii[1]], g.zs[ii[2]]], 1)
+    tn, steep = g.t.ravel()[idx] + g.h / 2, M._steepness(g, idx)
+    quick, full = M._by_blocks(P, ii, tn, g, p, steep), M._layers(P, tn, p, steep)
+    assert (quick != full).mean() < 1e-5

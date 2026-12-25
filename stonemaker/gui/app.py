@@ -60,6 +60,28 @@ ROLE_HELP = {
 
 
 # ------------------------------------------------------------------ background work
+class _NoWheel:
+    """The wheel scrolls the panel; it never changes the box or slider that happens to be under the mouse."""
+    def wheelEvent(self, event):
+        event.ignore()
+
+
+class ComboBox(_NoWheel, QComboBox):
+    pass
+
+
+class DoubleSpinBox(_NoWheel, QDoubleSpinBox):
+    pass
+
+
+class SpinBox(_NoWheel, QSpinBox):
+    pass
+
+
+class Slider(_NoWheel, QSlider):
+    pass
+
+
 class Workers:
     """Two single-process pools (preview, make) so heavy maths never blocks the window, and a crash
     or out-of-memory in a worker can't take the app down. Results are picked up by a timer."""
@@ -171,9 +193,9 @@ class NumberRow(QWidget):
             self.toggle.setChecked(value is not None)
             self.toggle.toggled.connect(self._toggled)
             lay.addWidget(self.toggle)
-        self.slider = QSlider(Qt.Horizontal)
+        self.slider = Slider(Qt.Horizontal)
         self.slider.setRange(0, 1000)
-        self.spin = QSpinBox() if self.is_int else QDoubleSpinBox()
+        self.spin = SpinBox() if self.is_int else DoubleSpinBox()
         self.spin.setRange(lo, hi)
         if not self.is_int:
             self.spin.setDecimals(2)
@@ -580,7 +602,7 @@ class MainWindow(QMainWindow):
         self.model_label = QLabel("No model yet")
         self.model_label.setWordWrap(True)
         pf.addRow(self.model_label)
-        self.scale_spin = QDoubleSpinBox()
+        self.scale_spin = DoubleSpinBox()
         self.scale_spin.setRange(1, 1000)
         self.scale_spin.setValue(100)
         self.scale_spin.setSuffix(" %")
@@ -588,7 +610,7 @@ class MainWindow(QMainWindow):
         pf.addRow("Scale", self.scale_spin)
         self.size_label = QLabel("")
         pf.addRow("Size", self.size_label)
-        self.voxel_spin = QDoubleSpinBox()
+        self.voxel_spin = DoubleSpinBox()
         self.voxel_spin.setRange(0.0, 0.3)
         self.voxel_spin.setSingleStep(0.01)
         self.voxel_spin.setDecimals(2)
@@ -597,7 +619,7 @@ class MainWindow(QMainWindow):
         self.voxel_spin.setToolTip("Grid size for Make 3MF. Automatic is 0.1 mm (0.12 mm for big jade models). "
                                    "Larger is faster and uses less memory but loses fine detail.")
         pf.addRow("Detail (Make 3MF)", self.voxel_spin)
-        self.layer_box = QComboBox()
+        self.layer_box = ComboBox()
         for x in LAYER_HEIGHTS:
             self.layer_box.addItem("%.2f mm%s" % (x, " (standard)" if x == LAYER else ""), x)
         try:
@@ -618,7 +640,7 @@ class MainWindow(QMainWindow):
 
         look = QGroupBox("2   Look")
         f = QFormLayout(look)
-        self.preset_box = QComboBox()
+        self.preset_box = ComboBox()
         for name, path in self.presets.items():
             r = Recipe.load(path)
             label = "%s  (%s)" % (r.name, name.split("/")[0]) + ("  draft" if r.status == "draft" else "")
@@ -743,7 +765,7 @@ class MainWindow(QMainWindow):
         from ..paint import BRUSHES
         from .painting import TINTS
         from PySide6.QtGui import QPixmap
-        self.brush_box = QComboBox()
+        self.brush_box = ComboBox()
         for name, tint in zip(BRUSHES, TINTS):
             pm = QPixmap(12, 12)
             pm.fill(QColor(*[int(v) for v in tint]))
@@ -761,7 +783,7 @@ class MainWindow(QMainWindow):
         self.brush_box.hide()
         prow.addWidget(self.brush_box)
         self.brush_box.currentIndexChanged.connect(lambda i: self.painter.refresh_ring())
-        self.brush_spin = QDoubleSpinBox()
+        self.brush_spin = DoubleSpinBox()
         self.brush_spin.setRange(0.5, 50)
         self.brush_spin.setDecimals(1)
         self.brush_spin.setSuffix(" mm")
@@ -770,7 +792,7 @@ class MainWindow(QMainWindow):
         self.brush_spin.setFixedHeight(26)
         self.brush_spin.hide()
         prow.addWidget(self.brush_spin)
-        self.strength_spin = QSpinBox()
+        self.strength_spin = SpinBox()
         self.strength_spin.setRange(10, 100)
         self.strength_spin.setSingleStep(10)
         self.strength_spin.setValue(100)
@@ -1025,7 +1047,7 @@ class MainWindow(QMainWindow):
             name.setPlaceholderText("Filament name")
             name.setToolTip(tool["name"])
             name.setCursorPosition(0)              # show the start of a long name, not its end
-            td = QDoubleSpinBox()
+            td = DoubleSpinBox()
             td.setRange(0, 100)
             td.setDecimals(1)
             td.setSpecialValueText("TD ?")
@@ -1052,7 +1074,7 @@ class MainWindow(QMainWindow):
                     w.setEnabled(on)
             self.tool_widgets.append((col, name, td))
         r = len(self.tools) + 1
-        cnt = QSpinBox()
+        cnt = SpinBox()
         cnt.setRange(1, 16)
         cnt.setValue(len(self.tools))
         cnt.setPrefix("Tools: ")
@@ -1087,7 +1109,7 @@ class MainWindow(QMainWindow):
                 g.addWidget(note, r, 1, 1, 4)
                 continue
             lab.setToolTip(ROLE_HELP.get(role, ""))
-            box = QComboBox()
+            box = ComboBox()
             for n in self._loaded():
                 box.addItem("Tool %d  %s" % (n, self.tools[n - 1]["name"]), n)
             box.setCurrentIndex(max(0, box.findData(t)))
@@ -1305,7 +1327,7 @@ class MainWindow(QMainWindow):
             label.setToolTip(s[4])
             v = self.recipe.params[key]
             if key in CHOICES:
-                w = QComboBox()
+                w = ComboBox()
                 w.addItems(CHOICES[key])
                 w.setCurrentText(str(v))
                 w.currentTextChanged.connect(lambda t, k=key: self._param_set(k, t))

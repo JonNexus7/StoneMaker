@@ -87,7 +87,7 @@ def hash_noise(q, seed):
         for j in (0, 1):
             for l in (0, 1):
                 if table is not None:
-                    h = table[base + (i * steps[0] + j * steps[1] + l * steps[2])]
+                    h = np.take(table, base + (i * steps[0] + j * steps[1] + l * steps[2]), mode="wrap")   # in range; skips a check
                 else:
                     h = _hash(k[:, 0] + i, k[:, 1] + j, k[:, 2] + l, seed)
                 h *= w[0][i]          # same products, in the same order, as h * wx * wy * wz
