@@ -15,12 +15,11 @@ A recipe describes:
   feather   sink: the vein's depth drifts along its length, so it surfaces, thins and sinks away under the white;
             cover: the narrowest strip of white (mm) over a soft vein on steep sides, about one printed line.
 """
-import os
 import threading
-from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
+from ..cores import crew, share
 from ..noise import hash_noise as vn, hash_turb
 from ..parts import by_precedence
 from ..voxel import band_chunks
@@ -250,6 +249,7 @@ def _rel(P, net, p, ends=False):
     return _printable(dist, half, net, ends)
 
 
+BIG = 3_000_000            # voxels in the model before it is worth starting extra processes
 CHUNK = 2_000_000          # points worked on at once: keeps memory flat however big the model is
 
 
@@ -304,14 +304,19 @@ def _sink(P, f, p, rels=None):
 PIECE = 65536              # points given to one processor core at a time
 
 
+def _unpainted(p):
+    """The recipe without its painting, which the pattern doesn't use and which can be large to send to another process."""
+    from ..paint import KEY
+    return {k: v for k, v in p.items() if k != KEY}
+
+
 def _pattern(P, p, on=None):
     """_pattern_at for any number of points, shared out over the processor's cores."""
-    n = os.cpu_count() or 1
-    if n == 1 or len(P) <= PIECE:
+    if len(P) <= PIECE:
         return _pattern_at(P, p, on)
-    with ThreadPoolExecutor(min(n, 16)) as pool:
-        got = list(pool.map(lambda i: _pattern_at(P[i:i + PIECE], p, None if on is None else on[:, i:i + PIECE]),
-                            range(0, len(P), PIECE)))
+    p = _unpainted(p)
+    got = share(_pattern_at, [(P[i:i + PIECE], p, None if on is None else on[:, i:i + PIECE])
+                              for i in range(0, len(P), PIECE)])
     join = lambda parts: None if parts[0] is None else np.concatenate(parts)      # noqa: E731
     rels = [join([g[k] for g in got]) for k in range(len(p["features"]))]
     return rels + [(join([g[-1][0] for g in got]), [join([g[-1][1][k] for g in got]) for k in range(len(p["features"]))])]
@@ -576,8 +581,7 @@ def _by_blocks(P, ii, tn, grid, p, steep):
     C = np.stack([a[0] + grid.h * ((at[:, k] + lo[k]) * BLOCK + (BLOCK - 1) / 2) for k, a in
                   enumerate((grid.xs, grid.ys, grid.zs))], 1)
     r = grid.h * BLOCK * 0.87
-    with ThreadPoolExecutor(min(os.cpu_count() or 1, 16)) as pool:
-        near = np.concatenate(list(pool.map(lambda i: _near(C[i:i + PIECE], p, r), range(0, len(C), PIECE))), 1)
+    near = np.concatenate(share(_near, [(C[i:i + PIECE], p, r) for i in range(0, len(C), PIECE)]), 1)
     number = np.zeros(seen.shape, np.int32)
     number[seen] = np.arange(len(at))         # argwhere and this go through the blocks in the same order
     block = number[tuple(B)]
@@ -594,14 +598,15 @@ def generate(model, grid, p, log=print):
     mat = np.zeros(grid.inside.shape, np.int8)
     mat[grid.inside] = fill
     counts = np.zeros(5)
-    for idx in band_chunks(grid, depth, CHUNK):
-        ii = np.unravel_index(idx, grid.inside.shape)
-        P = np.stack([grid.xs[ii[0]], grid.ys[ii[1]], grid.zs[ii[2]]], 1)
-        tn = grid.t.ravel()[idx] + grid.h / 2      # voxel-centre depth: the convention the stone presets were tuned with
-        m = _by_blocks(P, ii, tn, grid, p, _steepness(grid, idx))
-        surf = (tn >= 0.3) & (tn < 0.45)
-        counts += np.bincount(m[surf], minlength=5)[:5]
-        mat.ravel()[idx] = m
+    with crew(np.count_nonzero(grid.inside) > BIG):
+        for idx in band_chunks(grid, depth, CHUNK):
+            ii = np.unravel_index(idx, grid.inside.shape)
+            P = np.stack([grid.xs[ii[0]], grid.ys[ii[1]], grid.zs[ii[2]]], 1)
+            tn = grid.t.ravel()[idx] + grid.h / 2      # voxel-centre depth: the convention the stone presets were tuned with
+            m = _by_blocks(P, ii, tn, grid, p, _steepness(grid, idx))
+            surf = (tn >= 0.3) & (tn < 0.45)
+            counts += np.bincount(m[surf], minlength=5)[:5]
+            mat.ravel()[idx] = m
     if p["min_piece"] > 0:
         merge_small_pieces(mat, grid, p, log)
     tot = max(counts.sum(), 1)

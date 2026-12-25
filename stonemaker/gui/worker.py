@@ -11,18 +11,10 @@ def init_worker(q):
     global _LOGQ
     _LOGQ = q
     import threading
-    threading.Thread(target=_exit_with_parent, daemon=True).start()
 
-
-def _exit_with_parent():
-    """If the app is closed abruptly (crash, task manager), don't leave this worker running."""
-    import multiprocessing
-    import os
-    import time
-    parent = multiprocessing.parent_process()
-    while parent is None or parent.is_alive():
-        time.sleep(2)
-    os._exit(0)
+    from ..cores import allow_processes, exit_with_parent
+    allow_processes()                    # a big model may use helpers of its own, which end with this worker
+    threading.Thread(target=exit_with_parent, daemon=True).start()
 
 
 def run(fn_name, args, kw, tag):
@@ -84,4 +76,9 @@ def read_coupon(photo, log):
     return read_photo(img, log=log)
 
 
-JOBS = {"read_coupon": read_coupon, "fetch_library": fetch_library, "warm_up": warm_up, "display": display, "preview": preview, "make": make}
+def helpers(log):
+    from ..cores import check
+    return check(log)
+
+
+JOBS = {"helpers": helpers, "read_coupon": read_coupon, "fetch_library": fetch_library, "warm_up": warm_up, "display": display, "preview": preview, "make": make}
