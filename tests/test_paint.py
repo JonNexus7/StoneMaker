@@ -269,3 +269,24 @@ def test_painting_reaches_big_marbles(helpers, monkeypatch):
     for a, b in zip(got[:-1], whole[:-1]):
         assert (a == b).all()
     assert got[-1][0] is None or (got[-1][0] == whole[-1][0]).all()
+
+
+def test_white_paint_reaches_thin_parts():
+    """A 2.4 mm thick wall (a nose, say) painted white turns white: clear over a white core, and no jade."""
+    import manifold3d as mf
+    from stonemaker.engines import jade
+    from stonemaker.presets import load_preset
+    from stonemaker.voxel import voxelize
+    quiet = lambda *a: None                                              # noqa: E731
+    m = mf.Manifold.cube([2.4, 16, 16]) + mf.Manifold.cube([12, 16, 4])
+    g = voxelize(m, 0.15, log=quiet)
+    x, y, z = np.meshgrid(g.xs, g.ys, g.zs, indexing="ij")
+    wall = g.inside & (np.abs(y - 8) < 3) & (np.abs(z - 10) < 3)
+    for look in ("moss-in-snow", "icy", "glutinous"):
+        p = dict(load_preset("jade/" + look).params)
+        plain = jade.generate(m, g, p, log=quiet)
+        assert (plain[wall] == 1).mean() > 0.2                           # by itself, too thin for white
+        p["keep_clear"] = [[0, 8, 10, 6, -1, 0, 0, 1, paint.WHITE], [2.4, 8, 10, 6, 1, 0, 0, 1, paint.WHITE]]
+        mat = jade.generate(m, g, p, log=quiet)
+        assert not np.isin(mat[wall], (1, 4)).any(), look
+        assert (mat[wall] == 3).mean() > 0.25 and (mat[wall] == 2).mean() > 0.2, look

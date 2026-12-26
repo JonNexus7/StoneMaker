@@ -185,6 +185,7 @@ class RenderWindow(QDialog):
         self.last_view = view, size
         self.aspect = size[0] / size[1]
         self.stop_file = os.path.join(tempfile.gettempdir(), "stonemaker-stop-%d-%d" % (os.getpid(), time.monotonic_ns()))
+        w.stop_fine(again=True)              # the render needs the computer more; the finer preview comes after it
         self.busy = True
         self.status = "Starting…"
         self.t0 = time.time()
@@ -230,6 +231,8 @@ class RenderWindow(QDialog):
         if self.again_after:
             self.again_after = False
             QTimer.singleShot(0, lambda: self.start(same_view=True))
+        else:
+            self.win.resume_fine()
 
     def _done(self, res):
         im, note = res

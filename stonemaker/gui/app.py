@@ -537,6 +537,13 @@ class MainWindow(QMainWindow):
         self.timer.setSingleShot(True)
         self.timer.setInterval(600)
         self.timer.timeout.connect(self.start_preview)
+        self.fine_wanted = False           # the quick preview is on show and could still be refined
+        self.fine_busy = False
+        self.fine_result = None            # finished, waiting for the mouse to be let go
+        self.fine_timer = QTimer(self)     # a short wait first, in case another change follows
+        self.fine_timer.setSingleShot(True)
+        self.fine_timer.setInterval(800)
+        self.fine_timer.timeout.connect(self._start_fine)
 
         self._build_toolbar()
         self._build_body()
@@ -1455,6 +1462,7 @@ class MainWindow(QMainWindow):
 
     def load_display(self):
         self.loaded_scale = self.scale_spin.value()
+        self.stop_fine()
         self.display = None
         self.busy("Loading model…")
         self.view_status.setText("Loading model…")
@@ -1490,6 +1498,7 @@ class MainWindow(QMainWindow):
     def request_preview(self, now=False):
         if not self.model_path or self.display is None:
             return
+        self.stop_fine()
         if now:
             self.timer.stop()
             self.start_preview()
@@ -1518,6 +1527,58 @@ class MainWindow(QMainWindow):
         self.idle("Preview updated (grid %.2f mm)." % p.voxel)
         if self.preview_dirty:
             self.start_preview()
+        elif not self.timer.isActive():
+            self.fine_wanted = True
+            self.fine_timer.start()
+
+    # The finer preview: worked out in its own process once nothing has changed for a moment, and dropped at the next change.
+    def stop_fine(self, again=False):
+        """Drop the finer preview being worked out. again: it's still wanted, once whatever needs the computer is done."""
+        self.fine_timer.stop()
+        self.fine_wanted = again and self.fine_wanted
+        self.fine_result = None
+        if self.fine_busy:
+            self.fine_busy = False
+            self.workers.cancel("fine")
+            self._status_idle()
+
+    def resume_fine(self):
+        if self.fine_wanted and not self.fine_busy:
+            self.fine_timer.start()
+
+    def _start_fine(self):
+        rendering = getattr(getattr(self, "render_window", None), "busy", False)
+        if not self.fine_wanted or self.fine_busy or self.preview_busy or self.making or rendering or self.display is None:
+            return
+        self.fine_busy = True
+        self.statusBar().showMessage("Adding finer detail to the preview…")
+        if not self.paint_btn.isChecked():       # (that line shows how to paint, then)
+            self.view_status.setText("Adding finer detail…")
+        self.workers.submit("fine", "fine_preview", (self.model_path, self._matched(), self.scale_spin.value() / 100, self.display),
+                            self._fine_ready, self._fine_failed)
+
+    def _fine_ready(self, p):
+        self.fine_busy = False
+        self._status_idle()
+        self.fine_result = p
+        self._show_fine()
+
+    def _show_fine(self):
+        if self.fine_result is None:             # something changed meanwhile
+            return
+        if QApplication.mouseButtons() != Qt.NoButton or self.anim is not None:      # not while painting or turning the view
+            QTimer.singleShot(200, self._show_fine)
+            return
+        p, self.fine_result, self.fine_wanted = self.fine_result, None, False
+        self.show_mesh(p.vertices, p.faces, p.colors, p.normals)
+        self.statusBar().showMessage("Preview updated in finer detail.")
+
+    def _fine_failed(self, msg):
+        """The quick preview stays, which is all that's lost (a computer short of memory may not manage the finer one)."""
+        self.fine_busy = self.fine_wanted = False
+        self._status_idle()
+        self.statusBar().showMessage("The preview stays at its quick version; see the log below.")
+        self.log("The finer preview couldn't be made: " + msg.strip().splitlines()[-1])
 
     def _preview_failed(self, msg):
         self.preview_busy = False
@@ -1556,23 +1617,29 @@ class MainWindow(QMainWindow):
         if getattr(self, "shown", None):
             self.show_mesh(*self.shown)
 
-    def show_mesh(self, V, F, colors):
+    def show_mesh(self, V, F, colors, normals=None):
         import pyvista as pv
-        self.shown = (V, F, colors)
+        self.shown = (V, F, colors, normals)
         mesh = pv.PolyData(V, np.hstack([np.full((len(F), 1), 3), F]).ravel())
         cam = None if self.first_view else self.plotter.camera_position
         self.plotter.clear()                     # (this also removes the lights)
         self._set_lights()
         # bright enough that the preview colours read true (a dimmer setup greyed the pale jades), with a soft highlight
-        look = dict(smooth_shading=True, ambient=0.15, diffuse=0.8, specular=0.2, specular_power=30)
+        look = dict(ambient=0.15, diffuse=0.8, specular=0.2, specular_power=30)
         if colors is None or not self.colours_btn.isChecked():
             base = np.tile(np.array([217, 217, 217], np.uint8), (len(V), 1))
         else:
             base = np.asarray(colors)[:, :3]
         mesh["rgb"] = base
+        # Smooth shading is worked out here, once. Left to add_mesh, it was worked out again at every brush movement.
+        if normals is None:
+            mesh = mesh.compute_normals(cell_normals=False, split_vertices=False, consistent_normals=False)
+        else:                                    # a refined mesh: worked out afresh, its normals would show every triangle
+            mesh.point_data.active_normals = np.asarray(normals, np.float32)
         actor = self.plotter.add_mesh(mesh, scalars="rgb", rgb=True, **look)
+        actor.prop.interpolation = "Gouraud"
         try:
-            self.painter.shown(actor.mapper.dataset, base)     # the copy that's drawn (smooth shading makes one)
+            self.painter.shown(actor.mapper.dataset, base)     # what's drawn, which may be a copy
         except Exception as e:                                  # painting must never stop the model showing
             self.log("Keep-clear painting isn't available: %s" % e)
         self.mesh_bounds = np.array(mesh.bounds)
@@ -1772,6 +1839,7 @@ class MainWindow(QMainWindow):
             return
         self.settings.setValue("out_dir", str(Path(out).parent))
         self.making = True
+        self.stop_fine(again=True)
         self.make_action.setEnabled(False)
         self.make_button.setEnabled(False)
         self.make_out = out
@@ -1821,6 +1889,7 @@ class MainWindow(QMainWindow):
         self.make_button.setText("5   Make 3MF…")
         self.cancel_button.hide()
         self.make_timer.stop()
+        self.resume_fine()
 
     def cancel_make(self):
         if not self.making:

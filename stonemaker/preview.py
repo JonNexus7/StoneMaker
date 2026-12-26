@@ -36,6 +36,7 @@ class Preview:
     faces: np.ndarray          # (M, 3)
     colors: np.ndarray         # (N, 3) uint8 sRGB
     voxel: float
+    normals: np.ndarray = None    # (N, 3), only for a refined mesh
 
 
 def _srgb_to_lin(c):
@@ -55,7 +56,11 @@ def _hex(h):
 def preview_voxel(model, target=2.5e6):
     """Grid size so the box holds about `target` voxels, never finer than 0.15 mm."""
     bb = np.asarray(model.bounding_box(), float)
-    vol = np.prod(bb[3:] - bb[:3] + 1.0)
+    return _voxel_for(bb[3:] - bb[:3], target)
+
+
+def _voxel_for(size, target):
+    vol = np.prod(np.asarray(size, float) + 1.0)
     return float(max(0.15, (vol / target) ** (1 / 3)))
 
 
@@ -176,6 +181,59 @@ def sampled_colors(grid, sampler, recipe, V, N):
             m = np.where(_lookup(grid, grid.inside, V - N * d), m, 0)
         return m
     return _composite(at, FINE_DEPTHS, len(V), col, kk)
+
+
+def refine_mesh(V, F, N, longest):
+    """Split edges longer than `longest` (mm) until none are left, so colours can change in smaller steps. The shape
+    stays the same, the mesh stays closed, and the normals are blended so the shading stays smooth."""
+    V, F, N = np.asarray(V, float), np.asarray(F, np.int64), np.asarray(N, float)
+    while True:
+        E = np.sort(F[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), axis=1)
+        u, inv = np.unique(E[:, 0] * len(V) + E[:, 1], return_inverse=True)
+        a, b = u // len(V), u % len(V)
+        cut = np.linalg.norm(V[a] - V[b], axis=1) > longest
+        if not cut.any() or len(F) + cut[inv].sum() > MOST_FACES:
+            return V, F, N
+        new = np.where(cut, len(V) + np.cumsum(cut) - 1, -1)
+        a, b = a[cut], b[cut]
+        n = N[a] + N[b]
+        V = np.concatenate([V, (V[a] + V[b]) / 2])
+        N = np.concatenate([N, n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-12)])
+        mid = new[inv].reshape(-1, 3)             # the new point on each side of each triangle (0-1, 1-2, 2-0), or -1
+        count = (mid >= 0).sum(1)
+
+        def turned(k, first):
+            """The triangles with k cut sides, turned so side `first` comes first."""
+            i = np.flatnonzero(count == k)
+            o = (first(mid[i])[:, None] + np.arange(3)) % 3
+            return F[i[:, None], o].T, mid[i[:, None], o].T
+
+        out = [F[count == 0].T]
+        (p, q, r), (x, _, _) = turned(1, lambda m: np.argmax(m >= 0, 1))              # one side cut: two triangles
+        out += [(p, x, r), (x, q, r)]
+        (p, q, r), (x, y, _) = turned(2, lambda m: (np.argmin(m, 1) + 1) % 3)         # two: three (the uncut side last)
+        out += [(p, x, r), (x, y, r), (x, q, y)]
+        (p, q, r), (x, y, z) = turned(3, lambda m: np.zeros(len(m), int))             # all: four
+        out += [(p, x, z), (x, q, y), (z, y, r), (x, y, z)]
+        F = np.concatenate([np.stack(tuple(c), 1) for c in out])
+
+
+FINE_VOXELS = 20e6       # the finer preview's grid (about 2 GB of memory while it's worked out)
+FINE_FACES = 800_000     # about how many triangles it shows
+MOST_FACES = 1_200_000
+
+
+def fine_preview(model_path, recipe, scale=1.0, display=None):
+    """The preview again in finer detail, for when there's time. Marble and granite are worked out exactly at every
+    point shown, so they only need more points. Jade's surface look comes from the grid, so it needs a finer grid too."""
+    tm = display if display is not None else display_mesh(model_path, scale)
+    longest = max(0.25, (2.6 * float(tm.area) / FINE_FACES) ** 0.5)
+    V, F, N = refine_mesh(tm.vertices, tm.faces, tm.vertex_normals, longest)
+    fine = trimesh.Trimesh(V, F, vertex_normals=N, process=False)
+    h = _voxel_for(tm.extents, FINE_VOXELS) if hasattr(engines.get(recipe.engine), "preview_sampler") else None
+    p = make_preview(model_path, recipe, scale, voxel=h, display=fine)
+    p.normals = N
+    return p
 
 
 def make_preview(model_path, recipe, scale=1.0, voxel=None, log=lambda *a: None, display=None):

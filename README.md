@@ -40,7 +40,7 @@ There's also a command-line tool. I've printed every preset on a Snapmaker U1.
 
 ![The StoneMaker app](docs/images/app-screenshot.jpg)
 
-Open a model, or click **Use test dome**, and pick a preset. **Browse looks…** shows a photo of each one printed. Then adjust it with the sliders if you want to; hovering over a setting explains what it does. The preview updates a few seconds after each change. It's only approximate, but it shows the pattern, its scale, and roughly how deep and how white each area will be.
+Open a model, or click **Use test dome**, and pick a preset. **Browse looks…** shows a photo of each one printed. Then adjust it with the sliders if you want to; hovering over a setting explains what it does. The preview updates a few seconds after each change. If you then leave it alone, a finer version replaces it once it's ready. It's only approximate, but it shows the pattern, its scale, and roughly how deep and how white each area will be.
 
 In the **Filaments** box, enter what's loaded on each tool: colour, name and TD. You can also pick from the library, which has about 3,000 filaments from FilamentColors.xyz and Polymaker. Around 1,100 of them have a TD. StoneMaker keeps one list for jade and another for marble and granite, because you'll be swapping spools between them, and it switches lists when you pick a look. It chooses a tool for each part of the look and shows a ⚠ if the filament is very different from the one the look was made with. You can change its choices.
 
@@ -174,7 +174,7 @@ Once your filaments are measured, **Match this look to my filaments** (on by def
 Sometimes a dark vein lands across a statue's mouth. Or you might want something like the Jadeite Cabbage, with a white stalk and green leaves. Click **Paint** above the preview, pick a brush and drag over the model:
 
 - **Keep clear** (C) removes veins, flakes and spots.
-- **White** (W) makes the area as light as the look allows. In Nero Marquina that means white veins. Jade needs some thickness to turn white, so small parts such as a nose stay green.
+- **White** (W) makes the area as light as the look allows. In Nero Marquina that means white veins. On thin parts of a jade model, such as a nose, the clear layer over the white is made thinner so there's still room for the white.
 - **Rich** (R) makes it as dark as the look allows: black grains in granite, dark veins in marble, deep green in jade.
 - **Erase** (E) removes painting. Holding Shift with any other brush does the same.
 
@@ -260,7 +260,6 @@ Code layout: `stonemaker/engines/` (jade, marble, granite), `recipe.py` (recipe 
 Things I'd like to add, in no particular order:
 
 - Mac and Linux downloads
-- A finer preview that fills in while you're not changing anything
 - Red and pink jade
 - Making a sample card from your own looks
 - A slicer plugin

@@ -49,7 +49,7 @@ def test_preview_blends_but_keeps_what_the_stone_has():
     p, look = load_preset("jade/glass").params, {}
     jade.generate(ball, g, p, log=lambda *a: None, look=look)
     pattern, _ = jade.preview_sampler(ball, g, p, log=lambda *a: None)
-    nat, d, acc, sk = pattern(look["SP"] + 0.1)
+    nat, d, acc, sk, _ = pattern(look["SP"] + 0.1)
     assert nat.dtype == bool and look["d"].min() - 1e-5 <= d.min() and d.max() <= look["d"].max() + 1e-5
     on = look["g"][look["g"] > 0]
     assert len(on) and ((acc == 0) | ((acc >= on.min() - 1e-5) & (acc <= on.max() + 1e-5))).all()
