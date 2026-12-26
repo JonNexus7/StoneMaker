@@ -136,6 +136,10 @@ def generate(model, grid, p, log=print, look=None):
     np.maximum.at(reach, idx[inside], np.minimum(t[inside], 4.5))
     reach = ndimage.maximum_filter(reach.reshape(inside.shape), size=int(round(1.0 / h)) | 1)[shell]
     can_nat = (reach >= p["nat_skin"] + 0.8) & (SP[:, 2] > lo[2])          # never on the bed face
+    can_paint = can_nat                       # but white someone painted goes on thin parts too (a nose), see THIN_SKIN
+    if kc is not None:
+        can_paint = can_nat | ((kw > 0) & (SP[:, 2] > lo[2]))
+
     def patches(cut, grow=None):
         """The waxy-white patches on the surface; cut: how strongly they're painted away (keep clear and rich),
         grow: how strongly painted white, per surface voxel, or None."""
@@ -145,7 +149,7 @@ def generate(model, grid, p, log=print, look=None):
             if cut is not None:                   # painted: white patches shrink toward their centres, gone at full
                 nat &= smooth <= thr - cut * (thr - smooth.min() + 1e-6)
             if grow is not None:              # painted white: patches spread out from their centres, all white at full
-                nat |= (smooth <= thr + grow * (smooth.max() - thr + 1e-6)) & can_nat
+                nat |= (smooth <= thr + grow * (smooth.max() - thr + 1e-6)) & can_paint
         else:
             nat = np.zeros(len(SP), bool)
         natv = np.zeros(inside.shape, bool)
@@ -182,20 +186,23 @@ def generate(model, grid, p, log=print, look=None):
             u[np.argsort(fn)] = (np.arange(bnd.sum()) + 0.5) / max(bnd.sum(), 1)
             newn = nat.copy()
             newn[bnd] = u < pw[bnd]
-            newn &= can_nat | nat
+            newn &= (can_nat if grow is None else can_paint) | nat
             nat = newn
             natv[:] = False
             natv[shell] = nat
         if cut is not None:                       # filling and dithering never bring white back where fully painted
             nat &= cut < 1
         if grow is not None:
-            nat |= (grow >= 1) & can_nat
+            nat |= (grow >= 1) & can_paint
         return nat
 
     log("thin-part rule: waxy white allowed on %.0f%% of the surface" % (100 * can_nat.mean()))
     nat0 = nat = patches(None)
     if kc is not None:                        # painted: worked out again, and used only where the brush reaches, so
         nat = np.where(pa, patches(kc + kr, kw), nat0)   # patch choices that depend on the whole surface stay as they were
+    over = white_depth(p)                     # how deep the core starts under the white
+    if kc is not None and (kw > 0).any():     # painted: where the part is thin, just deep enough to leave a core of 0.8 mm
+        over = np.where(kw > 0, np.clip(reach - 0.8, min(THIN_SKIN, over), over), over) - 1e-6
     natv = np.zeros(inside.shape, bool)
     natv[shell] = nat
     log("waxy white on %.1f%% of the surface" % (100 * nat.mean()))
@@ -317,7 +324,7 @@ def generate(model, grid, p, log=print, look=None):
     sk = sk + np.where(g > 0, VEDGE * (1 - vprof), 0).astype(np.float32)
 
     if look is not None:
-        look.update(SP=SP, nat=natv[shell], d=d, g=g, sk=sk)
+        look.update(SP=SP, nat=natv[shell], d=d, g=g, sk=sk, over=over)
 
     # ---- every interior voxel takes the look of its nearest surface voxel ----
     def full(vals, dtype=np.float32):
@@ -326,23 +333,32 @@ def generate(model, grid, p, log=print, look=None):
         return a.ravel()
 
     d_, g_, sk_, nat_ = full(d), full(g), full(sk), natv.ravel()
+    over_ = full(over) if np.ndim(over) else None
     mat = np.zeros(inside.shape, np.int8)
 
     def layer(x0, x1):
         w = np.flatnonzero(inside[x0:x1])
         i, tt = idx[x0:x1].ravel()[w], t[x0:x1].ravel()[w]
-        mat[x0:x1].reshape(-1)[w] = assign(nat_[i], d_[i], g_[i], sk_[i], tt, p)
+        mat[x0:x1].reshape(-1)[w] = assign(nat_[i], d_[i], g_[i], sk_[i], over if over_ is None else over_[i], tt, p)
     slabs(layer, len(mat))
     mat[shell & natv] = 2                     # carry the clear look just outside so the cut is exact
     return mat
 
 
-def assign(nat, dj, gv, skv, t, p):
-    """The layering rule of generate() for single points: surface look (nat, dj, gv, skv) and depth t."""
+THIN_SKIN = 0.3          # mm of clear over the core where white is painted on a part too thin for the usual layers
+
+
+def white_depth(p):
+    """How deep the core starts under waxy white, where the part is thick enough."""
+    return max(p["nat_skin"], p["core_min"])
+
+
+def assign(nat, dj, gv, skv, over, t, p):
+    """The layering rule of generate() for single points: surface look (nat, dj, gv, skv, over) and depth t."""
     core = 3 if p["core_role"] == "core" else 2
     cm = np.maximum(t, 0) >= p["core_min"]
     m = np.where(t < dj, 1, np.where(cm, core, 2)).astype(np.int8)
-    m = np.where(nat, np.where((t >= p["nat_skin"]) & cm, core, 2), m)
+    m = np.where(nat, np.where(t >= over, core, 2), m)
     vz = ~nat & (gv > 0)
     vm = np.where(t < skv, 1, np.where(t < skv + gv, 4, np.where(cm, core, 2)))
     return np.where(vz, vm, m).astype(np.int8)
@@ -364,7 +380,10 @@ def preview_sampler(model, grid, p, log=print):
         g = look["g"][i]
         on = (w * (g > 0)).sum(1)
         depth = np.where(on > 0.5, (g * w * (g > 0)).sum(1) / np.maximum(on, 1e-6), 0)
-        return (look["nat"][i] * w).sum(1) > 0.5, (look["d"][i] * w).sum(1), depth, (look["sk"][i] * w).sum(1)
+        over = look["over"]
+        if np.ndim(over):
+            over = (over[i] * w).sum(1)
+        return (look["nat"][i] * w).sum(1) > 0.5, (look["d"][i] * w).sum(1), depth, (look["sk"][i] * w).sum(1), over
     return pattern, (lambda pat, tn: assign(*pat, tn, p))
 
 

@@ -86,5 +86,5 @@ def test_jade_point_rule_matches_generate(preset, tmp_path):
         return a.ravel()[grid.idx]
     ins = grid.inside
     got = jade.assign(spread(look["nat"], bool)[ins], spread(look["d"])[ins], spread(look["g"])[ins],
-                      spread(look["sk"])[ins], grid.t[ins], p)
+                      spread(look["sk"])[ins], look["over"], grid.t[ins], p)
     assert np.array_equal(got, mat[ins])
