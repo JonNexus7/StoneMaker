@@ -45,8 +45,10 @@ static float env(float3 d, float amb, float sun, float4 key) {
     return (d.z > 0 ? amb + sun * d.z : amb * .75f) + key.w * l;
 }
 // as it looks mirrored in the stone: the lamp is smaller and as much brighter, which gives crisp highlights
-static float mirror_env(float3 d, float amb, float sun, float4 key) {
-    return (d.z > 0 ? amb + sun * d.z : amb * .75f) + key.w * (61.f / 9) * pow(max(dot(d, key.xyz), 0.f), 60.f);
+// The side the camera looks from is dark, as in a room or a photo booth, and overhead is brighter for it.
+static float mirror_env(float3 d, float3 view, float amb, float sun, float4 key) {
+    float dark = 1 - .92f * smoothstep(-.3f, .7f, -dot(d, view));
+    return (d.z > 0 ? amb + 2.5f * sun * d.z : amb * .75f) * dark + key.w * (61.f / 9) * pow(max(dot(d, key.xyz), 0.f), 60.f);
 }
 // march through air from p along d to the model: 1 hit, 0 sky, 2 floor
 static int air(const V *v, float3 *p, float3 d) {
@@ -147,7 +149,7 @@ __kernel void sample(__global const short *D, __global const uchar *M, int nx, i
                         mirrored = 1;                      // time and kept apart, as so faint a mirror would be hit too rarely
                         float3 e = d - 2 * c * m, q = p + n * .006f; if (dot(e, n) < 0) e -= 2 * dot(e, n) * n;
                         int to = air(&v, &q, e);           // (grey: the same for the three colours)
-                        if (ch == 0) sum[at * 6 + 5] += f * (to == 0 ? mirror_env(e, amb, sun, key) : to == 2 ? back : .3f * back);
+                        if (ch == 0) sum[at * 6 + 5] += f * (to == 0 ? mirror_env(e, F, amb, sun, key) : to == 2 ? back : .3f * back);
                         w *= 1 - f;
                     } else
                     if (U(&r) < f) { d = d - 2 * c * m; if (dot(d, n) < 0) d -= 2 * dot(d, n) * n; p += n * .006f; counted = 0; continue; }

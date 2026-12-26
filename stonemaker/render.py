@@ -23,6 +23,8 @@ GAIN = 1.2                 # brightness of the picture: white stone comes out li
 WHITE = 0.88               # the diffuse reflectance of thick white PLA, which measured colours are relative to
 # thick plastic's diffuse reflectance for its scattering share (scattering / (scattering + absorption)), simulated
 SHARE = np.array([0.0, 0.2, 0.4, 0.6, 0.7, 0.8, 0.88, 0.93, 0.96, 0.98, 0.99, 0.995, 0.998, 0.999, 0.9999, 1.0])
+GLOSS = 0.007              # part of any listed or photographed colour is gloss on the surface, which is rendered separately:
+                           # without this a printed black came out several times too light in the shade
 REFL = np.array([0.0, 0.013, 0.0324, 0.0651, 0.0925, 0.1363, 0.1996, 0.2739, 0.3554, 0.4561, 0.55, 0.6321, 0.719, 0.7689,
                  0.851, 0.8661])
 _READY = {}                # the last stone prepared,
@@ -40,7 +42,9 @@ def scattering(color, k):
     filament tends to when thick, and k, how fast it hides what lies below. Light goes down and back up, so k is twice
     the one-way loss of diffuse light, sqrt(3 a (a + s)). Whites lose almost nothing, so there scattering itself does the
     hiding: 6 k matches the white measured on the coupon."""
-    share = np.interp(np.clip(np.asarray(color, float) * WHITE, REFL[0], REFL[-2]), REFL, SHARE)
+    color = np.asarray(color, float)
+    color = np.maximum(color - GLOSS, 0.3 * color)
+    share = np.interp(np.clip(color * WHITE, REFL[0], REFL[-2]), REFL, SHARE)
     k = np.minimum(np.asarray(k, float), 12.0)               # beyond this a 0.2 mm layer is opaque anyway
     total = np.minimum(k / 2 / np.sqrt(3 * (1 - share)), 6 * k)
     return np.stack([(1 - share) * total, share * total], -1)
