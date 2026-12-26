@@ -1849,6 +1849,9 @@ class MainWindow(QMainWindow):
 
     # ---------- misc
     def log(self, msg):
+        if getattr(self, "log_view", None) is None:          # still starting up: nowhere to show it yet
+            print(msg, file=sys.stderr) if sys.stderr else None
+            return
         self.log_view.appendPlainText(msg)
 
     def _worker_log(self, tag, msg):
@@ -1981,10 +1984,17 @@ class MainWindow(QMainWindow):
             self.settings.setValue("update_skip", rel["tag"])
             self.update_action.setVisible(False)
 
+    def restore_window(self):
+        """Open at the size and place it was closed at, full screen if it was (Qt brings it back if that screen is gone)."""
+        g = self.settings.value("window")
+        if g is not None:
+            self.restoreGeometry(g)
+
     def closeEvent(self, e):
         if self.making and QMessageBox.question(self, APP, "A 3MF is still being made. Quit anyway?") != QMessageBox.Yes:
             e.ignore()
             return
+        self.settings.setValue("window", self.saveGeometry())
         self.workers.shutdown()
         self.plotter.close()
         super().closeEvent(e)
@@ -2066,6 +2076,7 @@ def main():
     if icon.exists():
         app.setWindowIcon(QIcon(str(icon)))
     w = MainWindow()
+    w.restore_window()
     w.show()
     QTimer.singleShot(4000, w.check_updates)      # after the window is up; quietly does nothing when offline
     if len(sys.argv) > 1 and os.path.exists(sys.argv[1]):

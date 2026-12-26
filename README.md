@@ -70,7 +70,7 @@ The 3D view has a **ViewCube** in the corner, like CAD tools: click a face, edge
 <p align="center">
   <img src="docs/images/elephant-print-and-render.jpg" alt="A printed Nero Marquina elephant next to StoneMaker's render of it, with the same veins in the same places" width="80%">
 </p>
-<p align="center"><em>Left: a 100 mm elephant printed in Nero Marquina on a Snapmaker U1. Right: the same model and look, rendered in StoneMaker.</em></p>
+<p align="center"><em>Left: a 100 mm elephant printed in Nero Marquina on a Snapmaker U1. Right: the same model and look, rendered in StoneMaker with the contrast turned up.</em></p>
 
 **Save recipe**, **Open recipe**, **Copy share code** and **Paste share code** save and share your settings (see [Recipes](#recipes-save-and-share-your-settings)).
 

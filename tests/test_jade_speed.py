@@ -46,7 +46,7 @@ def test_preview_blends_but_keeps_what_the_stone_has():
     from stonemaker.voxel import voxelize
     ball = mf.Manifold.sphere(10, 96).translate((0, 0, 10))
     g = voxelize(ball, 0.5, bed_is_surface=True, nearest=True, log=lambda *a: None)
-    p, look = load_preset("jade/bean").params, {}
+    p, look = load_preset("jade/glass").params, {}
     jade.generate(ball, g, p, log=lambda *a: None, look=look)
     pattern, _ = jade.preview_sampler(ball, g, p, log=lambda *a: None)
     nat, d, acc, sk = pattern(look["SP"] + 0.1)

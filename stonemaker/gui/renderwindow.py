@@ -68,6 +68,9 @@ class RenderWindow(QDialog):
         self.win = win
         self.setWindowTitle("Render")
         self.resize(900, 760)
+        g = win.settings.value("render/window")
+        if g is not None:
+            self.restoreGeometry(g)
         self.busy = False
         self.stop_file = None
         self.last_view = None
@@ -256,4 +259,5 @@ class RenderWindow(QDialog):
     def closeEvent(self, e):
         self.again_after = False
         self.stop()
+        self.win.settings.setValue("render/window", self.saveGeometry())
         super().closeEvent(e)
