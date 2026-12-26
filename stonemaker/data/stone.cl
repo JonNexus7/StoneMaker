@@ -103,7 +103,7 @@ __kernel void sample(__global const short *D, __global const uchar *M, int nx, i
                 if (hit == 0) { L = first ? back : env(d, amb, sun, counted ? (float4)(key.xyz, 0) : key); break; }
                 if (hit == 2) {                            // the pale floor, which fades into the backdrop far away
                     if (first && U(&r) < smoothstep(.7f, 2.f, length(p - mid) / size)) { L = back; break; }
-                    first = 0;
+                    first = 0; mirrored = 1;               // (mirrored: only for what the camera sees directly)
                     w *= FLOOR;
                     if (w < .02f) break;
                     float g = sqrt(U(&r)), a = PI2 * U(&r), q = sqrt(1 - g * g);

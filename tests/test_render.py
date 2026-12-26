@@ -155,3 +155,10 @@ def test_smoothing_leaves_no_rings():
     assert out.std(0).mean() < raw.std(0).mean() * 0.7
     off = (out - (true - 0.5)).mean((0, 2))
     assert np.abs(np.convolve(off, np.ones(20) / 20, "valid")).max() < 0.3
+
+
+def test_no_specks_on_the_floor(tmp_path):
+    _device()
+    im, _ = render.render(_ball(tmp_path), load_preset("marble/statuary"), VIEW, (64, 64), voxel=0.3, samples=8, clean=0,
+                          light_from="Behind")
+    assert (im[im[..., 3] == 0][:, 4] == 0).all()              # the floor has no mirrored light
