@@ -235,7 +235,6 @@ In the slicer:
 - Print translucent filaments about 10 °C hotter than your opaque white. The layers fuse better and trap less air, so they come out clearer.
 - A 20 s preheat with standby at −60 °C got rid of the pause at each tool change for me. I also use 0.2 mm spiral z-hop on all surfaces and 0.8 mm retraction.
 - Put the prime tower beside the model, and give it an opaque white wall if the look has white on most layers. Don't mix PLA and PETG on it.
-- Supports from the build plate only are usually enough.
 - StoneMaker puts every model in the centre of the bed, so press **Arrange** (A) if you load several. With a prime tower they all need the same layer height.
 
 Afterwards:
