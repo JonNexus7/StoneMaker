@@ -88,11 +88,17 @@ def measured_optics(name):
     return None
 
 
+def measurement(f):
+    """A filament's measured optics (its own, else a built-in one for its name), or None. A colour picked by hand
+    ("own_color") wins: the measurement was of a filament of another colour."""
+    return None if f.get("own_color") else f.get("optics") or measured_optics(f.get("name"))
+
+
 def filament_optics(f, role):
     """(linear colour a filament tends to when thick, reach for red, green and blue in 1/mm) for the preview.
     Measured optics (the filament's own "optics", else a built-in measurement for its name) give each channel its
     own reach; otherwise all three come from the TD."""
-    m = f.get("optics") or measured_optics(f.get("name"))
+    m = measurement(f)
     if m:
         return _srgb_to_lin(_hex(m["color"])), np.asarray(m["k"], float)
     rgb = _hex(f.get("color") or "#808080")

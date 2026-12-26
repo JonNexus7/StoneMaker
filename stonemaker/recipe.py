@@ -238,6 +238,8 @@ def validate(r):
             raise RecipeError("TD for %s must be a positive number" % role)
         if f.get("name") is not None and (not isinstance(f["name"], str) or len(f["name"]) > 120):
             raise RecipeError("filament name for %s must be text up to 120 characters" % role)
+        if f.get("own_color") is not None and not isinstance(f["own_color"], bool):
+            raise RecipeError("own_color for %s must be true or false" % role)
         if f.get("optics") is not None and not _optics_ok(f["optics"]):
             raise RecipeError("measured optics for %s must be {color: #RRGGBB, k: [red, green, blue] above 0}" % role)
     for k in ("name", "author", "notes", "status"):

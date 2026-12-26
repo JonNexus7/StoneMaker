@@ -64,6 +64,9 @@ def cmd_recipe(args):
             f["td"] = float(bits[3])
         if "name" in f and f["name"] != r.filaments.get(role, {}).get("name"):
             r.filaments.get(role, {}).pop("optics", None)     # a different filament: the measurement was the old one's
+            r.filaments.get(role, {}).pop("own_color", None)
+        elif "color" in f and f["color"].upper() != str(r.filaments.get(role, {}).get("color")).upper():
+            f["own_color"] = True                             # recoloured: the colour given counts, not a measurement
         r.filaments.setdefault(role, {}).update(f)
     r.status = "custom"
     Recipe.from_dict(r.to_dict())            # re-validate after edits
@@ -110,6 +113,14 @@ def cmd_filaments(args):
     print("%d shown. %s" % (len(hits), "; ".join(doc["credits"])))
     if not doc.get("fetched"):
         print("FilamentColors.xyz isn't downloaded yet: run 'stonemaker filaments update' (needs internet).")
+    return 0
+
+
+def cmd_graphics(args):
+    """List what the app's Render button could run on."""
+    from .render import devices
+    for i, d in enumerate(devices()):
+        print("%s %s (%.1f GB, %d units)" % ("*" if i == 0 else " ", d.name.strip(), d.global_mem_size / 2 ** 30, d.max_compute_units))
     return 0
 
 
@@ -163,6 +174,9 @@ def build_parser():
     p.add_argument("--limit", type=int, default=40)
     p.add_argument("--out", help="update: where to save (default: your StoneMaker data folder)")
     p.set_defaults(func=cmd_filaments)
+
+    p = sub.add_parser("graphics", help="list the graphics cards the app's Render button can use (* is the one it picks)")
+    p.set_defaults(func=cmd_graphics)
 
     p = sub.add_parser("match", help="suggest which of your filaments to use for each role of a recipe")
     source(p)

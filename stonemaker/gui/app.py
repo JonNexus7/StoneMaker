@@ -171,6 +171,7 @@ def _test_dome():
 # ------------------------------------------------------------------ widgets
 HINT = ("Preview is approximate: it shows pattern, scale and roughly how deep and how white areas look. "
         "Judge final colours on a test print.")
+PAINT_HINT = "Drag to paint, Shift-drag to erase. Right-drag turns the view, Ctrl + wheel sizes the brush."
 STATUS_BUSY = "background:#fff4cc; color:#5a4500; padding:4px; font-weight:600;"
 STATUS_IDLE = "color:#666; padding:4px;"
 
@@ -747,6 +748,14 @@ class MainWindow(QMainWindow):
             b.setFocusPolicy(Qt.NoFocus)
             b.toggled.connect(lambda on, k=key: (self.settings.setValue(k, on), self.redraw()))
             vbar.addWidget(b)
+        self.render_btn = QPushButton("Render…")
+        self.render_btn.setToolTip("A realistic picture from this angle: light is followed through the layers of filament on "
+                                   "the graphics card. Getting a new look ready takes a minute or so for a big model; after "
+                                   "that, other angles start quickly.")
+        self.render_btn.setFixedHeight(26)
+        self.render_btn.setFocusPolicy(Qt.NoFocus)
+        self.render_btn.clicked.connect(self.open_render)
+        vbar.addWidget(self.render_btn)
         self.paint_btn = QPushButton("Paint")
         self.paint_btn.setCheckable(True)
         self.paint_btn.setFixedHeight(26)
@@ -758,10 +767,9 @@ class MainWindow(QMainWindow):
                                   "view; the wheel zooms.")
         self.paint_btn.toggled.connect(self._paint_mode)
         vbar.addWidget(self.paint_btn)
-        self.paint_row = QWidget()            # the brush controls, on a row of their own while painting
+        self.paint_row = QWidget()            # the brush controls: beside the line under the view while painting
         prow = QHBoxLayout(self.paint_row)
-        prow.setContentsMargins(6, 2, 6, 0)
-        prow.addStretch(1)
+        prow.setContentsMargins(6, 0, 6, 0)
         from ..paint import BRUSHES
         from .painting import TINTS
         from PySide6.QtGui import QPixmap
@@ -823,7 +831,6 @@ class MainWindow(QMainWindow):
             sc.activated.connect(lambda i=i: self._brush_key(i))
         vl.addLayout(vbar)
         self.paint_row.hide()
-        vl.addWidget(self.paint_row)
         self.plotter = QtInteractor(view_holder)
         self.plotter.set_background("#ececec")
         self._set_lights()
@@ -837,7 +844,12 @@ class MainWindow(QMainWindow):
         self.hint.setStyleSheet(STATUS_IDLE)
         self.hint.setFixedHeight(2 * self.hint.fontMetrics().lineSpacing() + 12)   # the same height either way
         self.view_status = self.hint
-        vl.addWidget(self.hint)
+        foot = QHBoxLayout()                  # one height with or without the brush controls, so painting never resizes the view
+        foot.setContentsMargins(0, 0, 0, 0)
+        foot.setSpacing(0)
+        foot.addWidget(self.hint, 1)
+        foot.addWidget(self.paint_row)
+        vl.addLayout(foot)
         right.addWidget(view_holder)
         self.log_view = QPlainTextEdit()
         self.log_view.setReadOnly(True)
@@ -953,7 +965,8 @@ class MainWindow(QMainWindow):
             if isinstance(tools, list) and tools and all(isinstance(t, dict) for t in tools):
                 out = [dict({"name": t.get("name") or "", "color": t.get("color") or "#808080", "td": t.get("td"),
                              "loaded": t.get("loaded", True) is not False},
-                            **({"optics": t["optics"]} if _optics_ok(t.get("optics")) else {}))
+                            **({"optics": t["optics"]} if _optics_ok(t.get("optics")) else {}),
+                            **({"was": t["was"]} if isinstance(t.get("was"), str) else {}))
                        for t in tools][:16]
                 while len(out) < 4:                  # older lists could be shorter; the extra tools start empty
                     out.append({"name": "", "color": "#808080", "td": None, "loaded": False})
@@ -971,7 +984,11 @@ class MainWindow(QMainWindow):
         except (OSError, ValueError, TypeError, AttributeError):
             pass
         for key in self.SETUP_PRESET:
-            self.setups.setdefault(key, self._default_tools(key))
+            usual = {t["name"]: t["color"] for t in self._default_tools(key)}
+            for t in self.setups.setdefault(key, self._default_tools(key)):
+                old = usual.get(t["name"])           # recoloured before the app kept track of that
+                if t.get("optics") and "was" not in t and old and old.upper() != t["color"].upper():
+                    t["was"] = old
         self.setup_key = "jade"
         self._save_tools()
         return self.setups["jade"]
@@ -1009,7 +1026,9 @@ class MainWindow(QMainWindow):
             t = min(t, len(self.tools))
             tool = self.tools[t - 1]
             self.recipe.filaments[role] = {"slot": t, "name": tool["name"], "color": tool["color"], "td": tool["td"]}
-            if tool.get("optics"):                # measured from the user's calibration coupon: the preview uses it
+            if "was" in tool:                     # recoloured by hand: use that colour, not a measurement of the old one
+                self.recipe.filaments[role]["own_color"] = True
+            elif tool.get("optics"):              # measured from the user's calibration coupon: the preview uses it
                 self.recipe.filaments[role]["optics"] = tool["optics"]
             self.assignment[role] = (t, _warning(self.wanted[role], tool))
         used = getattr(self, "used", self.recipe.roles)
@@ -1061,7 +1080,7 @@ class MainWindow(QMainWindow):
                                                               w.setCursorPosition(0)))
             td.valueChanged.connect(lambda v, i=i: self._tool_set(i, "td", float(v) or None))
             lib.clicked.connect(lambda _=False, i=i: self.pick_from_library(i))
-            if tool.get("optics"):                 # measured: the preview doesn't use the TD, so show that instead
+            if tool.get("optics") and "was" not in tool:      # measured: the preview doesn't use the TD, so show that instead
                 td = QPushButton("Measured")
                 td.setStyleSheet("color:#1f6f43")
                 td.setToolTip("The preview uses this filament's colour and clarity as measured from your calibration "
@@ -1197,7 +1216,22 @@ class MainWindow(QMainWindow):
     def _tool_set(self, i, key, value):
         if self.tools[i].get(key) == value:
             return
-        self.tools[i][key] = value
+        tool = self.tools[i]
+        if key == "color":
+            from ..preview import measured_optics
+            if "was" in tool:
+                if value.upper() == tool["was"].upper():
+                    del tool["was"]
+                    self.log("Tool %d has its measured colour back, so its measurement is used again." % (i + 1))
+                    QTimer.singleShot(0, self._build_filaments)
+            elif tool.get("optics") or measured_optics(tool["name"]):
+                tool["was"] = tool["color"]
+                self.log("Tool %d has a new colour, so the measurement made with %s is set aside: the preview works from the "
+                         "new colour and the TD. Put %s back to use it again." % (i + 1, tool["was"], tool["was"]))
+                QTimer.singleShot(0, self._build_filaments)
+        tool[key] = value
+        if key == "name":
+            tool.pop("was", None)
         if key == "name" and self.tools[i].pop("optics", None):      # a different filament: the measurement was
             self.log("Tool %d's measurement was for another filament, so it's forgotten." % (i + 1))   # for the old one
             QTimer.singleShot(0, self.request_preview)
@@ -1264,6 +1298,8 @@ class MainWindow(QMainWindow):
         self.strength_spin.setVisible(on)
         self.paint_clear_btn.setVisible(on)
         self.painter.set_on(on)
+        if self.view_status.styleSheet() == STATUS_IDLE:       # (not while it says what the app is busy with)
+            self._status_idle()
         if on:
             self.statusBar().showMessage("Painting: drag to paint with the chosen brush (C, W, R; E erases), Shift-drag to erase, "
                                          "Ctrl + wheel for the brush size, right-drag (or Alt + drag) to turn the view.")
@@ -1401,7 +1437,7 @@ class MainWindow(QMainWindow):
         self.set_model(_test_dome(), "Test dome (26 mm)")
 
     def _status_idle(self):
-        self.view_status.setText(HINT)
+        self.view_status.setText(PAINT_HINT if self.paint_btn.isChecked() else HINT)
         self.view_status.setStyleSheet(STATUS_IDLE)
 
     def set_model(self, path, label=None):
@@ -1800,11 +1836,29 @@ class MainWindow(QMainWindow):
         self._make_reset()
         self.idle("Make 3MF cancelled")
 
+    def open_render(self):
+        if not self.model_path or self.display is None:
+            QMessageBox.information(self, APP, "Open a model first.")
+            return
+        from .renderwindow import RenderWindow
+        if getattr(self, "render_window", None) is None:
+            self.render_window = RenderWindow(self)
+        self.render_window.show()
+        self.render_window.raise_()
+        self.render_window.start()
+
     # ---------- misc
     def log(self, msg):
+        if getattr(self, "log_view", None) is None:          # still starting up: nowhere to show it yet
+            print(msg, file=sys.stderr) if sys.stderr else None
+            return
         self.log_view.appendPlainText(msg)
 
     def _worker_log(self, tag, msg):
+        if tag == "render":
+            if getattr(self, "render_window", None) is not None:
+                self.render_window.progress(msg)
+            return
         if tag == "library":
             dlg = getattr(self, "library_dialog", None)
             if dlg is not None and dlg.isVisible():
@@ -1930,10 +1984,17 @@ class MainWindow(QMainWindow):
             self.settings.setValue("update_skip", rel["tag"])
             self.update_action.setVisible(False)
 
+    def restore_window(self):
+        """Open at the size and place it was closed at, full screen if it was (Qt brings it back if that screen is gone)."""
+        g = self.settings.value("window")
+        if g is not None:
+            self.restoreGeometry(g)
+
     def closeEvent(self, e):
         if self.making and QMessageBox.question(self, APP, "A 3MF is still being made. Quit anyway?") != QMessageBox.Yes:
             e.ignore()
             return
+        self.settings.setValue("window", self.saveGeometry())
         self.workers.shutdown()
         self.plotter.close()
         super().closeEvent(e)
@@ -1968,7 +2029,7 @@ def use_light_theme(app):
 def selftest():
     """Import everything the app loads lazily, so a bundled build that is missing a module fails here (exit 1)."""
     import importlib
-    for m in ("stonemaker.gui.viewcube", "stonemaker.gui.worker", "stonemaker.preview", "stonemaker.pipeline",
+    for m in ("stonemaker.gui.viewcube", "stonemaker.gui.worker", "stonemaker.gui.renderwindow", "stonemaker.render", "stonemaker.preview", "stonemaker.pipeline",
               "stonemaker.filamentdb", "pyvista", "pyvistaqt", "manifold3d", "skimage.measure", "scipy.ndimage",
               "trimesh", "vtkmodules.vtkRenderingOpenGL2", "networkx", "lxml.etree", "edt"):
         importlib.import_module(m)
@@ -2015,6 +2076,7 @@ def main():
     if icon.exists():
         app.setWindowIcon(QIcon(str(icon)))
     w = MainWindow()
+    w.restore_window()
     w.show()
     QTimer.singleShot(4000, w.check_updates)      # after the window is up; quietly does nothing when offline
     if len(sys.argv) > 1 and os.path.exists(sys.argv[1]):

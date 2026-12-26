@@ -76,9 +76,14 @@ def read_coupon(photo, log):
     return read_photo(img, log=log)
 
 
+def render(model_path, recipe, camera, size, scale, layer, stop, light, log):
+    from ..render import render as draw
+    return draw(model_path, recipe, camera, size, scale, layer=layer, stop=stop, light_from=light, log=log, show=lambda *a: log(a))
+
+
 def helpers(log):
     from ..cores import check
     return check(log)
 
 
-JOBS = {"helpers": helpers, "read_coupon": read_coupon, "fetch_library": fetch_library, "warm_up": warm_up, "display": display, "preview": preview, "make": make}
+JOBS = {"render": render, "helpers": helpers, "read_coupon": read_coupon, "fetch_library": fetch_library, "warm_up": warm_up, "display": display, "preview": preview, "make": make}
