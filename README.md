@@ -32,13 +32,6 @@ You need a translucent colour, natural (uncoloured), opaque white and an accent 
 
 *Top row, marble: Carrara, Calacatta, Statuary, Bardiglio and Nero Marquina. Bottom row, granite: Coarse white, Bianco Sardo, Salt and pepper, Fine and Impala. Printed as 40 mm tiles and 26 mm domes.*
 
-<p align="center">
-  <img src="docs/images/venus-calacatta-bardiglio.jpg" alt="Two 145 mm Venus statues printed with StoneMaker: Calacatta and Bardiglio" width="45%">
-  <img src="docs/images/venus-turntable.webp" alt="The two Venus statues turning" width="45%">
-</p>
-
-*The same Venus in Calacatta (left) and Bardiglio (right), printed before I reworked the marbles in 0.5.*
-
 There's no machine learning in it. The patterns come from noise functions and geometry, so the same settings always give the same result.
 
 There's also a command-line tool. I've printed every preset on a Snapmaker U1.
