@@ -119,6 +119,7 @@ A 26 mm test dome takes about 30 seconds. Big models take several minutes: an 80
 | `marble/calacatta` | White body with bold grey veins and a black spine |
 | `marble/carrara` | White body with soft grey veins, no black |
 | `marble/statuary` | Fine statuary marble: clean white, with a few fine veins that surface and sink back into the stone, and faint clouds |
+| `marble/sculptors-white` | The quietest marble, for figures and faces: white, with faint clouds and a few veins that stay under the white (draft: not printed yet) |
 | `granite/fine` | Fine white granite with grey quartz and small black flakes |
 | `granite/salt-and-pepper` | White granite evenly peppered with black |
 | `granite/bianco-sardo` | Light grey granite: white, pale grey quartz and scattered black |
