@@ -51,6 +51,28 @@ def preview(model_path, recipe, scale, display, log):
     return make_preview(model_path, recipe, scale, log=log, display=display)
 
 
+def fine_preview(model_path, recipe, scale, display, log):
+    """The finer preview. Runs below normal priority, and never logs: it is often ended halfway, and a process ended while
+    it writes to the shared log could leave the log locked for the others."""
+    _low_priority()
+    from ..preview import fine_preview as fine
+    return fine(model_path, recipe, scale, display=display)
+
+
+def _low_priority():
+    import os
+    try:
+        if os.name == "nt":
+            import ctypes
+            k = ctypes.windll.kernel32
+            k.GetCurrentProcess.restype = ctypes.c_void_p
+            k.SetPriorityClass(ctypes.c_void_p(k.GetCurrentProcess()), 0x4000)      # below normal
+        elif os.getpriority(os.PRIO_PROCESS, 0) < 10:
+            os.setpriority(os.PRIO_PROCESS, 0, 10)
+    except OSError:
+        pass
+
+
 def make(model_path, recipe, out, scale, voxel, bed, layer, log):
     from ..pipeline import make as _make
     return _make(model_path, recipe, out, scale=scale, voxel=voxel, bed_center=bed, log=log, layer=layer)
@@ -86,4 +108,4 @@ def helpers(log):
     return check(log)
 
 
-JOBS = {"render": render, "helpers": helpers, "read_coupon": read_coupon, "fetch_library": fetch_library, "warm_up": warm_up, "display": display, "preview": preview, "make": make}
+JOBS = {"render": render, "helpers": helpers, "read_coupon": read_coupon, "fetch_library": fetch_library, "warm_up": warm_up, "display": display, "preview": preview, "fine_preview": fine_preview, "make": make}
