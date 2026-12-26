@@ -1,13 +1,11 @@
 # StoneMaker
 
-Layered-filament jade, marble and granite looks for 4-tool printers.
+StoneMaker is an app that turns 3D models into four-filament prints that look like jade, marble or granite. It's meant for printers with four tools.
 
 [![Download for Windows](https://img.shields.io/badge/%E2%AC%87%20Download-Windows-2E8B57?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/JonNexus7/StoneMaker/releases/latest/download/StoneMaker-Setup.exe)
 [![Support me on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20StoneMaker-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/jons618960)
 
 Download and run the installer ([details](#the-app)). All versions, and a portable zip, are on the [Releases](https://github.com/JonNexus7/StoneMaker/releases) page.
-
-**Print your models so they look carved from jade, marble or granite, using four ordinary filaments.**
 
 <p align="center">
   <img src="docs/images/venus-icy-emerald-vein.jpg" alt="Two 145 mm Venus statues printed with StoneMaker in Icy jade and Emerald vein jade" width="45%">
@@ -18,24 +16,17 @@ Download and run the installer ([details](#the-app)). All versions, and a portab
 
 ![Nine jade looks printed with StoneMaker](docs/images/jade-reference-card.jpg)
 
-## What it's for
+## What it does
 
-Real jade and marble get their look from depth. Light goes into the stone, bounces off what's underneath and comes back out tinted, so you see soft clouds, glowing white patches and veins that seem to sit *under* the surface. A single filament, or a texture painted on the outside, can't do that.
+Light goes a little way into jade and marble before it comes back out, so you see what's under the surface as well as what's on it. StoneMaker copies this with layers of translucent and opaque filament. It splits your model into up to four parts, one for each filament, and arranges them in layers below the surface. A grey vein under half a millimetre of clear plastic looks softer and paler than one at the surface.
 
-StoneMaker builds that depth into the print. It takes any closed 3D model and splits it into up to four parts, one per filament, layered under the surface the way the real stone is:
+- **Jade** is translucent green over a white core. The green gets lighter or darker as its thickness changes, and some looks add white patches or dark green veins.
+- **Marble** has a white, grey or black body. The veins fork and join like cracks in rock, and some fade out as they go deeper. You can turn them down with **Vein strength** if you're printing a sculpture and want fewer of them. **Statuary** has the fewest to begin with, plus some faint blue-grey clouds under the white.
+- **Granite** is made of white, grey and black grains.
 
-- **Jade:** a translucent green skin that varies in depth over a white core, waxy-white patches, and darker green veins underneath.
-- **Marble:** a body of white, grey or black with veins that wander through it and fade softly at their edges. Veins bend, branch apart and vary in width, so even a big statue doesn't show regular stripes, and **Vein strength** turns them down toward the near-flawless stone of a fine sculpture. **Statuary** has only a few pale wisps, and soft blue-grey clouds under the white, like Michelangelo's David.
-- **Granite:** crystal grains of white, glassy grey and black flakes.
+You need a translucent colour, natural (uncoloured), opaque white and an accent colour. The exact filaments I use are listed [below](#recommended-filaments).
 
-Because translucent filament lets light through, how deep each layer sits shows up as colour and depth in the finished print. You need a printer that can print four filaments in one job. The filaments are ordinary ones: a translucent colour, natural (uncoloured), opaque white, and one accent colour.
-
-**Best on a tool changer** such as the Snapmaker U1 or Prusa Core One INDX. These prints switch filament on almost every layer, often thousands of times in a statue. On a tool changer each switch is quick and wastes only a little filament in the prime tower. On a single-hotend printer with a filament switcher (AMS, MMU and similar), every change means unloading, loading and purging, so the same print takes many times longer and wastes far more filament. It works, but keep to small pieces such as the test domes.
-
-You can use it to:
-- turn figurines, busts, vases and jewellery into convincing stone pieces,
-- pick from tested presets, or tune your own look with sliders and save it,
-- share your look with others as a recipe file or a one-line code.
+**You really want a tool changer for this**, such as the Snapmaker U1 or Prusa Core One INDX. The printer changes filament several times on most layers, which adds up to thousands of changes in a statue. A tool changer does each one quickly and wastes only a little filament in the prime tower. A printer with one hotend and an AMS or MMU has to unload, load and purge every time. It works, but it takes many times longer and wastes a lot of filament, so stick to small pieces such as the test domes.
 
 ![Five marble and five granite looks printed with StoneMaker](docs/images/stone-looks.jpg)
 
@@ -46,26 +37,30 @@ You can use it to:
   <img src="docs/images/venus-turntable.webp" alt="The two Venus statues turning" width="45%">
 </p>
 
-*The same Venus in Calacatta (left) and Bardiglio (right).*
+*The same Venus in Calacatta (left) and Bardiglio (right), printed before I reworked the marbles in 0.5.*
 
-It is a classical algorithm (noise fields, distance transforms and mesh booleans), not machine learning, so the same recipe always gives the same result.
+There's no machine learning in it. The patterns come from noise functions and geometry, so the same settings always give the same result.
 
-> **Status: early.** There's a desktop app with sliders and a preview, and a command-line tool. Every preset marked *tested* has been printed on a Snapmaker U1.
+There's also a command-line tool. I've printed every preset on a Snapmaker U1.
 
 ## The app
 
 ![The StoneMaker app](docs/images/app-screenshot.jpg)
 
-Open a model (or click **Use test dome**), pick a preset (**Browse looks…** shows a photo of each one, printed on a test dome or tile), and adjust it with the sliders. Hover over any setting to see what it does. The preview updates a second or two after each change. It's approximate: it shows the pattern, its scale, and roughly how deep and how white each area will look. In the **Filaments** box, enter what's loaded on each tool of your printer: colour, name and TD, or pick it from the filament library with **Library…** (about 3,000 filaments from FilamentColors.xyz and Polymaker, around 1,100 with TD). StoneMaker remembers two such lists between sessions, one for jade looks and one for marble and granite looks, since you swap spools between them: picking a look switches to its list, and your edits stay with it. For each look it picks the best tool for every role and flags (⚠) any role whose filament differs a lot from what the look was designed with. You can change any role's tool by hand. When you like it, click **Make 3MF**.
+Open a model, or click **Use test dome**, and pick a preset. **Browse looks…** shows a photo of each one printed. Then adjust it with the sliders if you want to; hovering over a setting explains what it does. The preview updates a few seconds after each change. It's only approximate, but it shows the pattern, its scale, and roughly how deep and how white each area will be.
 
-The 3D view has a **ViewCube** in the corner, like CAD tools: click a face, edge or corner to swing to that view, or drag the cube to turn the view. There are also **Fit**, **Iso**, **Front**, **Side** and **Top** buttons, and a floor with a 10 mm grid.
+In the **Filaments** box, enter what's loaded on each tool: colour, name and TD. You can also pick from the library, which has about 3,000 filaments from FilamentColors.xyz and Polymaker. Around 1,100 of them have a TD. StoneMaker keeps one list for jade and another for marble and granite, because you'll be swapping spools between them, and it switches lists when you pick a look. It chooses a tool for each part of the look and shows a ⚠ if the filament is very different from the one the look was made with. You can change its choices.
 
-**Render…** makes a realistic picture of the stone from the angle you're looking at. Instead of estimating each colour like the preview, it follows light into the layers of filament, where it scatters, picks up colour and comes out somewhere else. On a recent NVIDIA laptop card that takes from a second or two for black marble to about half a minute for white looks, after up to a minute to get a new model or look ready. It needs a graphics card whose driver supports OpenCL, as current NVIDIA, AMD and Intel drivers normally do. You can choose where the light comes from, adjust the contrast and shine without rendering again, and save the picture. Layer lines are only hinted at, and gaps and infill are left out, so a real print looks a little rougher.
+When you're happy with it, click **Make 3MF**.
+
+Drag the **ViewCube** in the corner to turn the view, or click one of its faces, edges or corners. The floor has a 10 mm grid.
+
+**Render…** makes a more realistic picture from the angle you're looking at. The preview estimates each colour from the layers under it. The render simulates light going into the filament, scattering around and coming back out, so it takes longer. On my laptop (RTX 5070) the black marble takes a second or two and the white looks take up to half a minute, plus up to a minute of preparation the first time you use a model or look. You need a graphics card with a driver that supports OpenCL. Current NVIDIA, AMD and Intel drivers normally do, but I've only tested NVIDIA. You can choose where the light comes from, and change the contrast and shine without rendering again. It doesn't include infill or the small gaps between lines, and it only hints at layer lines, so expect a real print to look a bit rougher.
 
 <p align="center">
   <img src="docs/images/render-glutinous-jade.jpg" alt="A render, made in StoneMaker, of a Venus statue in Glutinous jade" width="60%">
 </p>
-<p align="center"><em>Rendered by StoneMaker's in-app rendering engine: the same Venus in Glutinous jade.</em></p>
+<p align="center"><em>The same Venus in Glutinous jade, rendered by StoneMaker's in-app rendering engine.</em></p>
 
 <p align="center">
   <img src="docs/images/elephant-print-and-render.jpg" alt="A printed Nero Marquina elephant next to StoneMaker's render of it, with the same veins in the same places" width="80%">
@@ -137,7 +132,7 @@ A 26 mm test dome takes about 30 seconds. Big models take several minutes: an 80
 | `granite/impala` | Dark granite: glassy grey and black with a few white flecks |
 | `granite/coarse-white` | Big white and grey crystals with clumped black flakes |
 
-Granites print a thin wall of natural over everything (**Natural wall**, 0.45 mm). It smooths the surface and adds a sheen, at the cost of slightly softer colours. You can set it to 0, but then every grain is a separate island at the surface and the print comes out rough and blobby.
+Granites have a thin wall of natural over everything (**Natural wall**, 0.45 mm). It makes the surface smoother and shinier, and the colours a little softer. You can set it to 0, but then every grain is a separate island on the surface and the print comes out rough and blobby.
 
 ## Filament roles
 
@@ -150,11 +145,11 @@ Presets name **roles**, and you choose the filament for each one in the app's Fi
 | 3 | **core**: opaque white | **core**: opaque white | **core**: opaque white |
 | 4 | **accent**: translucent dark green | **accent**: translucent grey | **accent**: translucent grey |
 
-How translucent a filament is matters as much as its colour. That's measured as **TD** (transmission distance): low means opaque, high means see-through.
+How see-through a filament is makes as much difference as its colour. It's measured as **TD** (transmission distance). A low number is opaque and a high number is clear.
 
 ### Recommended filaments
 
-These are what every preset was tuned and print-tested with, and what the app loads by default:
+I used these to develop and test the presets, and the app loads them by default:
 
 | Role | Filament | Colour | TD |
 |---|---|---|---|
@@ -165,35 +160,40 @@ These are what every preset was tuned and print-tested with, and what the app lo
 | core | any opaque white PLA (tested with Inland and SUNLU basic white) | | 7.5 to 10 |
 | dark, flakes | any opaque black PLA | | |
 
-The translucent layers are the part that's hard to substitute: the depth comes from seeing through them, and very few PLAs are this clear. Similarly clear PETG and PCTG exist, but the presets haven't been tried with them, and PLA and PETG shouldn't share a print. Other filaments will work, but expect different results and print a test dome before a big model. In the app, **Defaults** in the Filaments panel puts these back.
+The translucent ones are hard to replace, because most PLA isn't clear enough. There is PETG and PCTG that's about as clear, but I haven't tried the presets with either, and PLA and PETG shouldn't be mixed in one print. If you use something else, print a test dome before a big model. **Defaults** in the Filaments panel puts this list back.
 
 #### "Opaque" white isn't fully opaque
 
-The looks ask for an opaque white, but in very thin layers even an opaque filament lets some light through. The marbles make use of that: grey clouds and soft veins sit under one or two 0.2 mm layers of white, so they show through as faint, blurred shadows, as they do in real stone.
+Even an opaque filament lets some light through when it's only a layer or two thick. The marbles use this: their grey clouds and soft veins are under one or two 0.2 mm layers of white, and show through as faint shadows.
 
-How much shows through depends on the white. Filaments sold simply as white PLA vary a lot: with one the clouds may be plain to see, and with another nearly gone. For the best marble results, measure yours with **Calibrate…** (below), and StoneMaker adjusts the depth of the white to suit it. It matters most for Statuary, then Carrara and Calacatta. In the other looks the white is thick enough, or bare enough, that any opaque white works.
+White PLA varies a lot in how much it lets through. With one brand the clouds may be obvious, and with another you may hardly see them. **Calibrate…** (below) measures yours, and StoneMaker then makes the white thicker or thinner to suit. This makes the most difference to Statuary, then Carrara and Calacatta. Any opaque white works for the other looks.
 
 ### Calibrate your filaments
 
-Printed translucent filament is darker and less clear than its TD suggests, and it varies with the printer and settings. **Calibrate…** in the app's Filaments panel saves a small two-tile coupon printed with your loaded filaments. Print it, photograph both tiles lying flat in soft light (no direct sun or flash), and load the photo: StoneMaker reads the coupon and the preview then shows those filaments as they really print. The recommended Polymaker translucents (jade, natural, green and grey) come already measured this way on a Snapmaker U1.
+Translucent filament comes out darker and less clear when it's printed than its TD suggests, and how much depends on your printer and settings. **Calibrate…** in the Filaments panel saves a small two-tile coupon to print with your own filaments. Photograph both tiles lying flat in soft light, without direct sun or flash, and load the photo. The preview will then use the measured colours. The Polymaker translucents I recommend (jade, natural, green and grey) have already been measured this way.
 
-The stone coupon also measures your white, in steps over black. Whites differ a lot in how well they cover: one 0.2 mm layer of a basic white hides only about half of what is under it, which decides how strongly veins and clouds just below the surface show through. The marbles were tuned with SUNLU White, measured this way. In looks that hide grey clouds or soft veins under the white (Statuary, Carrara, Calacatta), matching to your filaments makes that white cover thicker or thinner to suit yours, once your white is measured. Stone coupons printed before this row was added (marked v3) can still be read; they just don't measure the white.
+The stone coupon also measures your white, using steps of white over black. One 0.2 mm layer of a basic white hides only about half of what's under it. The marbles were tuned with SUNLU White. Older stone coupons, marked v3, can still be read but don't have the white steps.
 
-With your filaments measured, **Match this look to my filaments** (on by default, under Used by this look) keeps each preset looking as it was designed: if your translucent filament is clearer or denser than the one the preset was tuned with, its layers print thicker or thinner (between half and double) so the look keeps the same depth. Colours stay your filaments' own, so a red or blue translucent gives a red or blue version of the same look. Filaments that haven't been measured are left as they are.
+Once your filaments are measured, **Match this look to my filaments** (on by default) changes the layer thicknesses so the look keeps its depth. If your green is clearer than the one I used, for example, it prints thicker. It can go from half to double the original thickness. It doesn't change colours, so a red translucent gives you a red version of the look. Filaments you haven't measured are left alone.
 
 ### Paint where the look should change
 
-Veins and black flakes land wherever the pattern puts them, which can mean a dark vein across a statue's mouth, and sometimes you want the opposite: a carving like the Jadeite Cabbage, with a waxy white stalk and deep green leaves. Click **Paint** above the preview, pick a brush and drag over the model:
+Sometimes a dark vein lands across a statue's mouth. Or you might want something like the Jadeite Cabbage, with a white stalk and green leaves. Click **Paint** above the preview, pick a brush and drag over the model:
 
-- **Keep clear** (C): plain, with no veins, flakes or spots (granite's main feldspar, marble's body, even jade).
-- **White** (W): toward the look's lightest part: granite's white feldspar, the lighter of marble's body and veins (white veins in Nero Marquina), jade's waxy white. Jade can only turn white where the model is thick enough for white under its clear skin, so thin parts such as a small nose stay green.
-- **Rich** (R): toward the darkest: black grains in granite, the darker of marble's body and veins, the deepest green jade with its accent spreading through.
+- **Keep clear** (C) removes veins, flakes and spots.
+- **White** (W) makes the area as light as the look allows. In Nero Marquina that means white veins. Jade needs some thickness to turn white, so small parts such as a nose stay green.
+- **Rich** (R) makes it as dark as the look allows: black grains in granite, dark veins in marble, deep green in jade.
+- **Erase** (E) removes painting. Holding Shift with any other brush does the same.
 
-**Strength** sets how far the brush goes (the number keys set it, 1 for 10% up to 0 for 100%): at 100% the area is fully plain, white or rich; less goes part of the way, so granite swaps that share of its grains and veins get thinner or wider. Where brushes overlap the last stroke wins, so you can paint white over rich to fix an edge. A ring on the model shows the brush and painted areas are tinted in the brush's colour (blue, amber, magenta), lighter for a weaker brush; the **Erase** brush (E), or Shift-drag with any brush, rubs painting out just under the ring, like an eraser (at less than 100% strength it fades it); **Ctrl + mouse wheel**, as in Orca, or **[** and **]** change the brush size; **right-drag**, or **Alt + drag** on a trackpad, turns the view so you can paint round corners. The pattern frays out naturally just beyond the painted area, and everywhere else stays exactly as it was. The painting belongs to the model, not the look: it's kept for that model and comes back whenever you open it, whichever look you choose.
+**Strength** sets how far the brush goes. At 100% the area is completely plain, white or rich. Lower strengths go part of the way, so veins get thinner or wider and only some of the granite's grains change. The number keys set it, from 1 for 10% to 0 for 100%. If you paint over the same place twice, the last stroke wins.
+
+**Ctrl + mouse wheel**, or **[** and **]**, changes the brush size. **Right-drag** turns the view (**Alt + drag** on a trackpad). Painted areas are tinted while you work: blue for keep clear, amber for white, magenta for rich.
+
+Painting stays with the model. It comes back when you open that model again, whichever look you choose.
 
 ## Recipes: save and share your settings
 
-A **recipe** is every setting plus the filament for each role, saved as a small `.stone.json` file. The built-in presets are recipes too. Recipes never contain your model or anything painted on it, so sharing one never shares a model.
+A **recipe** is a small `.stone.json` file with all the settings and the filament for each role. The presets are recipes too. A recipe never contains your model or your painting.
 
 ```bash
 # start from a preset, change settings, set your filaments, save it
@@ -211,7 +211,7 @@ stonemaker make frog.stl -c "SM1:eNpF..." -o frog.3mf
 stonemaker unshare "SM1:eNpF..." -o their-recipe.stone.json
 ```
 
-Someone else's recipe names *their* filaments. `match` suggests the closest of yours, by colour and TD, and warns when a swap will change the look (for example, an opaque green standing in for a translucent one):
+Someone else's recipe has *their* filaments in it. `match` finds the closest ones you have, by colour and TD, and warns you if a swap will change the look, such as an opaque green in place of a translucent one:
 
 ```bash
 stonemaker match -c "SM1:eNpF..." -l my-filaments.json
@@ -221,54 +221,66 @@ stonemaker match -c "SM1:eNpF..." -l my-filaments.json
 
 ## Printing tips
 
-What worked on a Snapmaker U1 in Snapmaker Orca:
+This is what has worked for me on a Snapmaker U1 with Snapmaker Orca.
 
-- **Print a sample card first.** Each [release](https://github.com/JonNexus7/StoneMaker/releases/latest) has a jade card and a stone card (`StoneMaker-jade-card.3mf`, `StoneMaker-stone-card.3mf`) with one test dome per look. Printing one with your own filaments shows what every look does on your printer before you commit to a big model.
-- **Use the Arachne wall generator.** StoneMaker's 3MF files turn it on for the model by themselves (it shows as the object's own setting in Orca), so this only matters if you change it back or copy the model into another project. The outer skins are only 0.3–0.4 mm thick, thinner than one line from a 0.4 mm nozzle. The Classic generator drops walls that thin, so the layer under the skin shows through in patches and curved surfaces come out rough. Arachne varies the line width to print them.
-- **Set the layer height in StoneMaker, not the slicer.** Choose it under **Layer height** before saving (0.2 mm is standard; 0.16, 0.12, 0.1 and 0.08 mm are there too). It goes into the 3MF as the object's own setting (in Orca, look under **Objects**; the **Global** settings still show your profile's layer height, but the object's is used), because on flat tops StoneMaker keeps the boundaries between colours clear of the heights where the slicer cuts each layer; a boundary right on a cut prints as jagged shards of both colours. It allows for a first layer of 0.2 or 0.25 mm. Thinner layers give smoother slopes and fades, but need more tool changes: 0.1 mm takes about twice as many as 0.2 mm. The looks were tuned and test-printed at 0.2 mm. The calibration coupons always print at 0.2 mm, which their steps are made for. With a prime tower, every model on a plate needs the same layer height.
-- **Infill is set for each part, so the slicer's global infill isn't used.** The part that fills the middle of the model gets 15% Lightning, which saves filament but leaves the lower parts nearly hollow; the stone layers around it get 100%, so no gaps show through them. For a stiffer print, pick the filling part under **Objects** in Orca (white for most looks, black for Nero Marquina) and change its infill pattern, for example to gyroid. Leave the other parts at 100%.
-- **Leave the surface as printed.** Each line of the clear skin is a tiny rounded lens. Under it, the layers of white, grey and clear sit in bands, so the stone changes as you move: milky white seen straight on, deeper and glassier with soft shapes appearing at a slant, like light getting into real marble. Sanding or a clear coat flattens those lenses and the effect with them.
-- **Turn off automatic filament backup** (the printer switching to another tool when a spool runs out). Every tool holds a different colour here, so the print would carry on in the wrong one. With it off, the printer should stop and wait for a new spool.
-- **Dry every filament first.** Wet filament strings badly through tool changes.
-- After opening the 3MF, press **Sync** so the filaments match the tools loaded on the printer, and check that each tool has the right filament profile.
-- **Print translucent filaments a little hotter than opaque ones**, roughly 10 °C above what you'd use for the opaque white. Hotter layers fuse more completely, with fewer trapped air gaps, so the translucent parts come out clearer and show more depth. The best temperatures still depend on your filament and printer.
-- **Tool changes:** a 20 s preheat with standby at −60 °C removed the pause at each change.
-- Spiral z-hop of 0.2 mm on all surfaces, and 0.8 mm retraction.
-- Give the prime tower an opaque white wall when white is on most layers, and never mix PLA and PETG on it. Place it beside the model.
+Before you start:
+
+- Print a sample card first. Each [release](https://github.com/JonNexus7/StoneMaker/releases/latest) has one for jade and one for stone (`StoneMaker-jade-card.3mf` and `StoneMaker-stone-card.3mf`), with a small dome in each look.
+- Dry all the filaments. Wet filament strings badly with this many tool changes.
+- Turn off automatic filament backup, where the printer switches to another tool when a spool runs out. Every tool has a different colour here. I left it on once and got grey where black should have been.
+
+In StoneMaker:
+
+- Set the layer height here and not in the slicer. It's saved in the 3MF as the object's own setting, so look under **Objects** in Orca; the **Global** tab will still show your profile's height. StoneMaker moves the flat boundaries between colours away from the heights where the slicer cuts each layer, because a boundary right on a cut prints as jagged shards of both colours. This works for a first layer of 0.2 or 0.25 mm.
+- I tuned and tested the looks at 0.2 mm. Thinner layers give smoother slopes but need more tool changes, about twice as many at 0.1 mm. The calibration coupons always print at 0.2 mm.
+
+In the slicer:
+
+- Open the 3MF as a project, press **Sync** so the filaments match your printer, and check that each tool has the right profile.
+- Keep the Arachne wall generator, which the 3MF turns on for the model. The outer layers are only 0.3 to 0.4 mm thick, less than one normal line from a 0.4 mm nozzle. Classic leaves out walls that thin, so you get patches where the layer underneath shows through.
+- The slicer's global infill isn't used, because the 3MF sets it for each part. The part that fills the middle gets 15% Lightning, which saves filament but leaves the lower parts nearly hollow. For a stiffer print, select that part under **Objects** (white for most looks, black for Nero Marquina) and change it to gyroid, for example. Leave the other parts at 100%, or gaps may show.
+- Print translucent filaments about 10 °C hotter than your opaque white. The layers fuse better and trap less air, so they come out clearer.
+- A 20 s preheat with standby at −60 °C got rid of the pause at each tool change for me. I also use 0.2 mm spiral z-hop on all surfaces and 0.8 mm retraction.
+- Put the prime tower beside the model, and give it an opaque white wall if the look has white on most layers. Don't mix PLA and PETG on it.
 - Supports from the build plate only are usually enough.
-- StoneMaker places every model at the bed centre. If you load several onto one plate, press **Arrange** (A) before slicing.
-- Some fine hairs between parts are normal with this many tool changes. A quick pass with a hot-air gun removes them.
-- Judge colours on a white or neutral background, under daylight-balanced light (about 6000 K).
-- The preview is matched to prints made with the settings above. Settings that close up the tiny gaps between lines and layers (more flow, slower outer walls, hotter translucent filament) make prints clearer than the preview shows; settings that leave more gaps make them cloudier.
+- StoneMaker puts every model in the centre of the bed, so press **Arrange** (A) if you load several. With a prime tower they all need the same layer height.
+
+Afterwards:
+
+- Don't sand or varnish it. The lines of the clear outer layer act as tiny lenses, and the stone looks milky from the front and glassier from the side. Smoothing the surface takes that away.
+- You'll probably get some fine hairs between parts. A quick pass with a hot-air gun removes them.
+- Look at the colours against white or grey, in daylight or a lamp of about 6000 K.
+
+The preview is matched to prints made with these settings. More flow, slower outer walls or a hotter nozzle will make a print clearer than the preview, and anything that leaves bigger gaps between lines will make it cloudier.
 
 ## How it works
 
-1. The model is voxelised (0.1 mm by default) and a distance transform measures how deep each point is below its nearest surface.
-2. A pattern (clouds, veins or crystal grains) is evaluated on the surface, and every point inside takes the look of its nearest surface point, so the layering follows any shape.
-3. Rules keep thin parts printable. For example, waxy white is only placed where there's room for the clear skin and a real white core behind it. The bed face never gets veins or patches.
-4. Each material is meshed with marching cubes and cut against the original model with exact mesh booleans, so the parts fill the model with no gaps or overlaps.
+1. The model is turned into voxels (0.1 mm by default), and StoneMaker works out how far each one is from the surface.
+2. It works out a pattern of clouds, veins or grains. For jade, every point inside the model takes its look from the nearest point on the surface, so the layers follow the shape.
+3. Some rules keep it printable. White patches in jade only go where there's room for a clear layer and a white core, for example, and veins that would be too small to print are removed.
+4. Each material becomes a mesh, which is cut against the original model so that the parts fit together without gaps or overlaps.
 
 Code layout: `stonemaker/engines/` (jade, marble, granite), `recipe.py` (recipe files, share codes, filament matching), `voxel.py`, `parts.py`, `threemf.py`, `cli.py`.
 
 ## Roadmap
 
-- More painting brushes: pull veins or colour toward an area (whiter / greener, gradients), as well as keeping it clear
-- Mac and Linux app downloads
-- The next round of Calacatta
-- Make a sample card of your own looks from inside the app
-- An option for the Classic wall generator (skins at least one line wide)
+Things I'd like to add, in no particular order:
+
+- Mac and Linux downloads
+- A finer preview that fills in while you're not changing anything
+- Red and pink jade
+- Making a sample card from your own looks
 - A slicer plugin
 
 ## Credits
 
 - Filament colours and TD values in the filament library come from [FilamentColors.xyz](https://filamentcolors.xyz), licensed CC BY 4.0. The library ships as a snapshot taken when the app was built; **Download latest** in the library window fetches the current list.
 - Polymaker filament colours and TD values are courtesy of [Polymaker](https://wiki.polymaker.com/polymaker-products/more-about-our-products/hex-codes-and-transmission-distances), included with their permission. For Polymaker filaments they take priority over community measurements. See [docs/data-permissions.md](docs/data-permissions.md).
-
 - The elephant is by Kirill 1984 ([Printables](https://www.printables.com/model/1162610)), public domain (CC0).
 - The Venus statue in the photos and the render is [Venus](https://www.printables.com/model/589085-venus) by Peter Farell (Printables), a remix of Venus by Connections XR (Sketchfab), licensed CC BY 4.0. Only photos of the prints are included here, not the model.
 
 ## Licence
 
-GPL-3.0. See [LICENSE](LICENSE). If you share a modified version, you need to share its source too.
+GPL-3.0, see [LICENSE](LICENSE). If you share a modified version, you have to share its source as well.
 
-If StoneMaker is useful to you, you can support its development on [Ko-fi](https://ko-fi.com/jons618960).
+I go through a lot of filament testing the looks, so if you like StoneMaker, a coffee on [Ko-fi](https://ko-fi.com/jons618960) helps.
