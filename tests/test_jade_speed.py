@@ -35,3 +35,21 @@ def test_noise_in_pieces_is_the_same():
     from stonemaker.noise import PermNoise
     n, p = PermNoise(7), np.random.default_rng(4).random((40000, 3)) * 50
     assert (n(p) == n._at(p)).all()
+
+
+def test_preview_blends_but_keeps_what_the_stone_has():
+    """The preview's look between voxels: no accent where there is none around, and depths within the voxels' own range."""
+    import manifold3d as mf
+
+    from stonemaker.engines import jade
+    from stonemaker.presets import load_preset
+    from stonemaker.voxel import voxelize
+    ball = mf.Manifold.sphere(10, 96).translate((0, 0, 10))
+    g = voxelize(ball, 0.5, bed_is_surface=True, nearest=True, log=lambda *a: None)
+    p, look = load_preset("jade/bean").params, {}
+    jade.generate(ball, g, p, log=lambda *a: None, look=look)
+    pattern, _ = jade.preview_sampler(ball, g, p, log=lambda *a: None)
+    nat, d, acc, sk = pattern(look["SP"] + 0.1)
+    assert nat.dtype == bool and look["d"].min() - 1e-5 <= d.min() and d.max() <= look["d"].max() + 1e-5
+    on = look["g"][look["g"] > 0]
+    assert len(on) and ((acc == 0) | ((acc >= on.min() - 1e-5) & (acc <= on.max() + 1e-5))).all()

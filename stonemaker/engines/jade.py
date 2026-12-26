@@ -350,14 +350,21 @@ def assign(nat, dj, gv, skv, t, p):
 
 def preview_sampler(model, grid, p, log=print):
     """For the preview: the surface look comes from the (coarse) grid, the layering is worked out at any depth.
-    A point takes the look of its nearest surface voxel, as in generate()."""
+    A point takes the look of the surface voxels nearest to it."""
     look = {}
     generate(model, grid, p, log=log, look=look)
     tree = cKDTree(look["SP"])
 
     def pattern(P):
-        i = tree.query(P)[1]
-        return look["nat"][i], look["d"][i], look["g"][i], look["sk"][i]
+        # Blended from the voxels around: with just the nearest one, a big model's coarse voxels show as blocks. Yes-or-no
+        # things (clear look, accent or not) go by the majority, and an accent's depth by the accent voxels alone.
+        r, i = tree.query(P, k=16, workers=-1)
+        w = np.exp(-0.5 * ((r ** 2 - r[:, :1] ** 2) / (0.85 * grid.h) ** 2)).astype(np.float32)
+        w /= w.sum(1, keepdims=True)
+        g = look["g"][i]
+        on = (w * (g > 0)).sum(1)
+        depth = np.where(on > 0.5, (g * w * (g > 0)).sum(1) / np.maximum(on, 1e-6), 0)
+        return (look["nat"][i] * w).sum(1) > 0.5, (look["d"][i] * w).sum(1), depth, (look["sk"][i] * w).sum(1)
     return pattern, (lambda pat, tn: assign(*pat, tn, p))
 
 
