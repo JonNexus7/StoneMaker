@@ -65,7 +65,7 @@ The 3D view has a **ViewCube** in the corner, like CAD tools: click a face, edge
 <p align="center">
   <img src="docs/images/render-glutinous-jade.jpg" alt="A render, made in StoneMaker, of a Venus statue in Glutinous jade" width="60%">
 </p>
-<p align="center"><em>A render, not a photo: the same Venus in Glutinous jade, made with the Render button.</em></p>
+<p align="center"><em>Rendered by StoneMaker's in-app rendering engine: the same Venus in Glutinous jade.</em></p>
 
 **Save recipe**, **Open recipe**, **Copy share code** and **Paste share code** save and share your settings (see [Recipes](#recipes-save-and-share-your-settings)).
 
