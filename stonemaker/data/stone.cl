@@ -44,6 +44,10 @@ static float env(float3 d, float amb, float sun, float4 key) {
     float l = max(dot(d, key.xyz), 0.f); l *= l; l *= l; l *= l;     // to the 8th: about as wide as a big softbox nearby
     return (d.z > 0 ? amb + sun * d.z : amb * .75f) + key.w * l;
 }
+// as it looks mirrored in the stone: the lamp is smaller and as much brighter, which gives crisp highlights
+static float mirror_env(float3 d, float amb, float sun, float4 key) {
+    return (d.z > 0 ? amb + sun * d.z : amb * .75f) + key.w * (61.f / 9) * pow(max(dot(d, key.xyz), 0.f), 60.f);
+}
 // march through air from p along d to the model: 1 hit, 0 sky, 2 floor
 static int air(const V *v, float3 *p, float3 d) {
     float3 lo = (float3)(v->h), hi = (float3)(v->nx - 1, v->ny - 1, v->nz - 1) * v->h;
@@ -69,7 +73,7 @@ static float lamplight(const V *v, float3 p, float3 n, float4 key, R *r) {
     return air(v, &p, d) == 0 ? key.w * (2.f / 9) * f : 0;
 }
 // sum: per pixel, the light in red, green and blue, the light steps taken (to report the speed), and how often the camera
-// saw the stone rather than the floor or the backdrop
+// saw the stone rather than the floor or the backdrop, and the light mirrored in the surface
 __kernel void sample(__global const short *D, __global const uchar *M, int nx, int ny, int nz, float h,
                      __global const float *opt,            // [channel][material] (absorption, scattering) per mm
                      __constant float *cam,                // eye, forward, right, up; half the view's width and height at 1 mm;
@@ -90,12 +94,12 @@ __kernel void sample(__global const short *D, __global const uchar *M, int nx, i
         for (int k = 0; k < 4; k++) mj = max(mj, opt[ch * 8 + k * 2] + opt[ch * 8 + k * 2 + 1]);
         float X = ((px + U(&r)) / W * 2 - 1) * cam[12], Y = (1 - (py + U(&r)) / H * 2) * cam[13];
         float3 p = eye, d = normalize(F + Rt * X + Up * Y);
-        float w = 1, L = 0, lit = 0; int inside = 0, first = 1, counted = 0;     // counted: the lamp has been added already
+        float w = 1, L = 0, lit = 0; int inside = 0, first = 1, counted = 0, mirrored = 0;     // counted: the lamp has been added already
         for (int st = 0; st < 8000; st++) {
             total += 1;
             if (!inside) {
                 int hit = air(&v, &p, d);
-                if (first && ch == 0 && hit == 1) sum[at * 5 + 4] += 1;
+                if (first && ch == 0 && hit == 1) sum[at * 6 + 4] += 1;
                 if (hit == 0) { L = first ? back : env(d, amb, sun, counted ? (float4)(key.xyz, 0) : key); break; }
                 if (hit == 2) {                            // the pale floor, which fades into the backdrop far away
                     if (first && U(&r) < smoothstep(.7f, 2.f, length(p - mid) / size)) { L = back; break; }
@@ -139,6 +143,13 @@ __kernel void sample(__global const short *D, __global const uchar *M, int nx, i
                 float c = dot(d, m), ct;
                 if (!inside) {
                     float ci = max(-c, 1e-3f), f = fres(ci, 1, NI, &ct);
+                    if (!mirrored) {                       // what the camera sees mirrored in the surface: worked out every
+                        mirrored = 1;                      // time and kept apart, as so faint a mirror would be hit too rarely
+                        float3 e = d - 2 * c * m, q = p + n * .006f; if (dot(e, n) < 0) e -= 2 * dot(e, n) * n;
+                        int to = air(&v, &q, e);           // (grey: the same for the three colours)
+                        if (ch == 0) sum[at * 6 + 5] += f * (to == 0 ? mirror_env(e, amb, sun, key) : to == 2 ? back : .3f * back);
+                        w *= 1 - f;
+                    } else
                     if (U(&r) < f) { d = d - 2 * c * m; if (dot(d, n) < 0) d -= 2 * dot(d, n) * n; p += n * .006f; counted = 0; continue; }
                     d = normalize(d / NI + (ci / NI - ct) * m); inside = 1; if (dot(d, n) > 0) d -= 2 * dot(d, n) * n; p -= n * .006f;
                 } else if (dot(d, n) > 0) {
@@ -152,7 +163,7 @@ __kernel void sample(__global const short *D, __global const uchar *M, int nx, i
             int k = material(&v, p + ((float3)(U(&r), U(&r), U(&r)) - .5f) * h) - 1; float sa = opt[ch * 8 + k * 2], ss = opt[ch * 8 + k * 2 + 1], e = sa + ss;
             if (U(&r) * mj < e) { w *= ss / e; d = iso(&r); if (w < .05f) { if (U(&r) < .2f) w *= 5; else break; } }
         }
-        sum[at * 5 + ch] += w * L + lit;
+        sum[at * 6 + ch] += w * L + lit;
     }
-    sum[at * 5 + 3] += total;
+    sum[at * 6 + 3] += total;
 }

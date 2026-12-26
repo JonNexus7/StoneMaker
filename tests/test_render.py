@@ -78,7 +78,7 @@ def test_picture(tmp_path):
     shown = []
     im, note = render.render(_ball(tmp_path), load_preset("marble/nero-marquina"), VIEW, (48, 40), voxel=0.3, samples=4,
                              show=lambda *a: shown.append(a))
-    assert im.shape == (40, 48, 4) and im[12, 24, 3] == 255 and im[1, 1, 3] == 0 and "samples" in note
+    assert im.shape == (40, 48, 5) and im[12, 24, 3] == 255 and im[1, 1, 3] == 0 and "samples" in note
     assert im[12, 24, :3].mean() < im[1, 1, :3].mean() - 40        # black stone on a pale backdrop
 
 
@@ -125,6 +125,15 @@ def test_depths_are_right_on_average():
     deep = h * (grid.inside & (grid.t >= 0.8)).sum(2)                    # how much lies below the layer
     want = n * h - (2.8 + 0.031 * x + 0.017 * y)[:, :, 0]
     assert np.abs((deep - want).reshape(25, 4, 25, 4).mean((1, 3))).max() < 0.045          # 0.086 without the staggering
+
+
+def test_shine_only_adds_light_to_the_stone():
+    im = np.zeros((10, 10, 5), np.uint8)
+    im[..., :3] = 90
+    im[4:6, 4:6, 3:] = (255, 120)
+    flat, plain, more = (render.finish(im, 1.0, s) for s in (0, 1, 3))
+    assert (flat == 90).all() and (plain[0] == 90).all() and (more[0] == 90).all()
+    assert 90 < plain[4, 4, 0] < more[4, 4, 0]
 
 
 def test_contrast_leaves_the_background_alone():

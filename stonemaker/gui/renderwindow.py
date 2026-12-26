@@ -22,7 +22,7 @@ class Picture(QLabel):
         self.setStyleSheet("background:#ececec")
         self.full = None
         self.light = None                  # the picture as rendered, before contrast
-        self.power = 1.0
+        self.power = self.shine = 1.0
 
     def show_array(self, im):
         self.light = im
@@ -36,12 +36,16 @@ class Picture(QLabel):
         self.power = 1 + 0.8 * percent / 100
         self.redraw()
 
+    def set_shine(self, percent):
+        self.shine = percent / 100
+        self.redraw()
+
     def redraw(self):
         """The picture with the contrast applied to the stone."""
         if self.light is None:
             return
-        from ..render import contrast
-        im = contrast(self.light, self.power).copy(order="C")
+        from ..render import finish
+        im = finish(self.light, self.power, self.shine).copy(order="C")
         self.setStyleSheet("background:rgb(%d,%d,%d)" % tuple(int(v) for v in im[0].mean(0)))   # any space left blends in
         self.full = QPixmap.fromImage(QImage(im.data, im.shape[1], im.shape[0], 3 * im.shape[1], QImage.Format_RGB888).copy())
         self._fit()
@@ -102,7 +106,7 @@ class RenderWindow(QDialog):
         row.addWidget(QLabel("Contrast"))
         self.contrast = Slider(Qt.Horizontal)
         self.contrast.setRange(0, 100)
-        self.contrast.setFixedWidth(140)
+        self.contrast.setFixedWidth(110)
         self.contrast.setToolTip("Deepens the stone's darker parts; the background stays as it is. Changes the picture at once, without "
                                  "rendering again. 0 is the light as simulated.")
         self.contrast.valueChanged.connect(self.picture.set_contrast)
@@ -110,6 +114,17 @@ class RenderWindow(QDialog):
         self.contrast.setValue(win.settings.value("render/contrast", 30, type=int))
         self.picture.set_contrast(self.contrast.value())
         row.addWidget(self.contrast)
+        row.addWidget(QLabel("Shine"))
+        self.shine = Slider(Qt.Horizontal)
+        self.shine.setRange(0, 300)
+        self.shine.setFixedWidth(110)
+        self.shine.setToolTip("How strongly the surface mirrors the lamp and the room. A third of the way is smooth plastic as "
+                              "simulated, 0 is matt, and further right is like varnish. Changes the picture at once.")
+        self.shine.valueChanged.connect(self.picture.set_shine)
+        self.shine.valueChanged.connect(lambda v: win.settings.setValue("render/shine", v))
+        self.shine.setValue(win.settings.value("render/shine", 100, type=int))
+        self.picture.set_shine(self.shine.value())
+        row.addWidget(self.shine)
         lay.addLayout(row)
         self.aspect = None                 # the picture's width / height
         self.fit_timer = QTimer(self)      # after a resize settles, take away empty space above and below the picture

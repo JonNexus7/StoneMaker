@@ -235,8 +235,21 @@ def to_picture(light):
 
 
 def picture(light, count):
-    share = np.clip(light[..., 4:] / count, 0, 1)
-    return np.concatenate([to_picture(light[..., :3] / count), (255 * share + 0.5).astype(np.uint8)], -1)
+    share = np.clip(light[..., 4:5] / count, 0, 1)
+    return np.concatenate([to_picture(light[..., :3] / count), (255 * share + 0.5).astype(np.uint8),
+                           to_picture(light[..., 5:] / count)], -1)
+
+
+def finish(im, power=1.0, shine=1.0):
+    """The finished picture in 3 channels: the contrast, then the reflections, as strong as wanted (1: as simulated)."""
+    rgb = contrast(im, power)
+    if shine <= 0 or not im[..., 4].any():
+        return rgb
+    v = np.arange(256) / 255
+    linear = np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4).astype(np.float32)
+    out, on = rgb.copy(), im[..., 4] > 0
+    out[on] = to_picture((linear[rgb[on]] + shine * linear[im[..., 4][on]][:, None]) / GAIN)
+    return out
 
 
 def contrast(im, power):
@@ -280,7 +293,8 @@ def smooth(rgb, strength):
 
 def render(model_path, recipe, camera, size, scale=1.0, voxel=None, layer=0.2, samples=SAMPLES, clean=CLEAN, stop=None, show=None,
            log=lambda *a: None, device=None, light_from="Left"):
-    """A picture (height, width, 4) of the stone: red, green, blue, and how much of each pixel is stone (0-255). camera: (eye, target, up, vertical view angle in degrees) in the model's
+    """A picture (height, width, 5) of the stone: red, green, blue, how much of each pixel is stone, and the reflections in
+    its surface, still to be added (finish does that). camera: (eye, target, up, vertical view angle in degrees) in the model's
     coordinates; size: (width, height); samples: at most this many per pixel, fewer once the grain is below clean; stop: a file whose appearance ends the render early, keeping the picture so far;
     light_from: one of LIGHTS;
     show: called with (picture, samples done, samples wanted) now and then. Returns (picture, a line about how it went)."""
@@ -310,7 +324,7 @@ def render(model_path, recipe, camera, size, scale=1.0, voxel=None, layer=0.2, s
         tv = np.tan(np.radians(angle) / 2)
         key, strength, sky = lamp(fwd, right, light_from)
         cam = np.r_[eye, fwd, right, np.cross(right, fwd), tv * W / H, tv, key, strength, floor_light(key, strength, sky)].astype(np.float32)
-        light = np.zeros((H, W, 5), np.float32)
+        light = np.zeros((H, W, 6), np.float32)
         bufs = [cl.Buffer(ctx, ro, hostbuf=np.ascontiguousarray(a)) for a in (D, mat, optics(recipe), cam)]
         out = cl.Buffer(ctx, cl.mem_flags.READ_WRITE | cl.mem_flags.COPY_HOST_PTR, hostbuf=light)
         i32, f32 = np.int32, np.float32
@@ -340,7 +354,7 @@ def render(model_path, recipe, camera, size, scale=1.0, voxel=None, layer=0.2, s
                 done += 1
             if done == look and not halted:           # has the grain gone? if not, how many more will it take?
                 cl.enqueue_copy(q, light, out)
-                now = to_picture(light[..., :3] / done).astype(np.float32)
+                now = to_picture((light[..., :3] + light[..., 5:]) / done).astype(np.float32)
                 if half is not None:
                     g = grain(half, now) * done ** 0.5            # the grain of one sample: it falls with the root
                     wanted = min(samples, max(done, int(np.ceil((g / clean) ** 2)))) if clean else samples
@@ -362,5 +376,6 @@ def render(model_path, recipe, camera, size, scale=1.0, voxel=None, layer=0.2, s
     log(note)
     im = picture(light, count)
     if clean and g and done:
-        im = np.concatenate([smooth(im[..., :3], 0.5 * g / done ** 0.5), im[..., 3:]], -1)
+        left = 0.5 * g / done ** 0.5
+        im = np.concatenate([smooth(im[..., :3], left), im[..., 3:4], smooth(im[..., 4:].repeat(3, 2), left)[..., :1]], -1)
     return im, note
