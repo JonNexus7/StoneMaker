@@ -56,7 +56,11 @@ def _hex(h):
 def preview_voxel(model, target=2.5e6):
     """Grid size so the box holds about `target` voxels, never finer than 0.15 mm."""
     bb = np.asarray(model.bounding_box(), float)
-    vol = np.prod(bb[3:] - bb[:3] + 1.0)
+    return _voxel_for(bb[3:] - bb[:3], target)
+
+
+def _voxel_for(size, target):
+    vol = np.prod(np.asarray(size, float) + 1.0)
     return float(max(0.15, (vol / target) ** (1 / 3)))
 
 
@@ -214,7 +218,7 @@ def refine_mesh(V, F, N, longest):
         F = np.concatenate([np.stack(tuple(c), 1) for c in out])
 
 
-FINE_VOXELS = 25e6       # the finer preview's grid (about 2 GB of memory while it's worked out)
+FINE_VOXELS = 20e6       # the finer preview's grid (about 2 GB of memory while it's worked out)
 FINE_FACES = 800_000     # about how many triangles it shows
 MOST_FACES = 1_200_000
 
@@ -226,7 +230,7 @@ def fine_preview(model_path, recipe, scale=1.0, display=None):
     longest = max(0.25, (2.6 * float(tm.area) / FINE_FACES) ** 0.5)
     V, F, N = refine_mesh(tm.vertices, tm.faces, tm.vertex_normals, longest)
     fine = trimesh.Trimesh(V, F, vertex_normals=N, process=False)
-    h = preview_voxel(load_model(model_path, scale), FINE_VOXELS) if hasattr(engines.get(recipe.engine), "preview_sampler") else None
+    h = _voxel_for(tm.extents, FINE_VOXELS) if hasattr(engines.get(recipe.engine), "preview_sampler") else None
     p = make_preview(model_path, recipe, scale, voxel=h, display=fine)
     p.normals = N
     return p

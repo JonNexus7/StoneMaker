@@ -7,6 +7,7 @@ brush's colour (blue keep clear, amber white, magenta rich), lighter for a weake
 for the model and the preview updates.
 """
 import numpy as np
+from PySide6.QtCore import QTimer
 from scipy.spatial import cKDTree
 # only the VTK modules used here: 'import vtk' loads every module, and the Windows build leaves unused ones out
 from vtkmodules.vtkCommonDataModel import vtkCellLocator
@@ -45,6 +46,7 @@ class Painter:
         self._rotating = False           # this press turns the view (right button, or Alt + left)
         self.ring = None                 # brush outline on the surface
         self.ring_actor = None
+        self.draw_timer = None
 
     # ---------- per model
     def open(self, model_path):
@@ -74,12 +76,24 @@ class Painter:
         self.ring_actor = None           # the view was cleared with the old mesh
         self._recolour()
 
+    def _draw(self):
+        """Redraw the view shortly: several changes in a row (each mouse move makes two) become one redraw, so the brush
+        keeps up with the mouse on a big model."""
+        if self.draw_timer is None:
+            self.draw_timer = QTimer()
+            self.draw_timer.setSingleShot(True)
+            self.draw_timer.setInterval(12)
+            self.draw_timer.timeout.connect(self.win.plotter.render)
+        if not self.draw_timer.isActive():
+            self.draw_timer.start()
+
     def _recolour(self, region=None):
         """Work out the tint from the painting: everywhere, or only around region (a list of (point, radius) where
         dabs were added or taken away since the last time), which is much quicker after a stroke."""
         self.dirty = []
         if self.mesh is None:
             return
+        i = None                                 # the points to colour again: all of them
         if region is None or self.painted is None or len(self.painted) != self.mesh.n_points:
             self.painted = np.zeros((self.mesh.n_points, 3))       # strength per vertex and brush, 0-1
             if self.on and self.dabs:
@@ -90,22 +104,24 @@ class Painter:
             i = np.unique(np.concatenate([np.asarray(j, int) for j in self.vtree.query_ball_point(c, rad)]))
             if len(i):
                 self.painted[i] = paint.fields(np.asarray(self.mesh.points)[i], self.dabs_now()).T
-        self._apply()
+        self._apply(i)
 
     def _reach(self, r):
         """How far from a dab's centre its painting can reach: the fray, and the column straight into the model."""
         return r * (1 + paint.FRAY) + paint.REACH
 
-    def _apply(self):
-        c = self.base.copy()
+    def _apply(self, i=None):
+        """Put the tint on the model: everywhere, or only on points i."""
+        i = slice(None) if i is None else i
+        c = self.base[i]
         if self.on:                       # tinted in each brush's colour, lighter for a weaker brush
             for b in range(3):
-                a = (self.painted[:, b] * TINT_SHARE)[:, None]
+                a = (self.painted[i, b] * TINT_SHARE)[:, None]
                 c = c * (1 - a) + TINTS[b] * a
         arr = self.mesh.point_data["rgb"]           # change the drawn colours in place: a new array isn't redrawn
-        arr[:] = c.astype(np.uint8)
+        arr[i] = c.astype(np.uint8)
         self.mesh.GetPointData().GetArray("rgb").Modified()
-        self.win.plotter.render()
+        self._draw()
 
     # ---------- painting mode
     def set_on(self, on):
@@ -146,7 +162,7 @@ class Painter:
         if hit is None or not self.on:
             if self.ring_actor is not None:
                 self.ring_actor.SetVisibility(False)
-                self.win.plotter.render()
+                self._draw()
             return
         p, n = hit
         r = self.win.brush_spin.value()
@@ -167,7 +183,7 @@ class Painter:
         tint = TINTS[min(self.win.brush_box.currentIndex(), 2)] * 0.8 / 255   # the brush's colour, red erasing
         self.ring_actor.GetProperty().SetColor((0.85, 0.2, 0.2) if erasing else tuple(tint))
         self.ring_actor.SetVisibility(True)
-        self.win.plotter.render()
+        self._draw()
 
     def _pick(self, normal=False):
         """The point on the model under the cursor (and the surface normal there), or None. Casts the ray from the
@@ -226,6 +242,7 @@ class Painter:
             return
         self.erasing = bool(iren.GetShiftKey()) or self._erase_brush()
         self.stroke = None
+        self.win.stop_fine(again=True)   # leave the computer to the brush
         self._dab(self._pick(normal=True))
 
     def _move(self, obj, event):
@@ -252,6 +269,8 @@ class Painter:
         if self.stroke is not None or self.erasing:
             self.stroke = None
             self._changed()
+        else:
+            self.win.resume_fine()
 
     def _dab(self, hit):
         """hit: (point, surface normal) under the cursor, or None."""
@@ -272,12 +291,14 @@ class Painter:
                 return
             steps = int(gap / (r * 0.4))         # (not n: that's the surface normal)
             pts = [self.stroke + (p - self.stroke) * (k + 1) / (steps + 1) for k in range(steps)] + [p]
+        touched = [np.zeros(0, int)]
         for q in pts:
             if len(self.dabs) >= paint.MAX_DABS:
                 break
             self.dabs.append([float(q[0] / s), float(q[1] / s), float(q[2] / s), float(r / s)] + [float(v) for v in n]
                              + [st, float(br)])
-            i = self.vtree.query_ball_point(q, r)
+            i = np.asarray(self.vtree.query_ball_point(q, r), int)
+            touched.append(i)
             if br == paint.ERASE:
                 self.painted[i] *= 1 - st
             else:
@@ -285,7 +306,7 @@ class Painter:
                 self.painted[i, br] = st
             self.dirty.append((q, self._reach(r)))
         self.stroke = p
-        self._apply()
+        self._apply(np.concatenate(touched))
 
     def _changed(self):
         self.dabs = paint.prune(self.dabs)

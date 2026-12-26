@@ -1540,6 +1540,7 @@ class MainWindow(QMainWindow):
         if self.fine_busy:
             self.fine_busy = False
             self.workers.cancel("fine")
+            self._status_idle()
 
     def resume_fine(self):
         if self.fine_wanted and not self.fine_busy:
@@ -1551,11 +1552,14 @@ class MainWindow(QMainWindow):
             return
         self.fine_busy = True
         self.statusBar().showMessage("Adding finer detail to the preview…")
+        if not self.paint_btn.isChecked():       # (that line shows how to paint, then)
+            self.view_status.setText("Adding finer detail…")
         self.workers.submit("fine", "fine_preview", (self.model_path, self._matched(), self.scale_spin.value() / 100, self.display),
                             self._fine_ready, self._fine_failed)
 
     def _fine_ready(self, p):
         self.fine_busy = False
+        self._status_idle()
         self.fine_result = p
         self._show_fine()
 
@@ -1572,7 +1576,8 @@ class MainWindow(QMainWindow):
     def _fine_failed(self, msg):
         """The quick preview stays, which is all that's lost (a computer short of memory may not manage the finer one)."""
         self.fine_busy = self.fine_wanted = False
-        self.statusBar().clearMessage()
+        self._status_idle()
+        self.statusBar().showMessage("The preview stays at its quick version; see the log below.")
         self.log("The finer preview couldn't be made: " + msg.strip().splitlines()[-1])
 
     def _preview_failed(self, msg):
@@ -1620,19 +1625,21 @@ class MainWindow(QMainWindow):
         self.plotter.clear()                     # (this also removes the lights)
         self._set_lights()
         # bright enough that the preview colours read true (a dimmer setup greyed the pale jades), with a soft highlight
-        look = dict(smooth_shading=normals is None, ambient=0.15, diffuse=0.8, specular=0.2, specular_power=30)
+        look = dict(ambient=0.15, diffuse=0.8, specular=0.2, specular_power=30)
         if colors is None or not self.colours_btn.isChecked():
             base = np.tile(np.array([217, 217, 217], np.uint8), (len(V), 1))
         else:
             base = np.asarray(colors)[:, :3]
         mesh["rgb"] = base
-        if normals is not None:                  # a refined mesh: worked out afresh, its normals would show every triangle
+        # Smooth shading is worked out here, once. Left to add_mesh, it was worked out again at every brush movement.
+        if normals is None:
+            mesh = mesh.compute_normals(cell_normals=False, split_vertices=False, consistent_normals=False)
+        else:                                    # a refined mesh: worked out afresh, its normals would show every triangle
             mesh.point_data.active_normals = np.asarray(normals, np.float32)
         actor = self.plotter.add_mesh(mesh, scalars="rgb", rgb=True, **look)
-        if normals is not None:
-            actor.prop.interpolation = "Gouraud"
+        actor.prop.interpolation = "Gouraud"
         try:
-            self.painter.shown(actor.mapper.dataset, base)     # the copy that's drawn (smooth shading makes one)
+            self.painter.shown(actor.mapper.dataset, base)     # what's drawn, which may be a copy
         except Exception as e:                                  # painting must never stop the model showing
             self.log("Keep-clear painting isn't available: %s" % e)
         self.mesh_bounds = np.array(mesh.bounds)
