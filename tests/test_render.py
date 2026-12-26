@@ -162,3 +162,14 @@ def test_no_specks_on_the_floor(tmp_path):
     im, _ = render.render(_ball(tmp_path), load_preset("marble/statuary"), VIEW, (64, 64), voxel=0.3, samples=8, clean=0,
                           light_from="Behind")
     assert (im[im[..., 3] == 0][:, 4] == 0).all()              # the floor has no mirrored light
+
+
+def test_contrast_reaches_the_reflections():
+    """Black stone is dark by itself; what shows on it is reflected light, which the contrast must deepen too."""
+    im = np.zeros((20, 20, 5), np.uint8)
+    im[..., 3] = 255
+    im[..., :3] = 8
+    im[..., 4] = 70
+    im[:2, :, :3] = 200                                        # a pale vein
+    soft, hard = render.finish(im, 1.0), render.finish(im, 1.8)
+    assert hard[10, 10, 0] < 0.7 * soft[10, 10, 0] and hard[0, 0, 0] >= soft[0, 0, 0] - 3

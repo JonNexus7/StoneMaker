@@ -245,15 +245,15 @@ def picture(light, count):
 
 
 def finish(im, power=1.0, shine=1.0):
-    """The finished picture in 3 channels: the contrast, then the reflections, as strong as wanted (1: as simulated)."""
-    rgb = contrast(im, power)
+    """The finished picture in 3 channels: the reflections, as strong as wanted (1: as simulated), then the contrast. In that
+    order, because on black stone nearly all the light is reflected."""
     if shine <= 0 or not im[..., 4].any():
-        return rgb
+        return contrast(im, power)
     v = np.arange(256) / 255
     linear = np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4).astype(np.float32)
-    out, on = rgb.copy(), im[..., 4] > 0
-    out[on] = to_picture((linear[rgb[on]] + shine * linear[im[..., 4][on]][:, None]) / GAIN)
-    return out
+    out, on = im[..., :4].copy(), im[..., 4] > 0
+    out[on, :3] = to_picture((linear[im[..., :3][on]] + shine * linear[im[..., 4][on]][:, None]) / GAIN)
+    return contrast(out, power)
 
 
 def contrast(im, power):
