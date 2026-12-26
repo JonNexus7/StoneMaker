@@ -67,6 +67,11 @@ The 3D view has a **ViewCube** in the corner, like CAD tools: click a face, edge
 </p>
 <p align="center"><em>Rendered by StoneMaker's in-app rendering engine: the same Venus in Glutinous jade.</em></p>
 
+<p align="center">
+  <img src="docs/images/elephant-print-and-render.jpg" alt="A printed Nero Marquina elephant next to StoneMaker's render of it, with the same veins in the same places" width="80%">
+</p>
+<p align="center"><em>Left: a 100 mm elephant printed in Nero Marquina on a Snapmaker U1. Right: the same model and look, rendered in StoneMaker.</em></p>
+
 **Save recipe**, **Open recipe**, **Copy share code** and **Paste share code** save and share your settings (see [Recipes](#recipes-save-and-share-your-settings)).
 
 **Windows:** [download StoneMaker-Setup.exe](https://github.com/JonNexus7/StoneMaker/releases/latest/download/StoneMaker-Setup.exe) and run it. It installs for your user account only (no admin rights needed), adds StoneMaker to the Start menu, and can be removed from **Settings → Apps** like any other app. Windows may warn that the installer is from an unknown publisher, because it isn't code-signed yet: click **More info → Run anyway**. Your settings and filament list are kept when you update or reinstall. Once a day the app asks GitHub whether there's a newer release, and if there is, an **Update available** button appears at the top right (nothing about you is sent; untick the check in **About** to stop it).
@@ -259,6 +264,7 @@ Code layout: `stonemaker/engines/` (jade, marble, granite), `recipe.py` (recipe 
 - Filament colours and TD values in the filament library come from [FilamentColors.xyz](https://filamentcolors.xyz), licensed CC BY 4.0. The library ships as a snapshot taken when the app was built; **Download latest** in the library window fetches the current list.
 - Polymaker filament colours and TD values are courtesy of [Polymaker](https://wiki.polymaker.com/polymaker-products/more-about-our-products/hex-codes-and-transmission-distances), included with their permission. For Polymaker filaments they take priority over community measurements. See [docs/data-permissions.md](docs/data-permissions.md).
 
+- The elephant is by Kirill 1984 ([Printables](https://www.printables.com/model/1162610)), public domain (CC0).
 - The Venus statue in the photos and the render is [Venus](https://www.printables.com/model/589085-venus) by Peter Farell (Printables), a remix of Venus by Connections XR (Sketchfab), licensed CC BY 4.0. Only photos of the prints are included here, not the model.
 
 ## Licence
