@@ -162,7 +162,7 @@ def apply(engine, params, s):
     return p
 
 
-CLEAR_NAMES = re.compile(r"natural|clear|transparent|translucent", re.I)
+CLEAR_NAMES = re.compile(r"clear|crystal|transparent|translucent", re.I)       # not "natural": much of it is cloudy cream
 
 
 def see_through(f):

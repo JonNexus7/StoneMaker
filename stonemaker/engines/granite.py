@@ -1,7 +1,7 @@
 """Granite engine: 3D crystal grains (power-weighted Voronoi), each grain a mineral with its own layering,
 plus small angular biotite flakes.
 
-Roles (material codes): 1 flake (black), 2 clear (natural), 3 core (white), 4 accent (translucent grey).
+Roles (material codes): 1 flake (black), 2 clear (uncoloured), 3 core (white), 4 accent (translucent grey).
 Minerals: chalky feldspar (core at the surface), glassy feldspar (thin clear over core),
 quartz (thin accent then clear), biotite flakes (dark, optionally under a thin clear skin).
 """
@@ -25,7 +25,7 @@ PARAMS = {
     "cluster":   (0.18, 0.0, 1.0, "", "How much grains of a kind clump together"),
     "seed":      (1, 0, 9999, "", "Pattern seed"),
     "depth":     (3.0, 2.0, 6.0, "mm", "Depth down to which layers are drawn (deeper is core)"),
-    "wall":      (0.45, 0.0, 1.2, "mm", "Natural wall over everything: smooths the surface and adds a sheen, slightly "
+    "wall":      (0.45, 0.0, 1.2, "mm", "Clear wall over everything: smooths the surface and adds a sheen, slightly "
                   "muting the colours. 0 turns it off, but then every grain is its own island at the surface and the "
                   "print feels rough, though it still looks good"),
     "layers": ({
@@ -105,8 +105,8 @@ def _plain(C, gid, P, p):
 
 
 def layers(p):
-    """Each mineral's layers with the natural wall on top: every mineral starts with at least `wall` mm of clear, and
-    whatever was there is pushed down by the difference. One continuous loop of natural at the surface prints smooth;
+    """Each mineral's layers with the clear wall on top: every mineral starts with at least `wall` mm of clear, and
+    whatever was there is pushed down by the difference. One continuous loop of clear at the surface prints smooth;
     without it each grain is a separate island with its own starts, stops and tool-change ooze."""
     w = float(p.get("wall") or 0.0)
     out = {}

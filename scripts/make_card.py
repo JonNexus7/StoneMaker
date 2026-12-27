@@ -5,8 +5,8 @@
 
 Every dome is made with StoneMaker itself, exactly as the app makes the test dome, and its number is cut
 (mirrored) into its underside.
-  jade:  green card (slot 4) with raised white lettering (slot 3); slots 1 jade, 2 natural, 3 white, 4 green.
-  stone: white card (slot 3) with raised black lettering (slot 1); slots 1 black, 2 natural, 3 white, 4 grey.
+  jade:  green card (slot 4) with raised white lettering (slot 3); slots 1 jade, 2 clear, 3 white, 4 green.
+  stone: white card (slot 3) with raised black lettering (slot 1); slots 1 black, 2 clear, 3 white, 4 grey.
 """
 import argparse
 import os
@@ -35,13 +35,13 @@ FAMILIES = {
                        ["jade/fine-bean", "jade/bean", "jade/moss-in-snow"],
                        ["jade/emerald-vein", "jade/oil-green", "jade/celadon"]],
                  title="3D LAYERED JADE", card_slot=4, text_slot=3,
-                 slots={1: "Translucent jade", 2: "Translucent natural", 3: "Opaque white", 4: "Translucent green"}),
+                 slots={1: "Translucent jade", 2: "Clear", 3: "Opaque white", 4: "Translucent green"}),
     "stone": dict(rows=[["marble/calacatta", "marble/carrara", "marble/statuary"],
                         ["marble/sculptors-white", "marble/nero-marquina", "marble/bardiglio"],
                         ["granite/fine", "granite/salt-and-pepper", "granite/bianco-sardo"],
                         ["granite/impala", "granite/coarse-white"]],
                   title="3D LAYERED STONE", card_slot=3, text_slot=1,
-                  slots={1: "Black", 2: "Translucent natural", 3: "Opaque white", 4: "Translucent grey"}),
+                  slots={1: "Black", 2: "Clear", 3: "Opaque white", 4: "Translucent grey"}),
 }
 PX, PY, R = 41.0, 41.0, 13.0          # dome spacing and radius (the app's test dome)
 T_CARD, T_TXT = 1.0, 0.6              # card thickness; lettering stands 0.6 mm (3 layers) proud

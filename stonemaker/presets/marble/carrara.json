@@ -4,7 +4,7 @@
   "name": "Carrara",
   "engine": "marble",
   "author": "StoneMaker",
-  "notes": "White marble with many soft grey veins just under the surface, mostly along one direction, and a few crisp ones at it. Three filaments (natural, white, grey), so the black slot stays free.",
+  "notes": "White marble with many soft grey veins just under the surface, mostly along one direction, and a few crisp ones at it. Three filaments (clear, white, grey), so the black slot stays free.",
   "status": "tested",
   "filaments": {
     "clear": {

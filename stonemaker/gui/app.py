@@ -29,7 +29,7 @@ REPO = "https://github.com/JonNexus7/StoneMaker"
 
 # Friendly names for the settings people touch most; anything else falls back to its key.
 LABELS = {
-    "veins": "Vein strength", "wall": "Natural wall", "nat_share": "Waxy white share", "nat_skin": "Clear over white", "min_w": "Narrowest white patch",
+    "veins": "Vein strength", "wall": "Clear wall", "nat_share": "Waxy white share", "nat_skin": "Clear over white", "min_w": "Narrowest white patch",
     "min_patch": "Smallest white patch", "feather": "Feather toward white", "dither": "Speckled edge width",
     "flat_deg": "Flat-top angle", "size_mm": "Cloud size", "size_frac": "Cloud size (share of model)",
     "grad": "Whiter low, greener high", "veinw": "Soft veining", "core_min": "Core no shallower than",
@@ -50,7 +50,7 @@ SECTIONS = {"nat_share": "Waxy-white patches", "flat_deg": "Jade depth and cloud
             "pattern_scale": "Veins", "grain": "Crystals"}
 ROLE_HELP = {
     "skin": "Translucent jade-green filament: the skin over everything",
-    "clear": "Natural (uncoloured) filament: clear layers and waxy-white patches",
+    "clear": "Clear, uncoloured filament with high optical clarity: clear layers and waxy-white patches. Ordinary natural PLA is often too cloudy",
     "core": "Opaque white filament: the core. In thin layers even an opaque white lets some light through, which is how "
             "marble's soft veins and clouds show. Whites differ, so for the best marble, measure yours with Calibrate…",
     "accent": "Darker translucent filament: veins and moss (jade) or grey layers (stone)",
@@ -1051,7 +1051,7 @@ class MainWindow(QMainWindow):
                 "granite": "The clear outer layer will be left out. It will still look good, but feel rougher."}
 
     def _no_clear_text(self):
-        return ("This look needs a clear filament (natural, uncoloured), and none is loaded. %s If you do have one loaded, "
+        return ("This look needs a clear filament (uncoloured, with high optical clarity), and none is loaded. %s If you do have one loaded, "
                 "check its TD in the Filaments box, or choose its tool next to Clear." % self.NO_CLEAR.get(self.recipe.engine, ""))
 
     def _loaded(self):
@@ -1207,7 +1207,7 @@ class MainWindow(QMainWindow):
         g.setColumnStretch(2, 1)
 
     # ---------- matching the look to the loaded filaments
-    MATCH_WORDS = {"skin": "jade skin", "clear": "natural", "accent": "accent", "core": "white", "dark": "dark",
+    MATCH_WORDS = {"skin": "jade skin", "clear": "clear", "accent": "accent", "core": "white", "dark": "dark",
                    "flake": "flakes"}
 
     def _matching(self):

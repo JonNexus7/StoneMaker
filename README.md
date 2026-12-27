@@ -24,7 +24,7 @@ Light goes a little way into jade and marble before it comes back out, so you se
 - **Marble** has a white, grey or black body. The veins fork and join like cracks in rock, and some fade out as they go deeper. You can turn them down with **Vein strength** if you're printing a sculpture and want fewer of them. **Sculptor's white** is meant for figures and faces: it's nearly plain white, with faint blue-grey clouds and a few soft veins that all stay under the surface.
 - **Granite** is made of white, grey and black grains.
 
-You need a translucent colour, natural (uncoloured), opaque white and an accent colour. The exact filaments I use are listed [below](#recommended-filaments). Without a natural filament you can still print every look, but it won't have the same depth: marble and granite lose their clear outer layer, and jade's white patches come out solid white.
+You need a translucent colour, a clear filament, opaque white and an accent colour. The clear one should be uncoloured and have high optical clarity. Ordinary "natural" PLA often isn't suitable, because a lot of it is a cloudy cream colour. The exact filaments I use are listed [below](#recommended-filaments). Without a clear filament you can still print every look, but it won't have the same depth: marble and granite lose their clear outer layer, and jade's white patches come out solid white.
 
 **You really want a tool changer for this**, such as the Snapmaker U1 or Prusa Core One INDX. The printer changes filament several times on most layers, which adds up to thousands of changes in a statue. A tool changer does each one quickly and wastes only a little filament in the prime tower. A printer with one hotend and an AMS or MMU has to unload, load and purge every time. It works, but it takes many times longer and wastes a lot of filament, so stick to small pieces such as the test domes.
 
@@ -134,7 +134,7 @@ A 26 mm test dome takes about 30 seconds. Big models take several minutes: an 80
 | `granite/impala` | Dark granite: glassy grey and black with a few white flecks |
 | `granite/coarse-white` | Big white and grey crystals with clumped black flakes |
 
-Granites have a thin wall of natural over everything (**Natural wall**, 0.45 mm). It makes the surface smoother and shinier, and the colours a little softer. You can set it to 0. The granite still looks good, but it feels rough, because every grain is a separate island on the surface.
+Granites have a thin wall of clear filament over everything (**Clear wall**, 0.45 mm). It makes the surface smoother and shinier, and the colours a little softer. You can set it to 0. The granite still looks good, but it feels rough, because every grain is a separate island on the surface.
 
 ## Filament roles
 
@@ -143,7 +143,7 @@ Presets name **roles**, and you choose the filament for each one in the app's Fi
 | Slot | Jade | Marble | Granite |
 |---|---|---|---|
 | 1 | **skin**: translucent jade green | **dark**: black | **flake**: black |
-| 2 | **clear**: natural (uncoloured) | **clear**: natural | **clear**: natural |
+| 2 | **clear**: clear, uncoloured | **clear**: clear, uncoloured | **clear**: clear, uncoloured |
 | 3 | **core**: opaque white | **core**: opaque white | **core**: opaque white |
 | 4 | **accent**: translucent dark green | **accent**: translucent grey | **accent**: translucent grey |
 
@@ -172,7 +172,7 @@ White PLA varies a lot in how much it lets through. With one brand the clouds ma
 
 ### Calibrate your filaments
 
-Translucent filament comes out darker and less clear when it's printed than its TD suggests, and how much depends on your printer and settings. **Calibrate…** in the Filaments panel saves a small two-tile coupon to print with your own filaments. Photograph both tiles lying flat in soft light, without direct sun or flash, and load the photo. The preview will then use the measured colours. The Polymaker translucents I recommend (jade, natural, green and grey) have already been measured this way.
+Translucent filament comes out darker and less clear when it's printed than its TD suggests, and how much depends on your printer and settings. **Calibrate…** in the Filaments panel saves a small two-tile coupon to print with your own filaments. Photograph both tiles lying flat in soft light, without direct sun or flash, and load the photo. The preview will then use the measured colours. The Polymaker translucents I recommend (jade, clear, green and grey) have already been measured this way.
 
 The stone coupon also measures your white, using steps of white over black. One 0.2 mm layer of a basic white hides only about half of what's under it. The marbles were tuned with SUNLU White. Older stone coupons, marked v3, can still be read but don't have the white steps.
 

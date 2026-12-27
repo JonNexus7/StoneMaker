@@ -44,9 +44,9 @@ DICT = cv2.aruco.DICT_4X4_1000
 FAMILIES = {
     # rows: (tool slot, label, backing) from stonemaker.coupon; dark: slot of markers, lettering, dark backing
     "jade": dict(rows=FAMILY_ROWS["jade"], white=3, dark=FAMILY_DARK["jade"],
-                 slots={1: "Translucent jade", 2: "Translucent natural", 3: "Opaque white", 4: "Translucent green"}),
+                 slots={1: "Translucent jade", 2: "Clear", 3: "Opaque white", 4: "Translucent green"}),
     "stone": dict(rows=FAMILY_ROWS["stone"], white=3, dark=FAMILY_DARK["stone"],
-                  slots={1: "Black", 2: "Translucent natural", 3: "Opaque white", 4: "Translucent grey"}),
+                  slots={1: "Black", 2: "Clear", 3: "Opaque white", 4: "Translucent grey"}),
 }
 
 
