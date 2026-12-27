@@ -165,7 +165,23 @@ def test_statuary_veins_sink_instead_of_stopping():
     assert deep[on & (sink > 0.6) & (sink < 0.95)].mean() > 0.5
 
 
-@pytest.mark.parametrize("name", ["statuary", "calacatta", "bardiglio"])
+def test_sculptors_white_keeps_all_grey_under_the_white():
+    """For faces: no vein or cloud at the skin, and on upright sides at least a printed line of white over them."""
+    from stonemaker.engines import marble as M
+    r = load_preset("marble/sculptors-white")
+    validate(r)
+    p = r.params
+    P = np.random.default_rng(0).uniform(-80, 80, (120000, 3))
+    top = sum(t for _, t in p["body"]["stack"])
+    pat = M._pattern(P, p)
+    grey = lambda t, steep: (M._assign(pat, np.full(len(P), t), p, np.full(len(P), steep)) == M.CODE["accent"]).mean()  # noqa: E731
+    assert max(grey(t, s) for t in (0.1, top + 0.02, top + 0.15) for s in (0.0, 1.0)) == 0
+    assert grey(top + 0.4, 1.0) == 0
+    assert grey(1.1, 1.0) > 0.03                              # but it is there, deeper down
+    assert M.used_roles(p) == ["clear", "core", "accent"]
+
+
+@pytest.mark.parametrize("name", ["statuary", "sculptors-white", "calacatta", "bardiglio"])
 def test_skipping_empty_stone_changes_nothing(name):
     """Large models: each set of veins is only worked out near its own veins. The result has to be the same."""
     import trimesh

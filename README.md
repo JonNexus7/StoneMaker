@@ -21,7 +21,7 @@ Download and run the installer ([details](#the-app)). All versions, and a portab
 Light goes a little way into jade and marble before it comes back out, so you see what's under the surface as well as what's on it. StoneMaker copies this with layers of translucent and opaque filament. It splits your model into up to four parts, one for each filament, and arranges them in layers below the surface. A grey vein under half a millimetre of clear plastic looks softer and paler than one at the surface.
 
 - **Jade** is translucent green over a white core. The green gets lighter or darker as its thickness changes, and some looks add white patches or dark green veins.
-- **Marble** has a white, grey or black body. The veins fork and join like cracks in rock, and some fade out as they go deeper. You can turn them down with **Vein strength** if you're printing a sculpture and want fewer of them. **Statuary** has the fewest to begin with, plus some faint blue-grey clouds under the white.
+- **Marble** has a white, grey or black body. The veins fork and join like cracks in rock, and some fade out as they go deeper. You can turn them down with **Vein strength** if you're printing a sculpture and want fewer of them. **Sculptor's white** is meant for figures and faces: it's nearly plain white, with faint blue-grey clouds and a few soft veins that all stay under the surface.
 - **Granite** is made of white, grey and black grains.
 
 You need a translucent colour, natural (uncoloured), opaque white and an accent colour. The exact filaments I use are listed [below](#recommended-filaments).
@@ -127,6 +127,7 @@ A 26 mm test dome takes about 30 seconds. Big models take several minutes: an 80
 | `marble/calacatta` | White body with bold grey veins and a black spine |
 | `marble/carrara` | White body with soft grey veins, no black |
 | `marble/statuary` | Fine statuary marble: clean white, with a few fine veins that surface and sink back into the stone, and faint clouds |
+| `marble/sculptors-white` | The quietest marble, for figures and faces: white, with faint clouds and a few veins that stay under the white |
 | `granite/fine` | Fine white granite with grey quartz and small black flakes |
 | `granite/salt-and-pepper` | White granite evenly peppered with black |
 | `granite/bianco-sardo` | Light grey granite: white, pale grey quartz and scattered black |
@@ -167,7 +168,7 @@ The translucent ones are hard to replace, because most PLA isn't clear enough. T
 
 Even an opaque filament lets some light through when it's only a layer or two thick. The marbles use this: their grey clouds and soft veins are under one or two 0.2 mm layers of white, and show through as faint shadows.
 
-White PLA varies a lot in how much it lets through. With one brand the clouds may be obvious, and with another you may hardly see them. **Calibrate…** (below) measures yours, and StoneMaker then makes the white thicker or thinner to suit. This makes the most difference to Statuary, then Carrara and Calacatta. Any opaque white works for the other looks.
+White PLA varies a lot in how much it lets through. With one brand the clouds may be obvious, and with another you may hardly see them. **Calibrate…** (below) measures yours, and StoneMaker then makes the white thicker or thinner to suit. This makes the most difference to Sculptor's white and Statuary, then Carrara and Calacatta. Any opaque white works for the other looks.
 
 ### Calibrate your filaments
 
