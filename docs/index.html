@@ -22,7 +22,7 @@
   body { margin: 0; background: var(--paper); color: var(--ink);
          font: 17px/1.6 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
   a { color: var(--jade-dark); }
-  img { max-width: 100%; display: block; }
+  img { max-width: 100%; height: auto; display: block; }
   .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
   h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; line-height: 1.2; margin: 0 0 .5em; }
   h1 { font-size: clamp(2.4rem, 5vw, 3.6rem); letter-spacing: -.01em; }
@@ -53,6 +53,7 @@
   .hero p.lead { font-size: 1.2rem; color: var(--soft); max-width: 34em; }
   .hero figure { margin: 0; border-radius: 18px; overflow: hidden; background: #e9ebe8;
                  box-shadow: 0 18px 40px rgba(20, 40, 30, .16); }
+  .hero figure img { width: 100%; }
   .hero figcaption { padding: 10px 14px; font-size: .85rem; color: var(--soft); background: var(--card); }
   .buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 26px 0 10px; }
   .btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 10px;
