@@ -32,6 +32,14 @@ You need a translucent colour, natural (uncoloured), opaque white and an accent 
 
 *Top row, marble: Carrara, Calacatta, Statuary, Bardiglio and Nero Marquina. Bottom row, granite: Coarse white, Bianco Sardo, Salt and pepper, Fine and Impala. Printed as 40 mm tiles and 26 mm domes.*
 
+<p align="center">
+  <img src="docs/images/elephant-calacatta.jpg" alt="An elephant printed in Calacatta marble" width="32%">
+  <img src="docs/images/elephant-statuary.jpg" alt="The same elephant in Statuary marble" width="32%">
+  <img src="docs/images/elephant-nero-marquina.jpg" alt="The same elephant in Nero Marquina marble" width="32%">
+</p>
+
+*A 100 mm elephant in Calacatta, Statuary and Nero Marquina.*
+
 There's no machine learning in it. The patterns come from noise functions and geometry, so the same settings always give the same result.
 
 There's also a command-line tool. I've printed every preset on a Snapmaker U1.
@@ -236,7 +244,6 @@ In the slicer:
 - Print translucent filaments about 10 °C hotter than your opaque white. The layers fuse better and trap less air, so they come out clearer.
 - A 20 s preheat with standby at −60 °C got rid of the pause at each tool change for me. I also use 0.2 mm spiral z-hop on all surfaces and 0.8 mm retraction.
 - Put the prime tower beside the model, and give it an opaque white wall if the look has white on most layers. Don't mix PLA and PETG on it.
-- Supports from the build plate only are usually enough.
 - StoneMaker puts every model in the centre of the bed, so press **Arrange** (A) if you load several. With a prime tower they all need the same layer height.
 
 Afterwards:

@@ -22,7 +22,7 @@
   body { margin: 0; background: var(--paper); color: var(--ink);
          font: 17px/1.6 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
   a { color: var(--jade-dark); }
-  img { max-width: 100%; display: block; }
+  img { max-width: 100%; height: auto; display: block; }
   .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
   h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; line-height: 1.2; margin: 0 0 .5em; }
   h1 { font-size: clamp(2.4rem, 5vw, 3.6rem); letter-spacing: -.01em; }
@@ -53,6 +53,7 @@
   .hero p.lead { font-size: 1.2rem; color: var(--soft); max-width: 34em; }
   .hero figure { margin: 0; border-radius: 18px; overflow: hidden; background: #e9ebe8;
                  box-shadow: 0 18px 40px rgba(20, 40, 30, .16); }
+  .hero figure img { width: 100%; }
   .hero figcaption { padding: 10px 14px; font-size: .85rem; color: var(--soft); background: var(--card); }
   .buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 26px 0 10px; }
   .btn { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border-radius: 10px;
@@ -74,6 +75,7 @@
   .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 28px; }
   .gallery figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
   .gallery figure img { width: 100%; }
+  .gallery video { width: 100%; height: auto; display: block; }
   .gallery figcaption { padding: 12px 16px; font-size: .9rem; color: var(--soft); }
   .gallery .wide { grid-column: span 2; }
 
@@ -179,8 +181,12 @@
 <section id="gallery">
   <div class="wrap">
     <h2>Printed with StoneMaker</h2>
-    <p class="muted">These are all photos of prints. The app has a photo of every preset too.</p>
+    <p class="muted">These are all real prints. The app has a photo of every preset too.</p>
     <div class="gallery">
+      <figure class="wide">
+        <video src="images/elephants-turning.mp4" poster="images/elephants-turning.jpg" width="1104" height="420" autoplay muted loop playsinline controls aria-label="Three printed marble elephants turning side by side"></video>
+        <figcaption>The same 100 mm elephant in Calacatta, Statuary and Nero Marquina marble.</figcaption>
+      </figure>
       <figure>
         <img src="images/venus-icy-emerald-vein.jpg" alt="Venus statues in Icy and Emerald vein jade">
         <figcaption>Icy jade and Emerald vein jade.</figcaption>
@@ -188,6 +194,14 @@
       <figure>
         <img src="images/elephant-nero-marquina.jpg" alt="An elephant printed in Nero Marquina, black marble with white veins">
         <figcaption>A 100 mm elephant in Nero Marquina marble.</figcaption>
+      </figure>
+      <figure>
+        <img src="images/elephant-statuary.jpg" alt="The same elephant printed in Statuary, white marble with a few grey veins">
+        <figcaption>The same elephant in Statuary marble.</figcaption>
+      </figure>
+      <figure>
+        <img src="images/elephant-calacatta.jpg" alt="The same elephant printed in Calacatta, white marble with bold grey and black veins">
+        <figcaption>And in Calacatta marble.</figcaption>
       </figure>
       <figure class="wide">
         <img src="images/jade-reference-card.jpg" alt="Reference card with nine jade looks">
