@@ -537,6 +537,10 @@ class MainWindow(QMainWindow):
         self.timer.setSingleShot(True)
         self.timer.setInterval(600)
         self.timer.timeout.connect(self.start_preview)
+        self.panel_timer = QTimer(self)
+        self.panel_timer.setSingleShot(True)
+        self.panel_timer.setInterval(1500)
+        self.panel_timer.timeout.connect(self._build_filaments)
         self.fine_wanted = False           # the quick preview is on show and could still be refined
         self.fine_busy = False
         self.fine_result = None            # finished, waiting for the mouse to be let go
@@ -1021,6 +1025,34 @@ class MainWindow(QMainWindow):
                 t = self.wanted[role].get("slot", 1)
                 self.assignment[role] = (t if t in loaded or not loaded else loaded[0],
                                          None if loaded or role not in self.used else "no tool is ticked as loaded")
+        self.clear_by_hand = False
+        self.no_clear = bool(loaded) and self._lacks_clear()
+
+    def _lacks_clear(self):
+        """True if this look needs a clear filament and the tool found for it can't stand in for one."""
+        from ..match import lacks_clear
+        if "clear" not in self.used:
+            return False
+        t = min(self.assignment["clear"][0], len(self.tools))
+        shared = any(self.assignment[r][0] == t for r in self.used if r != "clear")
+        return lacks_clear(self.wanted["clear"], dict(self.tools[t - 1], slot=t), shared)
+
+    def _recheck_clear(self):
+        """After a filament's details change: is there a clear one now, or no longer?"""
+        if self.clear_by_hand or not (self.no_clear or self._lacks_clear()):
+            return
+        was = self.no_clear
+        self._assign()
+        if self.no_clear != was:
+            self.panel_timer.start()             # after the typing, or the box being typed in would vanish
+
+    NO_CLEAR = {"jade": "The white patches will be solid white, without the clear layer over them.",
+                "marble": "The clear outer layer will be left out, so the stone will have less depth and shine.",
+                "granite": "The clear outer layer will be left out. It will still look good, but feel rougher."}
+
+    def _no_clear_text(self):
+        return ("This look needs a clear filament (natural, uncoloured), and none is loaded. %s If you do have one loaded, "
+                "check its TD in the Filaments box, or choose its tool next to Clear." % self.NO_CLEAR.get(self.recipe.engine, ""))
 
     def _loaded(self):
         """Tool numbers that have a filament loaded."""
@@ -1031,6 +1063,10 @@ class MainWindow(QMainWindow):
         from ..recipe import _warning
         for role, (t, _) in list(self.assignment.items()):
             t = min(t, len(self.tools))
+            if role == "clear" and self.no_clear:       # left out: the recipe keeps asking for what it was made with
+                self.recipe.filaments[role] = copy.deepcopy(self.wanted[role])
+                self.assignment[role] = (t, self._no_clear_text())
+                continue
             tool = self.tools[t - 1]
             self.recipe.filaments[role] = {"slot": t, "name": tool["name"], "color": tool["color"], "td": tool["td"]}
             if "was" in tool:                     # recoloured by hand: use that colour, not a measurement of the old one
@@ -1038,7 +1074,7 @@ class MainWindow(QMainWindow):
             elif tool.get("optics"):              # measured from the user's calibration coupon: the preview uses it
                 self.recipe.filaments[role]["optics"] = tool["optics"]
             self.assignment[role] = (t, _warning(self.wanted[role], tool))
-        used = getattr(self, "used", self.recipe.roles)
+        used = [r for r in getattr(self, "used", self.recipe.roles) if not (r == "clear" and self.no_clear)]
         for role in used:                         # two roles on one tool print as one: their layers merge
             t, warn = self.assignment[role]
             others = [o for o in used if o != role and self.assignment[o][0] == t]
@@ -1136,9 +1172,12 @@ class MainWindow(QMainWindow):
                 continue
             lab.setToolTip(ROLE_HELP.get(role, ""))
             box = ComboBox()
+            missing = role == "clear" and self.no_clear
+            if missing:
+                box.addItem("None loaded", 0)
             for n in self._loaded():
                 box.addItem("Tool %d  %s" % (n, self.tools[n - 1]["name"]), n)
-            box.setCurrentIndex(max(0, box.findData(t)))
+            box.setCurrentIndex(0 if missing else max(0, box.findData(t)))
             box.setToolTip("The look was designed with: %s" % (self.wanted[role].get("name") or self.wanted[role].get("color")))
             box.currentIndexChanged.connect(lambda i, role=role, box=box: self._role_tool(role, box.itemData(i)))
             st = QLabel()
@@ -1147,6 +1186,11 @@ class MainWindow(QMainWindow):
             g.addWidget(box, r, 1, 1, 3)
             g.addWidget(st, r, 4)
             self._show_status(role)
+        if self.no_clear:
+            r += 1
+            note = QLabel("<span style='color:#b35c00'>%s</span>" % self._no_clear_text())
+            note.setWordWrap(True)
+            g.addWidget(note, r, 0, 1, 5)
         r += 1
         match = QCheckBox("Match this look to my filaments")
         match.setChecked(self._matching())
@@ -1176,7 +1220,7 @@ class MainWindow(QMainWindow):
 
     def _match_factors(self):
         from ..match import factors, hides_under_white
-        return factors(self.wanted, self.recipe.filaments, self.used,
+        return factors(self.wanted, self.recipe.filaments, [r for r in self.used if not (r == "clear" and self.no_clear)],
                        hides_under_white(self.recipe.engine, self.recipe.params))
 
     def _show_match(self):
@@ -1206,6 +1250,9 @@ class MainWindow(QMainWindow):
         rec = Recipe(self.recipe.engine, params, copy.deepcopy(self.recipe.filaments))
         if name is not None:
             rec.name = name
+        if self.no_clear:
+            from ..match import without_clear
+            rec = without_clear(rec)
         return rec
 
     def _show_status(self, role):
@@ -1243,6 +1290,7 @@ class MainWindow(QMainWindow):
             self.log("Tool %d's measurement was for another filament, so it's forgotten." % (i + 1))   # for the old one
             QTimer.singleShot(0, self.request_preview)
         self._save_tools()
+        self._recheck_clear()
         self._sync_recipe_filaments()
         for role in self.used:
             self._show_status(role)
@@ -1273,6 +1321,13 @@ class MainWindow(QMainWindow):
         self.request_preview()
 
     def _role_tool(self, role, t):
+        if not t:                                # "None loaded" picked again
+            return
+        if role == "clear":                      # chosen by hand: use it as asked
+            self.clear_by_hand = True
+            if self.no_clear:
+                self.no_clear = False
+                QTimer.singleShot(0, self._build_filaments)
         self.assignment[role] = (t, None)
         self._sync_recipe_filaments()
         self._show_status(role)
@@ -1829,6 +1884,10 @@ class MainWindow(QMainWindow):
             assert len(bed) == 2
         except (ValueError, AssertionError):
             QMessageBox.warning(self, APP, "Bed centre should look like 135,135")
+            return
+        if self.no_clear and QMessageBox.question(
+                self, APP, self._no_clear_text() + "\n\nMake the 3MF anyway?",
+                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
             return
         self.settings.setValue("bed", self.bed_edit.text())
         d = self.settings.value("out_dir", str(Path(self.model_path).parent))
