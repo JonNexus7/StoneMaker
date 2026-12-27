@@ -27,7 +27,7 @@ PARAMS = {
     "depth":     (3.0, 2.0, 6.0, "mm", "Depth down to which layers are drawn (deeper is core)"),
     "wall":      (0.45, 0.0, 1.2, "mm", "Natural wall over everything: smooths the surface and adds a sheen, slightly "
                   "muting the colours. 0 turns it off, but then every grain is its own island at the surface and the "
-                  "print comes out rough and blobby"),
+                  "print feels rough, though it still looks good"),
     "layers": ({
         "chalky": [],
         "glassy": [["clear", 0.0, 0.5]],

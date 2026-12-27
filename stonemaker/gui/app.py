@@ -1048,7 +1048,7 @@ class MainWindow(QMainWindow):
 
     NO_CLEAR = {"jade": "The white patches will be solid white, without the clear layer over them.",
                 "marble": "The clear outer layer will be left out, so the stone will have less depth and shine.",
-                "granite": "The clear outer layer will be left out, so the surface will be rougher."}
+                "granite": "The clear outer layer will be left out. It will still look good, but feel rougher."}
 
     def _no_clear_text(self):
         return ("This look needs a clear filament (natural, uncoloured), and none is loaded. %s If you do have one loaded, "

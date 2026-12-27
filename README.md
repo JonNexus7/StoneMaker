@@ -134,7 +134,7 @@ A 26 mm test dome takes about 30 seconds. Big models take several minutes: an 80
 | `granite/impala` | Dark granite: glassy grey and black with a few white flecks |
 | `granite/coarse-white` | Big white and grey crystals with clumped black flakes |
 
-Granites have a thin wall of natural over everything (**Natural wall**, 0.45 mm). It makes the surface smoother and shinier, and the colours a little softer. You can set it to 0, but then every grain is a separate island on the surface and the print comes out rough and blobby.
+Granites have a thin wall of natural over everything (**Natural wall**, 0.45 mm). It makes the surface smoother and shinier, and the colours a little softer. You can set it to 0. The granite still looks good, but it feels rough, because every grain is a separate island on the surface.
 
 ## Filament roles
 
