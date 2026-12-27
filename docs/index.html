@@ -74,6 +74,7 @@
   .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 28px; }
   .gallery figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
   .gallery figure img { width: 100%; }
+  .gallery video { width: 100%; height: auto; display: block; }
   .gallery figcaption { padding: 12px 16px; font-size: .9rem; color: var(--soft); }
   .gallery .wide { grid-column: span 2; }
 
@@ -179,8 +180,12 @@
 <section id="gallery">
   <div class="wrap">
     <h2>Printed with StoneMaker</h2>
-    <p class="muted">These are all photos of prints. The app has a photo of every preset too.</p>
+    <p class="muted">These are all real prints. The app has a photo of every preset too.</p>
     <div class="gallery">
+      <figure class="wide">
+        <video src="images/elephants-turning.mp4" poster="images/elephants-turning.jpg" width="1104" height="420" autoplay muted loop playsinline controls aria-label="Three printed marble elephants turning side by side"></video>
+        <figcaption>The same 100 mm elephant in Calacatta, Statuary and Nero Marquina marble.</figcaption>
+      </figure>
       <figure>
         <img src="images/venus-icy-emerald-vein.jpg" alt="Venus statues in Icy and Emerald vein jade">
         <figcaption>Icy jade and Emerald vein jade.</figcaption>
