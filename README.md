@@ -32,6 +32,14 @@ You need a translucent colour, natural (uncoloured), opaque white and an accent 
 
 *Top row, marble: Carrara, Calacatta, Statuary, Bardiglio and Nero Marquina. Bottom row, granite: Coarse white, Bianco Sardo, Salt and pepper, Fine and Impala. Printed as 40 mm tiles and 26 mm domes.*
 
+<p align="center">
+  <img src="docs/images/elephant-calacatta.jpg" alt="An elephant printed in Calacatta marble" width="32%">
+  <img src="docs/images/elephant-statuary.jpg" alt="The same elephant in Statuary marble" width="32%">
+  <img src="docs/images/elephant-nero-marquina.jpg" alt="The same elephant in Nero Marquina marble" width="32%">
+</p>
+
+*A 100 mm elephant in Calacatta, Statuary and Nero Marquina.*
+
 There's no machine learning in it. The patterns come from noise functions and geometry, so the same settings always give the same result.
 
 There's also a command-line tool. I've printed every preset on a Snapmaker U1.
