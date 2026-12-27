@@ -1,6 +1,6 @@
 """Jade engine: translucent skin of varying depth over a white core, waxy-white patches, accent veins.
 
-Roles (material codes): 1 skin (translucent jade), 2 clear (natural), 3 core (white), 4 accent (dark green).
+Roles (material codes): 1 skin (translucent jade), 2 clear (uncoloured), 3 core (white), 4 accent (dark green).
 Every interior voxel takes the look of its nearest surface point, so the layering follows any shape.
 """
 import numpy as np

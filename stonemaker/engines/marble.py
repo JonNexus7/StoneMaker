@@ -1,6 +1,6 @@
 """Marble engine: a layered body with directional, turbulent vein networks cut through it.
 
-Roles (material codes): 1 dark (black), 2 clear (natural), 3 core (white), 4 accent (translucent grey).
+Roles (material codes): 1 dark (black), 2 clear (uncoloured), 3 core (white), 4 accent (translucent grey).
 
 A recipe describes:
   body      the layers every surface gets, from the surface down, and the fill below them
