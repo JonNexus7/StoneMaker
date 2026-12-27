@@ -99,6 +99,19 @@ def measurement(f):
     return None if f.get("own_color") else f.get("optics") or measured_optics(f.get("name"))
 
 
+def _likely_td(f, rgb, role):
+    """A TD for a filament that has none: the usual one for its role, unless it's plainly something else. Without this,
+    black used for a clear layer was previewed as clear."""
+    td = DEFAULT_TD.get(role, 5.0)
+    if max(rgb) < 0.2:
+        return min(td, DEFAULT_TD["dark"])
+    if role == "clear":
+        from .match import see_through
+        if not see_through(f):
+            return DEFAULT_TD["core"]
+    return td
+
+
 def filament_optics(f, role):
     """(linear colour a filament tends to when thick, reach for red, green and blue in 1/mm) for the preview.
     Measured optics (the filament's own "optics", else a built-in measurement for its name) give each channel its
@@ -107,7 +120,7 @@ def filament_optics(f, role):
     if m:
         return _srgb_to_lin(_hex(m["color"])), np.asarray(m["k"], float)
     rgb = _hex(f.get("color") or "#808080")
-    td = f.get("td") or DEFAULT_TD.get(role, 5.0)
+    td = f.get("td") or _likely_td(f, rgb, role)
     # clear filaments (natural, TD around 20) pass light without much scattering: the natural-over-black swatch
     # stayed black from the top, so they don't get the front-lit speed-up that tinted ones do. Only an uncoloured
     # filament counts as clear: Translucent Jade measures TD 20 but is strongly tinted, and treated as clear it

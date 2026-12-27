@@ -10,6 +10,7 @@ clouds or soft veins under its white, that white cover is scaled the same way, s
 did in the preset. White that hides nothing keeps its thickness.
 """
 import copy
+import re
 
 import numpy as np
 
@@ -159,6 +160,47 @@ def apply(engine, params, s):
         if p.get("wall"):
             p["wall"] = round(min(max(p["wall"] * s.get("clear", 1.0), 0.0), 1.2), 3)
     return p
+
+
+CLEAR_NAMES = re.compile(r"natural|clear|transparent|translucent", re.I)
+
+
+def see_through(f):
+    """True if light gets well into this filament, going by its TD, or by its name if the TD isn't known."""
+    if f.get("td"):
+        return f["td"] > 6
+    return bool(CLEAR_NAMES.search(f.get("name") or ""))
+
+
+def lacks_clear(want, filament, shared):
+    """True if the filament found for a look's clear layers can't do that job: it's opaque, it's another part's
+    filament (shared), or it's a colour picked only because nothing better was loaded. A see-through colour put in the
+    clear filament's own slot is taken as meant."""
+    if shared or not see_through(filament):
+        return True
+    from .recipe import delta_e
+    own = want.get("slot") == filament.get("slot")
+    return not own and delta_e(want.get("color") or "#E8E6D0", filament.get("color") or "#808080") > 25
+
+
+def without_clear(recipe):
+    """A copy of the recipe for a printer with no clear filament loaded. Marble and granite lose their clear outer layer
+    and everything under it moves up, so the stone's own colours are at the surface. What's left of clear (glassy grains,
+    jade's white patches) prints in the white."""
+    r = copy.deepcopy(recipe)
+    if r.engine != "jade":
+        p = r.params = apply(r.engine, r.params, {"clear": 0.0})
+        kept = lambda layers: [L for L in layers if L[2] > L[1]]                      # noqa: E731
+        if r.engine == "marble":
+            p["body"]["stack"] = [L for L in p["body"]["stack"] if L[1] > 0]
+            for feat in p.get("features") or []:
+                for zone in feat.get("zones") or []:
+                    zone["layers"] = kept(zone["layers"])
+        else:
+            p["wall"] = 0.0
+            p["layers"] = {mineral: kept(layers) for mineral, layers in p["layers"].items()}
+    r.filaments["clear"] = copy.deepcopy(r.filaments["core"])
+    return r
 
 
 def describe(fs, words):

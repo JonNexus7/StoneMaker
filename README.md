@@ -24,7 +24,7 @@ Light goes a little way into jade and marble before it comes back out, so you se
 - **Marble** has a white, grey or black body. The veins fork and join like cracks in rock, and some fade out as they go deeper. You can turn them down with **Vein strength** if you're printing a sculpture and want fewer of them. **Sculptor's white** is meant for figures and faces: it's nearly plain white, with faint blue-grey clouds and a few soft veins that all stay under the surface.
 - **Granite** is made of white, grey and black grains.
 
-You need a translucent colour, natural (uncoloured), opaque white and an accent colour. The exact filaments I use are listed [below](#recommended-filaments).
+You need a translucent colour, natural (uncoloured), opaque white and an accent colour. The exact filaments I use are listed [below](#recommended-filaments). Without a natural filament you can still print every look, but it won't have the same depth: marble and granite lose their clear outer layer, and jade's white patches come out solid white.
 
 **You really want a tool changer for this**, such as the Snapmaker U1 or Prusa Core One INDX. The printer changes filament several times on most layers, which adds up to thousands of changes in a statue. A tool changer does each one quickly and wastes only a little filament in the prime tower. A printer with one hotend and an AMS or MMU has to unload, load and purge every time. It works, but it takes many times longer and wastes a lot of filament, so stick to small pieces such as the test domes.
 
