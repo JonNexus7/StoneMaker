@@ -5,7 +5,7 @@
   "engine": "marble",
   "author": "StoneMaker",
   "notes": "The quietest marble, for figures and faces: white stone with faint blue-grey clouds and a few veins that stay under the white, so nothing dark lands on the surface. Three filaments (natural, white, grey). For more veins, use Statuary.",
-  "status": "draft",
+  "status": "tested",
   "filaments": {
     "clear": {
       "slot": 2,
