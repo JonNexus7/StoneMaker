@@ -94,6 +94,21 @@ def _blur(v, at, shape, sigma):
     return out[0] / np.maximum(out[1], 1e-6)
 
 
+SOFTEN = 0.15            # mm: how far a broken patch edge is evened out, to lose bits thinner than a printed line
+SPECK = 0.8              # mm: patches of white or jade at a broken patch edge aren't left smaller than about this
+
+
+def _islands(m, shell, least):
+    """Which surface voxels of m are in connected pieces of fewer than `least` voxels."""
+    v = np.zeros(shell.shape, bool)
+    v[shell] = m
+    lab, n = ndimage.label(v, structure=np.ones((3, 3, 3)))
+    if not n:
+        return np.zeros(len(m), bool)
+    small = np.r_[False, _sizes(lab, n) < least]
+    return small[lab[shell]]
+
+
 def generate(model, grid, p, log=print, look=None):
     """Material of every voxel. If `look` is a dict, the surface look (per surface voxel) is also put in it."""
     h, inside, t, idx = grid.h, grid.inside, grid.t, grid.idx
@@ -186,6 +201,10 @@ def generate(model, grid, p, log=print, look=None):
             u[np.argsort(fn)] = (np.arange(bnd.sum()) + 0.5) / max(bnd.sum(), 1)
             newn = nat.copy()
             newn[bnd] = u < pw[bnd]
+            # Bits smaller than a printed line only add travel and stringing: even them out, then drop islands.
+            newn[bnd] = _blur(newn.astype(np.float32), at, inside.shape, SOFTEN / h)[bnd] > 0.5
+            for keep in (True, False):
+                newn[_islands(newn == keep, shell, 2 * SPECK ** 2 / h ** 2) & bnd] = not keep
             newn &= (can_nat if grow is None else can_paint) | nat
             nat = newn
             natv[:] = False
