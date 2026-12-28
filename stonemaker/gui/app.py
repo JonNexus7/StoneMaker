@@ -43,13 +43,13 @@ LABELS = {
     "depth": "Layering depth", "grain": "Crystal size", "flake": "Flake size", "flake_share": "Black flake share",
     "chalky": "Chalky feldspar share", "halo": "Grey halo around veins", "min_piece": "Smallest vein piece", "glassy": "Glassy feldspar share", "cluster": "Clumping",
     "skin": "Grey over the stone", "folds": "Dark folds", "fold_size": "Fold width", "dirt": "Dirt", "streaks": "Rain streaks",
-    "veins": "Cracks", "vein_size": "Crack spacing", "vein_width": "Crack width", "pits": "Pits",
+    "cracks": "Cracks", "crack_size": "Crack spacing", "crack_width": "Crack width", "pits": "Pits",
 }
 CHOICES = {"vmode": ["ridge", "spots", "all", "sheet", "marble"], "core_role": ["core", "clear"]}
 ADVANCED = {"depth_u", "depth_mm", "body", "features", "layers", "clouds"}      # edited as text
 SECTIONS = {"nat_share": "Waxy-white patches", "flat_deg": "Jade depth and clouds", "core_min": "Core",
             "vmode": "Accent (veins, moss)", "vwid": "Sheet and marble accent styles", "seed": "Pattern",
-            "pattern_scale": "Veins", "grain": "Crystals", "skin": "Weathering", "veins": "Cracks and pits"}
+            "pattern_scale": "Veins", "grain": "Crystals", "skin": "Weathering", "cracks": "Cracks and pits"}
 ROLE_HELP = {
     "skin": "Translucent jade-green filament: the skin over everything",
     "clear": "Clear, uncoloured filament with high optical clarity: clear layers and waxy-white patches. Ordinary natural PLA is often too cloudy",

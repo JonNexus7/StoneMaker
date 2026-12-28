@@ -38,9 +38,9 @@
     "fold_size": 1.6,
     "dirt": 0.35,
     "streaks": 0.6,
-    "veins": 0.45,
-    "vein_size": 24.0,
-    "vein_width": 0.45,
+    "cracks": 0.45,
+    "crack_size": 24.0,
+    "crack_width": 0.45,
     "pits": 0.35,
     "seed": 7
   }

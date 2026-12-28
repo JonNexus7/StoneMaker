@@ -41,7 +41,7 @@ def _look(block, **params):
     return c[floor].mean() if floor.any() else c[inner & (V[:, 2] < 7.5) & (V[:, 2] > 6.9)].mean(), c[top].mean()
 
 
-PLAIN = dict(dirt=0.0, streaks=0.0, veins=0.0, pits=0.0)
+PLAIN = dict(dirt=0.0, streaks=0.0, cracks=0.0, pits=0.0)
 
 
 def test_grooves_are_dark_and_flat_parts_pale(block):
@@ -59,7 +59,7 @@ def test_dirt_alone_never_puts_black_under_the_grey():
     m = mf.Manifold.sphere(12, 96)
     m = m.translate([0, 0, 12])
     g = voxelize(m, 0.3, log=QUIET)
-    p = dict(load_preset("weathered/stone").params, veins=0.0, pits=0.0, dirt=1.0, streaks=1.5)
+    p = dict(load_preset("weathered/stone").params, cracks=0.0, pits=0.0, dirt=1.0, streaks=1.5)
     S = W._surface_points(m, 0.6)
     d, dark = W.Pattern(m, g, p)(S)
     assert dark[S[:, 2] > 1].mean() < 0.002 and np.ptp(d) > 0.3
@@ -85,7 +85,7 @@ def test_parts_fill_the_model_and_grey_covers_the_white(scale):
 def test_needs_no_clear_filament_and_drops_black_when_unused():
     r = load_preset("weathered/stone")
     assert r.used_roles() == ["dark", "core", "accent"]
-    r.params.update(folds=0.0, veins=0.0, pits=0.0)
+    r.params.update(folds=0.0, cracks=0.0, pits=0.0)
     assert r.used_roles() == ["core", "accent"]
 
 
@@ -108,3 +108,9 @@ def test_tall_statues_get_a_coarser_grid():
     assert default_voxel("weathered", mf.Manifold.cube([30, 30, 40])) == 0.1
     assert 0.15 < default_voxel("weathered", mf.Manifold.cube([117, 127, 200])) <= 0.2
     assert engines.get("weathered").NEEDS_NEAREST
+
+
+def test_no_setting_shares_a_label_with_another_family():
+    """Labels in the app go by the setting's name: a name used twice would relabel the other family's slider."""
+    others = {k for n in ("jade", "marble", "granite") for k in engines.get(n).PARAMS}
+    assert set(W.PARAMS) & others <= {"seed"}

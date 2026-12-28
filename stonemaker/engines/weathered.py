@@ -28,9 +28,9 @@ PARAMS = {
     "fold_size": (1.6, 0.6, 5.0, "mm", "Width of the folds that are darkened. Raise it for big, broad shapes"),
     "dirt":      (0.35, 0.0, 1.0, "", "Uneven grey patches over the whole surface"),
     "streaks":   (0.6, 0.0, 1.5, "", "Streaks running down the sides, as rain leaves them"),
-    "veins":     (0.45, 0.0, 1.0, "", "How many fine cracks and veins there are"),
-    "vein_size": (24.0, 8.0, 80.0, "mm", "Distance between the main cracks"),
-    "vein_width": (0.45, 0.3, 1.5, "mm", "Width of the main cracks at their widest"),
+    "cracks":    (0.45, 0.0, 1.0, "", "How many fine cracks and veins there are"),
+    "crack_size": (24.0, 8.0, 80.0, "mm", "Distance between the main cracks"),
+    "crack_width": (0.45, 0.3, 1.5, "mm", "Width of the main cracks at their widest"),
     "pits":      (0.35, 0.0, 1.0, "", "How many small dark pits there are"),
     "seed":      (7, 0, 9999, "", "Pattern seed"),
 }
@@ -47,7 +47,7 @@ def _on(p, key):
 
 def used_roles(p):
     """The roles this recipe actually prints."""
-    dark = any(_on(p, k) for k in ("folds", "veins", "pits")) or bool(p.get("keep_clear"))
+    dark = any(_on(p, k) for k in ("folds", "cracks", "pits")) or bool(p.get("keep_clear"))
     return (["dark"] if dark else []) + ["core", "accent"]
 
 
@@ -118,7 +118,7 @@ class Pattern:
         self.rng = np.random.default_rng(int(p["seed"]))
         bb = np.asarray(model.bounding_box(), float)
         self.lo, self.hi = bb[:3] - 2, bb[3:] + 2
-        self.nets = [self._net(*n) for n in ((p["vein_size"], 1.0, 1.0), (p["vein_size"] * 0.46, 0.45, 0.78))]
+        self.nets = [self._net(*n) for n in ((p["crack_size"], 1.0, 1.0), (p["crack_size"] * 0.46, 0.45, 0.78))]
         self.pits = self._pits() if _on(p, "pits") else None
 
     def _net(self, size, share, width):
@@ -130,7 +130,7 @@ class Pattern:
     def _cracks(self, P, N, net, keep):
         """True on the cracks. Each wall is there in some stretches only, and thins to nothing at its ends."""
         size, share, width, tree, s = net
-        fbm, half = self.nz.fbm, self.p["vein_width"] / 2 * width
+        fbm, half = self.nz.fbm, self.p["crack_width"] / 2 * width
 
         def warped(Q):
             U = Q + np.stack([fbm(Q / (size * 0.55) + s + k, 3) for k in (1.3, 5.1, 9.7)], 1) * size * 0.42
@@ -142,7 +142,7 @@ class Pattern:
         wall = (dd[:, 1] ** 2 - dd[:, 0] ** 2) / (2 * far)
         a, b = i.min(1).astype(np.int64), i.max(1).astype(np.int64)
         out = np.zeros(len(P), bool)
-        near = np.flatnonzero((((a * 7919 + b * 104729) % 1000) / 1000.0 < self.p["veins"] * share) & (wall < 3 * half))
+        near = np.flatnonzero((((a * 7919 + b * 104729) % 1000) / 1000.0 < self.p["cracks"] * share) & (wall < 3 * half))
         if not len(near):
             return out
         P, N, wall, far = P[near], N[near], wall[near], far[near]
@@ -203,7 +203,7 @@ class Pattern:
         dark = crease > 0.44
         d = np.where(dark, np.minimum(d, np.interp(crease, [0.44, 0.74], [0.75, 0.3])), d)
         marks = np.zeros(len(P), bool)
-        if _on(p, "veins"):
+        if _on(p, "cracks"):
             for net in self.nets:
                 marks |= self._cracks(P, N, net, keep)
         d = np.where(marks & ~dark, np.clip(d, 0.4, 0.5), d)

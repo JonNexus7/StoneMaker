@@ -233,8 +233,8 @@ def validate(r):
         if r.params["grain"] <= 0.2 or r.params["flake"] <= 0.2:
             raise RecipeError("grain and flake must be above 0.2 mm")
     elif r.engine == "weathered":
-        if min(r.params[k] for k in ("skin", "fold_size", "vein_size", "vein_width")) <= 0.1:
-            raise RecipeError("skin, fold_size, vein_size and vein_width must be above 0.1 mm")
+        if min(r.params[k] for k in ("skin", "fold_size", "crack_size", "crack_width")) <= 0.1:
+            raise RecipeError("skin, fold_size, crack_size and crack_width must be above 0.1 mm")
     for role, f in r.filaments.items():
         if role not in roles:
             raise RecipeError("unknown role %r for %s (roles: %s)" % (role, r.engine, ", ".join(roles)))
