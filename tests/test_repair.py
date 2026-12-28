@@ -56,3 +56,38 @@ def test_reads_a_multi_part_3mf(tmp_path):
     out = tmp_path / "parts.3mf"
     make(str(p), load_preset("marble/nero-marquina"), str(out), voxel=0.2, log=lambda *a: None)
     assert abs(load_model(str(out)).volume() - vol()) / vol() < 0.05     # StoneMaker's own parts merge back into one solid
+
+
+def test_a_gap_where_three_triangles_meet_is_closed(tmp_path):
+    """A real model had one: a missing sliver beside an edge used three times, which ordinary hole filling skips."""
+    tm = dome_mesh()
+    V, F = np.asarray(tm.vertices), np.asarray(tm.faces)
+    a, b, c = F[100]
+    V = np.vstack([V, V[[a, b, c]].mean(0) - 0.1 * V[[a, b, c]].mean(0)])
+    p = len(V) - 1
+    F = np.vstack([F, [a, b, p], [b, c, p]])              # a fin inside: (a, b) used three times, two open sides
+    F = F[np.arange(len(F)) != 500]                       # and an ordinary hole
+    f = tmp_path / "fin.ply"
+    trimesh.Trimesh(V, F, process=False).export(f)
+    said = []
+    m = load_model(str(f), log=said.append)
+    assert abs(m.volume() - vol()) / vol() < 0.05
+    assert any("closed" in s for s in said)
+
+
+def test_big_openings_are_not_guessed(tmp_path):
+    tm = dome_mesh()
+    tm.update_faces(tm.triangles_center[:, 2] < 5)        # the top cut off
+    f = tmp_path / "open.stl"
+    tm.export(f)
+    with pytest.raises(ModelError):
+        load_model(str(f))
+
+
+def test_scattered_missing_triangles_are_closed(tmp_path):
+    tm = dome_mesh()
+    keep = np.random.default_rng(0).random(len(tm.faces)) > 0.01
+    tm.update_faces(keep)
+    f = tmp_path / "moth.stl"
+    tm.export(f)
+    assert abs(load_model(str(f)).volume() - vol()) / vol() < 0.05

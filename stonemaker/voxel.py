@@ -56,6 +56,64 @@ def _repaired(tm, log):
     return tm
 
 
+MOST_PATCHED = 0.02          # share of the surface that patches may add: more than this isn't a repair, it's guessing
+
+
+def _patched(tm, log):
+    """The mesh with every remaining gap closed, or None if that would take more than small patches.
+
+    Each triangle side must meet one running the opposite way. The sides left over always form closed loops (even where
+    three triangles share an edge, which hole filling gives up on), so each loop gets a patch of its own."""
+    V, F = np.asarray(tm.vertices, float), np.asarray(tm.faces, np.int64)
+    E = F[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2)
+    n = len(V)
+    key, count = np.unique(E[:, 0] * n + E[:, 1], return_counts=True)
+    back = (key % n) * n + key // n
+    at = np.minimum(np.searchsorted(key, back), len(key) - 1)
+    left = count - np.where(key[at] == back, count[at], 0)
+    left = np.repeat(key, np.maximum(left, 0))
+    if not len(left) or len(left) > 20_000:
+        return None
+    follow = {}
+    for k in left:                                   # a patch runs each loop the other way round
+        follow.setdefault(int(k % n), []).append(int(k // n))
+    extra, faces = [], []
+    while follow:
+        path = [next(iter(follow))]
+        seen = {path[0]: 0}
+        while path:
+            nxt = follow.get(path[-1])
+            if not nxt:
+                return None
+            v = nxt.pop()
+            if not nxt:
+                del follow[path[-1]]
+            if v not in seen:
+                seen[v] = len(path)
+                path.append(v)
+                continue
+            loop = path[seen[v]:]                    # back where it has been: that much is one closed loop
+            for u in loop[1:]:
+                del seen[u]
+            del path[seen[v] + 1:]
+            if len(loop) == 3:
+                faces.append(loop)
+            elif len(loop) > 3:
+                c = n + len(extra)
+                extra.append(V[loop].mean(0))
+                faces += [[a, b, c] for a, b in zip(loop, loop[1:] + loop[:1])]
+            if len(path) == 1 and path[0] not in follow:
+                break
+    if not faces:
+        return None
+    V = np.vstack([V] + [np.asarray(extra)] * bool(extra))
+    new = trimesh.Trimesh(V, np.asarray(faces), process=False)
+    if new.area > MOST_PATCHED * tm.area:
+        return None
+    log("closed small gaps in the mesh that ordinary repair missed (%d triangles)" % len(faces))
+    return trimesh.Trimesh(V, np.vstack([F, faces]), process=False)
+
+
 def load_model(path, scale=1.0, log=lambda *a: None):
     """Load an STL/OBJ/3MF/PLY as one closed solid, scaled, resting on z=0.
 
@@ -70,6 +128,10 @@ def load_model(path, scale=1.0, log=lambda *a: None):
     if model is None:
         fixed = _repaired(tm, log)
         model = _try_manifold(fixed.vertices, fixed.faces)
+        if model is None:
+            patched = _patched(fixed, log)
+            if patched is not None:
+                model = _try_manifold(patched.vertices, patched.faces)
         if model is None:                                     # several bodies, each closed but touching or overlapping
             import warnings
             with warnings.catch_warnings():
