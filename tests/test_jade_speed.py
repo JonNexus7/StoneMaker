@@ -53,3 +53,34 @@ def test_preview_blends_but_keeps_what_the_stone_has():
     assert nat.dtype == bool and look["d"].min() - 1e-5 <= d.min() and d.max() <= look["d"].max() + 1e-5
     on = look["g"][look["g"] > 0]
     assert len(on) and ((acc == 0) | ((acc >= on.min() - 1e-5) & (acc <= on.max() + 1e-5))).all()
+
+
+def test_broken_patch_edges_have_few_bits_too_small_to_print(monkeypatch):
+    """The edges of the white patches stay broken up, but with far fewer pieces shorter than a printed line is useful."""
+    import manifold3d as mf
+    from scipy import ndimage
+    from stonemaker.engines import jade
+    from stonemaker.presets import load_preset
+    from stonemaker.voxel import voxelize
+    quiet = lambda *a: None                                              # noqa: E731
+    m = mf.Manifold.cylinder(24, 14, 14, 96)
+    g = voxelize(m, 0.15, log=quiet)
+    p = load_preset("jade/moss-in-snow").params
+
+    def count():
+        look = {}
+        jade.generate(m, g, p, log=quiet, look=look)
+        v = np.zeros(g.inside.shape, bool)
+        v[jade.dilate(g.inside) & ~g.inside] = look["nat"]
+        n = 0
+        for z in range(20, v.shape[2] - 20, 4):
+            lab, k = ndimage.label(v[:, :, z], structure=np.ones((3, 3)))
+            n += (np.bincount(lab.ravel())[1:] * g.h < 1).sum() if k else 0
+        return n, look["nat"].mean()
+
+    now, share = count()
+    monkeypatch.setattr(jade, "SOFTEN", 1e-3)
+    monkeypatch.setattr(jade, "SPECK", 0.0)
+    before, share0 = count()
+    assert before > 20 and 0 < now < 0.6 * before
+    assert abs(share - share0) < 0.02
