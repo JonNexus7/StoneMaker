@@ -120,7 +120,7 @@ class Workers:
             self.on_log(tag, msg)
         for item in list(self.pending):
             fut, pool, on_done, on_fail = item
-            if not fut.done():
+            if not fut.done() or item not in self.pending:      # (a message box opened below lets this run again inside itself)
                 continue
             self.pending.remove(item)
             try:
@@ -1510,6 +1510,10 @@ class MainWindow(QMainWindow):
         self.first_view = True
         self.load_display()
 
+    def _keep_model(self):
+        """Remember the model on show, to go back to if the next one can't be used."""
+        self.last_good = dict(path=self.model_path, label=self.model_label.text(), scale=self.scale_spin.value())
+
     def _scale_changed(self):
         v = self.scale_spin.value()
         if self.model_path and v != getattr(self, "loaded_scale", None):
@@ -1522,11 +1526,14 @@ class MainWindow(QMainWindow):
         self.busy("Loading model…")
         self.view_status.setText("Loading model…")
         self.view_status.setStyleSheet(STATUS_BUSY)
+        self.load_id = n = getattr(self, "load_id", 0) + 1        # only the newest request counts, if several overlap
         self.workers.submit("preview", "display", (self.model_path, self.scale_spin.value() / 100),
-                            self._display_ready, self._model_failed)
+                            lambda tm: n == self.load_id and self._display_ready(tm),
+                            lambda msg: n == self.load_id and self._model_failed(msg))
 
     def _display_ready(self, tm):
         self.display = tm
+        self._keep_model()
         ext = np.ptp(np.asarray(tm.vertices), axis=0)
         self.size_label.setText("%.1f × %.1f × %.1f mm" % tuple(ext))
         self.idle()
@@ -1536,18 +1543,31 @@ class MainWindow(QMainWindow):
     def _model_failed(self, msg):
         self._status_idle()
         self.idle()
-        self.model_path = None
-        self.model_label.setText("No model yet")
-        self._show_empty()
+        failed, back = self.model_path, getattr(self, "last_good", None)
+        self.last_good = None                    # tried once: if it fails too, the window goes back to empty
+        if back and os.path.exists(back["path"]) and (back["path"], back["scale"]) != (failed, self.scale_spin.value()):
+            self.scale_spin.blockSignals(True)
+            self.scale_spin.setValue(back["scale"])
+            self.scale_spin.blockSignals(False)
+            self.set_model(back["path"], back["label"])
+        else:
+            back = None
+            self.model_path = None
+            self.model_label.setText("No model yet")
+            self._show_empty()
+        # shown once this has returned, so the window carries on behind it
+        QTimer.singleShot(0, lambda: self._say_model_failed(msg, "\n\n%s is still open." % back["label"] if back else ""))
+
+    def _say_model_failed(self, msg, after):
         last = msg.strip().splitlines()[-1]
         if "closed, watertight" in last or "no triangles" in last:
             QMessageBox.warning(self, APP, "That model can't be used: %s.\n\nStoneMaker needs one closed, watertight "
                                 "solid. Try repairing it in your slicer (right-click the model → Fix model) or in "
-                                "Meshmixer, export it as STL and open that." % last.split(": ", 1)[-1].rstrip("."))
+                                "Meshmixer, export it as STL and open that.%s" % (last.split(": ", 1)[-1].rstrip("."), after))
         else:
             self.log("Opening the model failed:\n" + msg)
             QMessageBox.warning(self, APP, "StoneMaker couldn't open that file:\n\n%s\n\nDetails are in the log "
-                                "panel. If it's a 3MF, try exporting the model as STL from your slicer." % last)
+                                "panel. If it's a 3MF, try exporting the model as STL from your slicer.%s" % (last, after))
 
     # ---------- preview
     def request_preview(self, now=False):
@@ -2129,6 +2149,32 @@ class MainWindow(QMainWindow):
 
 
 _RUNNING_MUTEX = None
+_CRASH_LOG = None
+
+
+def keep_crash_log(say):
+    """Write errors nobody caught to crash.log in the StoneMaker data folder: the installed app has no console, so
+    otherwise a crash leaves nothing to go by. Hard crashes (in the graphics driver, say) are written there too."""
+    global _CRASH_LOG
+    import faulthandler
+    from ..filamentdb import user_dir
+    path = user_dir() / "crash.log"
+    try:
+        old = path.stat().st_size if path.exists() else 0
+        _CRASH_LOG = open(path, "a" if old < 200_000 else "w", encoding="utf-8", buffering=1)
+        _CRASH_LOG.write("--- StoneMaker %s started %s\n" % (__version__, time.strftime("%Y-%m-%d %H:%M:%S")))
+        faulthandler.enable(_CRASH_LOG)
+    except (OSError, ValueError):
+        return
+
+    def hook(kind, e, tb):
+        text = "".join(traceback.format_exception(kind, e, tb))
+        try:
+            _CRASH_LOG.write(text)
+            say("Something went wrong, but StoneMaker is still running. Details are in %s:\n%s" % (path, text.splitlines()[-1]))
+        except Exception:
+            pass
+    sys.excepthook = hook
 
 
 def use_light_theme(app):
@@ -2204,6 +2250,7 @@ def main():
     if icon.exists():
         app.setWindowIcon(QIcon(str(icon)))
     w = MainWindow()
+    keep_crash_log(w.log)
     w.restore_window()
     w.show()
     QTimer.singleShot(4000, w.check_updates)      # after the window is up; quietly does nothing when offline
