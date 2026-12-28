@@ -270,7 +270,7 @@ def _measure(img, spec, Hm, tile):
 # ---------- in the app ----------
 # The coupon's tool positions follow each engine's role order: 1 skin/dark/flake, 2 clear, 3 core, 4 accent.
 WHITE = 3
-FAMILY_OF_ENGINE = {"jade": "jade", "marble": "stone", "granite": "stone"}
+FAMILY_OF_ENGINE = {"jade": "jade", "marble": "stone", "granite": "stone", "weathered": "stone"}
 
 
 def write_coupon(path, family, tools):

@@ -1,7 +1,7 @@
 """Pattern engines. Each module provides ROLES, PARAMS, NEEDS_NEAREST, generate() and build_parts()."""
-from . import granite, jade, marble
+from . import granite, jade, marble, weathered
 
-ENGINES = {"jade": jade, "marble": marble, "granite": granite}
+ENGINES = {"jade": jade, "marble": marble, "granite": granite, "weathered": weathered}
 
 
 def get(name):

@@ -176,7 +176,7 @@ FINE_DEPTHS = np.concatenate([np.arange(0.05, 1.0, 0.1), np.arange(1.125, MAX_DE
 PATTERN_DEPTHS = np.array([0.2, 0.7, 1.3, 2.1, 3.0])     # where the (slow) pattern itself is worked out
 
 
-def sampled_colors(grid, sampler, recipe, V, N):
+def sampled_colors(grid, sampler, recipe, V, N, surface=False):
     """Like surface_colors, but the materials are worked out at each point and depth instead of read from the
     coarse grid, so layers thinner than the preview voxels still show (big models get coarse voxels).
 
@@ -186,7 +186,10 @@ def sampled_colors(grid, sampler, recipe, V, N):
     pattern, assign = sampler
     col, kk = _optics(recipe)
     near = 1.5 * grid.h
-    pats = [pattern(V - N * d) for d in PATTERN_DEPTHS]
+    if surface:                                  # a pattern worked out on the surface goes straight down from there
+        pats = [pattern(V)] * len(PATTERN_DEPTHS)
+    else:
+        pats = [pattern(V - N * d) for d in PATTERN_DEPTHS]
 
     def at(d):
         m = assign(pats[int(np.argmin(np.abs(PATTERN_DEPTHS - d)))], np.full(len(V), d))
@@ -252,13 +255,16 @@ def fine_preview(model_path, recipe, scale=1.0, display=None):
 def make_preview(model_path, recipe, scale=1.0, voxel=None, log=lambda *a: None, display=None):
     eng = engines.get(recipe.engine)
     model = load_model(model_path, scale, log=log)
-    h = voxel or preview_voxel(model)
-    grid = voxelize(model, h, bed_is_surface=recipe.params.get("bed_skin", True), nearest=eng.NEEDS_NEAREST, log=log)
+    on_surface = getattr(eng, "SURFACE_PATTERN", False)
+    h = voxel or preview_voxel(model, 12e6 if on_surface else 2.5e6)     # a shape-following look needs to see the folds
+    grid = voxelize(model, h, bed_is_surface=recipe.params.get("bed_skin", True), nearest=eng.NEEDS_NEAREST and not on_surface,
+                    log=log)
     tm = display if display is not None else display_mesh(model_path, scale)
     V = np.asarray(tm.vertices)
     Nn = np.asarray(tm.vertex_normals)
     if hasattr(eng, "preview_sampler"):
-        colors = sampled_colors(grid, eng.preview_sampler(model, grid, recipe.params, log=log), recipe, V, Nn)
+        colors = sampled_colors(grid, eng.preview_sampler(model, grid, recipe.params, log=log), recipe, V, Nn,
+                                getattr(eng, "SURFACE_PATTERN", False))
     elif hasattr(eng, "sampler"):
         colors = sampled_colors(grid, eng.sampler(model, recipe.params), recipe, V, Nn)
     else:

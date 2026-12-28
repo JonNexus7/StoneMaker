@@ -159,6 +159,8 @@ def apply(engine, params, s):
             p["layers"][mineral] = _stack(layers, s)
         if p.get("wall"):
             p["wall"] = round(min(max(p["wall"] * s.get("clear", 1.0), 0.0), 1.2), 3)
+    elif engine == "weathered":
+        p["skin"] = round(p["skin"] * s.get("accent", 1.0), 3)              # every depth of grey goes with it
     return p
 
 
@@ -196,7 +198,7 @@ def without_clear(recipe):
             for feat in p.get("features") or []:
                 for zone in feat.get("zones") or []:
                     zone["layers"] = kept(zone["layers"])
-        else:
+        elif r.engine == "granite":
             p["wall"] = 0.0
             p["layers"] = {mineral: kept(layers) for mineral, layers in p["layers"].items()}
     r.filaments["clear"] = copy.deepcopy(r.filaments["core"])

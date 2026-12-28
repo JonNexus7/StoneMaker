@@ -42,19 +42,21 @@ LABELS = {
     "pattern_scale": "Pattern size", "width_scale": "Vein width", "turb_scale": "Vein turbulence",
     "depth": "Layering depth", "grain": "Crystal size", "flake": "Flake size", "flake_share": "Black flake share",
     "chalky": "Chalky feldspar share", "halo": "Grey halo around veins", "min_piece": "Smallest vein piece", "glassy": "Glassy feldspar share", "cluster": "Clumping",
+    "skin": "Grey over the stone", "folds": "Dark folds", "fold_size": "Fold width", "dirt": "Dirt", "streaks": "Rain streaks",
+    "veins": "Cracks", "vein_size": "Crack spacing", "vein_width": "Crack width", "pits": "Pits",
 }
 CHOICES = {"vmode": ["ridge", "spots", "all", "sheet", "marble"], "core_role": ["core", "clear"]}
 ADVANCED = {"depth_u", "depth_mm", "body", "features", "layers", "clouds"}      # edited as text
 SECTIONS = {"nat_share": "Waxy-white patches", "flat_deg": "Jade depth and clouds", "core_min": "Core",
             "vmode": "Accent (veins, moss)", "vwid": "Sheet and marble accent styles", "seed": "Pattern",
-            "pattern_scale": "Veins", "grain": "Crystals"}
+            "pattern_scale": "Veins", "grain": "Crystals", "skin": "Weathering", "veins": "Cracks and pits"}
 ROLE_HELP = {
     "skin": "Translucent jade-green filament: the skin over everything",
     "clear": "Clear, uncoloured filament with high optical clarity: clear layers and waxy-white patches. Ordinary natural PLA is often too cloudy",
     "core": "Opaque white filament: the core. In thin layers even an opaque white lets some light through, which is how "
             "marble's soft veins and clouds show. Whites differ, so for the best marble, measure yours with Calibrate…",
     "accent": "Darker translucent filament: veins and moss (jade) or grey layers (stone)",
-    "dark": "Black filament: dark body or vein spines",
+    "dark": "Black filament: dark body, vein spines, or the dark in folds and cracks",
     "flake": "Black filament: biotite flakes",
 }
 

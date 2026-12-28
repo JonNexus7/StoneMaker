@@ -199,7 +199,7 @@ def prepare(model_path, recipe, scale=1.0, voxel=None, log=lambda *a: None, stop
     model, grid, D, origin = shape
     h, t = grid.h, time.time()
     log("Laying out the stone")
-    smooth_depth(grid, D, 0.0 if recipe.engine == "jade" else h / 2 - 0.05)
+    smooth_depth(grid, D, 0.0 if eng.NEEDS_NEAREST else h / 2 - 0.05)
     mat = eng.generate(model, grid, p, log=log)
     k = int(np.argmax(grid.zs > model.bounding_box()[2]))
     _READY[key] = (spread(mat[:, :, k:].astype(np.uint8)), D[:, :, k:], h, origin + np.array([0, 0, k * h]))
