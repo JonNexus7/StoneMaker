@@ -96,6 +96,14 @@ def test_grain_is_the_noise_that_is_left():
     assert render.grain(first, (first + second) / 2) == pytest.approx(2 / np.sqrt(2), rel=0.15)
 
 
+def test_grain_counts_for_less_on_dark_stone():
+    rng = np.random.default_rng(1)
+    noise = rng.normal(0, 2, (2, 160, 160, 1)) * np.ones(3)
+    for level, share in ((60, 1 / 1.7), (220, 1.0)):
+        a, b = level + noise
+        assert render.grain(a, (a + b) / 2, seen=True) == pytest.approx(share * render.grain(a, (a + b) / 2), rel=0.02)
+
+
 def test_stops_when_clean(tmp_path):
     _device()
     _, note = render.render(_ball(tmp_path), load_preset("marble/nero-marquina"), VIEW, (48, 40), voxel=0.3, samples=200,

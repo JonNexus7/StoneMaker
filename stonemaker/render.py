@@ -79,6 +79,12 @@ def devices():
     return sorted(found, key=lambda d: (bool(d.type & cl.device_type.GPU), not d.host_unified_memory, d.global_mem_size), reverse=True)
 
 
+def built_in(dev):
+    """Whether this is the graphics built into the processor (or the processor itself), far slower than a graphics card."""
+    import pyopencl as cl
+    return not dev.type & cl.device_type.GPU or bool(dev.host_unified_memory)
+
+
 def voxel_size(model, target=60e6):
     bb = np.asarray(model.bounding_box(), float)
     return float(max(0.1, (np.prod(bb[3:] - bb[:3] + 2.0) / target) ** (1 / 3)))
@@ -269,14 +275,19 @@ def contrast(im, power):
     return (curve[rgb] * a + rgb * (1 - a) + 0.5).astype(np.uint8)
 
 
-def grain(half, now):
+def grain(half, now, seen=False):
     """How grainy a picture is, in brightness steps, from the same picture at half as many samples: the change between the
-    two is as large as the grain that is left. Taken where it is grainiest, as a dark stone on a clean floor would hide it."""
+    two is as large as the grain that is left. Taken where it is grainiest, as a dark stone on a clean floor would hide it.
+    seen: as it looks, not as it measures. The same grain shows less on dark, mottled stone than on pale stone, so there it
+    counts for less; without this, dark looks went on for three or more times as long as pale ones, looking finished."""
     change = (now - half).mean(-1) ** 2
     h, w = (n // 16 * 16 for n in change.shape)
     if not h or not w:
         return float(np.sqrt(change.mean()))
     tiles = change[:h, :w].reshape(h // 16, 16, w // 16, 16).mean((1, 3))
+    if seen:
+        light = now.mean(-1)[:h, :w].reshape(h // 16, 16, w // 16, 16).mean((1, 3))
+        tiles = tiles / np.interp(light, [90, 190], [1.7, 1.0]) ** 2
     return float(np.sqrt(np.percentile(tiles, 95)))
 
 
@@ -312,7 +323,11 @@ def render(model_path, recipe, camera, size, scale=1.0, voxel=None, layer=0.2, s
     if ready is None or (stop and os.path.exists(stop)):
         return None, ""                               # stopped before there was a picture
     mat, D, h, origin = ready
-    log("Rendering on %s" % dev.name.strip())
+    on = dev.name.strip() + (" (built-in graphics, so slower)" if built_in(dev) else "")
+    log("Rendering on " + on)
+    if built_in(dev):
+        log("Only built-in graphics were found. If this computer has a separate graphics card, its driver may have stopped: "
+            "restart StoneMaker, and if that doesn't help, the computer.")
     ctx = cl.Context([dev])
     q = cl.CommandQueue(ctx)
     try:
@@ -361,7 +376,8 @@ def render(model_path, recipe, camera, size, scale=1.0, voxel=None, layer=0.2, s
                 now = to_picture((light[..., :3] + light[..., 5:]) / done).astype(np.float32)
                 if half is not None:
                     g = grain(half, now) * done ** 0.5            # the grain of one sample: it falls with the root
-                    wanted = min(samples, max(done, int(np.ceil((g / clean) ** 2)))) if clean else samples
+                    look_g = grain(half, now, seen=True) * done ** 0.5
+                    wanted = min(samples, max(done, int(np.ceil((look_g / clean) ** 2)))) if clean else samples
                 half, look = now, done * 2
             if show and (time.time() - shown > (1.0 if done < 16 else 3.0)) and done and not halted:
                 cl.enqueue_copy(q, light, out)
@@ -374,7 +390,7 @@ def render(model_path, recipe, camera, size, scale=1.0, voxel=None, layer=0.2, s
     count = np.full((H, 1, 1), max(done, 1), np.float32)
     if halted:
         count[:y] = done + 1                          # rows that got one more sample before the stop
-    note = "%d samples in %.0f s on %s (%.0f million light steps a second)" % (done, el, dev.name.strip(), light[..., 3].sum() / el / 1e6)
+    note = "%d samples in %.0f s on %s (%.0f million light steps a second)" % (done, el, on, light[..., 3].sum() / el / 1e6)
     if _TOOK:
         note += ". Before that: " + ", ".join("%s %.0f s" % (k, v) for k, v in _TOOK.items())
     log(note)
