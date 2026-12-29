@@ -76,6 +76,7 @@ class RenderWindow(QDialog):
         self.last_view = None
         self.again_after = False           # start over when this one has stopped (the light was changed)
         self.status = "Starting…"
+        self.where = ""                    # said while rendering, when it isn't on a graphics card
         lay = QVBoxLayout(self)
         self.picture = Picture()
         lay.addWidget(self.picture, 1)
@@ -206,10 +207,12 @@ class RenderWindow(QDialog):
         if isinstance(msg, tuple):
             im, done, wanted = msg
             self.picture.show_array(im)
-            self.status = "Collecting light: %d of %d. The grain fades as it goes; press Stop when it looks good." % (done, wanted)
+            self.status = "Collecting light%s: %d of %d. The grain fades as it goes; press Stop when it looks good." % (self.where, done, wanted)
             self._buttons()
         else:
             self.win.log("Render: " + msg)
+            if msg.startswith("Rendering on "):
+                self.where = " on built-in graphics" if "built-in" in msg else ""
             if msg.startswith(("Reading", "Laying", "Measuring", "Rendering")):
                 self.status = msg + "…"
         self._tick()
