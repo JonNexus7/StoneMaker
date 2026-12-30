@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
 from .. import __version__, engines
 from ..presets import list_presets
 from ..recipe import Recipe, RecipeError
-from ..threemf import LAYER, LAYER_HEIGHTS
+from ..threemf import LAYER, LAYER_HEIGHTS, made_here
 
 APP = "StoneMaker"
 KOFI = "https://ko-fi.com/jons618960"
@@ -1491,7 +1491,27 @@ class MainWindow(QMainWindow):
         path, _ = QFileDialog.getOpenFileName(self, "Open model", d, "3D models (*.stl *.obj *.3mf *.ply);;All files (*)")
         if path:
             self.settings.setValue("model_dir", str(Path(path).parent))
-            self.set_model(path)
+            self.open_checked(path)
+
+    def open_checked(self, path):
+        """Open a model the user picked, asking first if it's one of StoneMaker's own prints."""
+        if made_here(path):
+            box = QMessageBox(QMessageBox.Warning, APP, "%s was made by StoneMaker, so it already has a look." % Path(path).name,
+                              parent=self)
+            box.setInformativeText("To make a different look, open the original model instead.\n\nThis file holds all the "
+                                   "layers of filament as separate parts, so it can take a very long time to open and use a "
+                                   "lot of memory, and the new look may not come out right.")
+            other = box.addButton("Choose another file…", QMessageBox.AcceptRole)
+            anyway = box.addButton("Open it anyway", QMessageBox.DestructiveRole)
+            cancel = box.addButton(QMessageBox.Cancel)
+            box.setDefaultButton(other)
+            box.setEscapeButton(cancel)
+            box.exec()
+            if box.clickedButton() is other:
+                self.open_model()
+            if box.clickedButton() is not anyway:
+                return
+        self.set_model(path)
 
     def use_test_dome(self):
         if self.model_path and not self.model_path.endswith("stonemaker-test-dome.stl"):
@@ -2257,7 +2277,7 @@ def main():
     w.show()
     QTimer.singleShot(4000, w.check_updates)      # after the window is up; quietly does nothing when offline
     if len(sys.argv) > 1 and os.path.exists(sys.argv[1]):
-        w.set_model(sys.argv[1])
+        QTimer.singleShot(0, lambda: w.open_checked(sys.argv[1]))
     return app.exec()
 
 
