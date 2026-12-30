@@ -96,6 +96,32 @@ def _blur(v, at, shape, sigma):
 
 SOFTEN = 0.15            # mm: how far a broken patch edge is evened out, to lose bits thinner than a printed line
 SPECK = 0.8              # mm: patches of white or jade at a broken patch edge aren't left smaller than about this
+RUN = 0.8                # mm: nor are pieces shorter than this within one level, which is how they get printed
+
+
+def _short(m, at, size):
+    """Which surface voxels of m are in pieces less than `size` voxels long at their own height. The tip of a big patch is
+    no island, but where a layer cuts through it, it is printed as a dot of its own."""
+    k = np.flatnonzero(m)
+    if not len(k):
+        return np.zeros(len(m), bool)
+    x, y, z = at[:, k]
+    lo = np.array([x.min(), y.min(), z.min()])
+    v = np.zeros((x.max() - lo[0] + 1, y.max() - lo[1] + 1, z.max() - lo[2] + 1), bool)
+    v[x - lo[0], y - lo[1], z - lo[2]] = True
+    level = np.zeros((3, 3, 3), bool)
+    level[:, :, 1] = True                    # joined to its neighbours at the same height only
+    lab, n = ndimage.label(v, structure=level)
+    lab = lab[x - lo[0], y - lo[1], z - lo[2]]
+    long = np.zeros(n + 1, np.int32)
+    for c in (x, y, x + y, x - y):           # its length along the grid and across it
+        a, b = np.full(n + 1, 1 << 30), np.full(n + 1, -(1 << 30))
+        np.minimum.at(a, lab, c)
+        np.maximum.at(b, lab, c)
+        long = np.maximum(long, b - a + 1)
+    out = np.zeros(len(m), bool)
+    out[k] = long[lab] < size
+    return out
 
 
 def _islands(m, shell, least):
@@ -202,9 +228,13 @@ def generate(model, grid, p, log=print, look=None):
             newn = nat.copy()
             newn[bnd] = u < pw[bnd]
             # Bits smaller than a printed line only add travel and stringing: even them out, then drop islands.
-            newn[bnd] = _blur(newn.astype(np.float32), at, inside.shape, SOFTEN / h)[bnd] > 0.5
-            for keep in (True, False):
-                newn[_islands(newn == keep, shell, 2 * SPECK ** 2 / h ** 2) & bnd] = not keep
+            # Short pieces go level by level, which can leave stripes a voxel high, so each round starts by evening out.
+            for _ in range(2):
+                newn[bnd] = _blur(newn.astype(np.float32), at, inside.shape, SOFTEN / h)[bnd] > 0.5
+                for keep in (True, False):
+                    newn[_short(newn == keep, at, RUN / h) & bnd] = not keep
+                for keep in (True, False):
+                    newn[_islands(newn == keep, shell, 2 * SPECK ** 2 / h ** 2) & bnd] = not keep
             newn &= (can_nat if grow is None else can_paint) | nat
             nat = newn
             natv[:] = False

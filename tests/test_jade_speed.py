@@ -84,3 +84,15 @@ def test_broken_patch_edges_have_few_bits_too_small_to_print(monkeypatch):
     before, share0 = count()
     assert before > 20 and 0 < now < 0.6 * before
     assert abs(share - share0) < 0.02
+
+
+def test_no_short_pieces_within_a_level():
+    """The tip of a patch is part of something bigger, but a layer cut through it prints as a dot: those go too."""
+    from stonemaker.engines.jade import _short
+    m = np.zeros((40, 5, 6), bool)
+    m[2:30, 2, :3] = True                                  # a long patch,
+    m[10:13, 2, 3] = True                                  # its 3 voxel tip, one level up,
+    m[33:35, 2, 1] = True                                  # and a dot on its own
+    at = np.stack(np.nonzero(np.ones_like(m)))
+    out = _short(m.ravel(), at, 8).reshape(m.shape)
+    assert out[10:13, 2, 3].all() and out[33:35, 2, 1].all() and out.sum() == 5
