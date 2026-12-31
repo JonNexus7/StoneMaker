@@ -18,6 +18,8 @@ A recipe describes:
 import threading
 
 import numpy as np
+from scipy import ndimage
+from scipy.special import ndtr, ndtri
 
 from ..cores import crew, share
 from ..noise import hash_noise as vn, hash_turb
@@ -43,7 +45,7 @@ PARAMS = {
     "body":          ({"stack": [["clear", 0.4]], "fill": "core"}, None, None, "", "Body layers and fill"),
     "features":      ([], None, None, "", "Vein systems"),
     "clouds":        ({}, None, None, "", "Soft cloud patches under the skin: role, skin, thick (mm), scale (mm), "
-                      "above, soft, seed"),
+                      "above, soft, seed; slim: they fade out on limbs about this thin (mm)"),
 }
 
 
@@ -286,6 +288,56 @@ def _clouds(P, p):
     return np.where(g > 0.06, g, 0.0)
 
 
+class _Slim:
+    """How much of a cloud to keep at points P just inside the model: 1 on broad parts, 0 on limbs up to about
+    clouds["slim"] mm across. On a thin round part a cloud wraps most of the way round, and the single line of white over it
+    prints with gaps, so it shows as dark ticks instead of soft shading.
+
+    Measured as the share of the space within a few mm that is inside the model, against what it would be on a flat side."""
+
+    def __init__(self, grid, size):
+        f = max(1, int(round(0.4 / grid.h)))
+        self.far, self.near = size * 0.3, size * 0.12
+        pad = int(np.ceil(3 * self.far / (f * grid.h))) + 1
+        n = [int(np.ceil(s / f)) for s in grid.inside.shape]
+        cells = np.zeros([k + 2 * pad for k in n], np.float32)
+        full = np.zeros([k * f for k in n[1:]], np.float32)
+        for i in range(n[0]):                       # averaged over blocks, a slab at a time
+            s = grid.inside[i * f:(i + 1) * f]
+            full[:] = 0
+            full[:s.shape[1], :s.shape[2]] = s.sum(0)
+            cells[pad + i, pad:pad + n[1], pad:pad + n[2]] = full.reshape(n[1], f, n[2], f).sum((1, 3)) / f ** 3
+        self.h = f * grid.h
+        self.origin = grid.origin + (f - 1) / 2 * grid.h - pad * self.h
+        self.blur = [ndimage.gaussian_filter(cells, max(s / self.h, 0.7), truncate=3) for s in (self.near, self.far)]
+
+    def __call__(self, P):
+        q = ((P - self.origin) / self.h).T
+        a, b = (ndimage.map_coordinates(c, q, order=1, mode="nearest") for c in self.blur)
+        flat = ndtr(ndtri(np.clip(a, 0.02, 0.98)) * self.near / self.far)
+        return np.clip((b - flat + 0.12) / 0.05, 0, 1)
+
+
+def _slim(grid, p):
+    c = p.get("clouds")
+    return _Slim(grid, c["slim"]) if c and c.get("slim") and grid is not None else None
+
+
+def _thinned(rels, P, p, slim):
+    """The pattern at P with its clouds faded out on slim parts, except where "rich" was painted."""
+    cl, sinks = rels[-1]
+    if slim is None or cl is None or not np.any(cl):
+        return rels
+    k = np.flatnonzero(cl)
+    from ..paint import KEY, fields
+    keep = slim(P[k])
+    if p.get(KEY):
+        keep = np.maximum(keep, fields(P[k], p[KEY])[2])
+    cl = cl.copy()
+    cl[k] *= keep
+    return rels[:-1] + [(np.where(cl > 0.02, cl, 0.0), sinks)]
+
+
 def _sink(P, f, p, rels=None):
     """How far a soft vein has sunk into the stone at points P: 0 at the skin, 1 gone. It drifts slowly, so a vein
     surfaces, sinks and fades along its length instead of stopping, and it sinks where it narrows toward an end.
@@ -471,8 +523,8 @@ def _assign(rels, tn, p, steep=None):
     return m
 
 
-def _layers(P, tn, p, steep=None, on=None):
-    return _assign(_pattern(P, p, on), tn, p, steep)
+def _layers(P, tn, p, steep=None, on=None, slim=None):
+    return _assign(_thinned(_pattern(P, p, on), P, p, slim), tn, p, steep)
 
 
 def needed_depth(p):
@@ -509,9 +561,10 @@ def used_roles(p):
     return [r for r in ROLES if r in used]
 
 
-def sampler(model, p):
+def sampler(model, p, grid=None):
     """For the preview: (pattern at points, materials from that pattern and depths), no voxel grid needed."""
-    return (lambda P: _pattern(P, p)), (lambda pat, tn: _assign(pat, tn, p))
+    slim = _slim(grid, p)
+    return (lambda P: _thinned(_pattern(P, p), P, p, slim)), (lambda pat, tn: _assign(pat, tn, p))
 
 
 def merge_small_pieces(mat, grid, p, log=print):
@@ -560,11 +613,11 @@ def merge_small_pieces(mat, grid, p, log=print):
     del clear
 
 
-def _by_blocks(P, ii, tn, grid, p, steep):
+def _by_blocks(P, ii, tn, grid, p, steep, slim=None):
     """_layers, skipping blocks of voxels with no vein or cloud near them: those are just the body's own layers."""
     from ..paint import KEY
     if p.get(KEY):                            # painting can put veins anywhere
-        return _layers(P, tn, p, steep)
+        return _layers(P, tn, p, steep, slim=slim)
     B = [i // BLOCK for i in ii]
     lo = [int(b.min()) for b in B]
     B = [b - o for b, o in zip(B, lo)]
@@ -581,7 +634,7 @@ def _by_blocks(P, ii, tn, grid, p, steep):
     some = near.any(0)[block]
     m = _assign([(None, [])], tn, dict(p, features=[], clouds=None))
     if some.any():
-        m[some] = _layers(P[some], tn[some], p, steep[some], near[:, block[some]])
+        m[some] = _layers(P[some], tn[some], p, steep[some], near[:, block[some]], slim)
     return m
 
 
@@ -591,12 +644,13 @@ def generate(model, grid, p, log=print):
     mat = np.zeros(grid.inside.shape, np.int8)
     mat[grid.inside] = fill
     counts = np.zeros(5)
+    slim = _slim(grid, p)
     with crew(np.count_nonzero(grid.inside) > BIG):
         for idx in band_chunks(grid, depth, CHUNK):
             ii = np.unravel_index(idx, grid.inside.shape)
             P = np.stack([grid.xs[ii[0]], grid.ys[ii[1]], grid.zs[ii[2]]], 1)
             tn = grid.t.ravel()[idx] + grid.h / 2      # voxel-centre depth: the convention the stone presets were tuned with
-            m = _by_blocks(P, ii, tn, grid, p, _steepness(grid, idx))
+            m = _by_blocks(P, ii, tn, grid, p, _steepness(grid, idx), slim)
             surf = (tn >= 0.3) & (tn < 0.45)
             counts += np.bincount(m[surf], minlength=5)[:5]
             mat.ravel()[idx] = m
