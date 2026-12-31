@@ -6,7 +6,8 @@ raised parts stay pale.
 
 Roles (material codes): 1 dark (black), 2 clear (never used), 3 core (white), 4 accent (translucent grey).
 The outside is always grey over white: a thin layer looks like pale stone, a thicker one like dirt. In folds, cracks and
-pits there is black just behind the grey, and only the very deepest creases have black at the surface.
+pits there is black just behind the grey. Black comes to the surface only in the deepest creases, and less readily
+on upright sides, where its strings show.
 """
 import numpy as np
 from scipy import ndimage
@@ -26,16 +27,19 @@ PARAMS = {
     "skin":      (0.3, 0.2, 0.8, "mm", "Grey over the plain stone. Thicker makes the whole statue darker"),
     "folds":     (1.0, 0.0, 2.0, "", "How dark the folds and creases get"),
     "fold_size": (1.6, 0.6, 5.0, "mm", "Width of the folds that are darkened. Raise it for big, broad shapes"),
-    "dirt":      (0.35, 0.0, 1.0, "", "Uneven grey patches over the whole surface"),
-    "streaks":   (0.6, 0.0, 1.5, "", "Streaks running down the sides, as rain leaves them"),
+    "dirt":      (0.7, 0.0, 1.0, "", "Uneven grey patches over the whole surface"),
+    "streaks":   (1.1, 0.0, 1.5, "", "Streaks running down the sides, as rain leaves them"),
     "cracks":    (0.45, 0.0, 1.0, "", "How many fine cracks and veins there are"),
     "crack_size": (24.0, 8.0, 80.0, "mm", "Distance between the main cracks"),
     "crack_width": (0.45, 0.3, 1.5, "mm", "Width of the main cracks at their widest"),
-    "pits":      (0.35, 0.0, 1.0, "", "How many small dark pits there are"),
+    "pits":      (0.3, 0.0, 1.0, "", "How many small dark pits there are"),
     "seed":      (7, 0, 9999, "", "Pattern seed"),
 }
 
-DARK = 0.8                         # mm of black behind the grey
+BLACK_TO = 1.35                    # mm: the black behind the grey reaches this deep everywhere, so that its underside is level.
+                                   # Following the grey instead, it broke up into dozens of bits in some layers
+LEAST = 0.45                       # mm: black narrower than this within a level isn't printed, nor are gaps in it
+SPECK = 0.35                       # mm2: nor are black spots smaller than this
 FIELD = 0.3                        # mm: grid the shape is measured on
 SCALES = (0.28, 0.44, 1.0, 2.2)    # the shape is looked at over these distances, times fold_size
 PIT_CELL = 1.5                     # mm: one possible pit per cube of this size
@@ -173,12 +177,13 @@ class Pattern:
             much = np.clip(0.5 + 1.7 * self.nz.fbm(Q / 9.0 + 11, 3), 0, 1) + 0.5 * np.clip((np.abs(c - 0.5) - 0.12) / 0.2, 0, 1)
             k = u < much * self.p["pits"]
             ctr.append(Q[k])
-            rad.append(0.24 + 0.36 * r[k] ** 2)
+            rad.append(0.36 + 0.3 * r[k] ** 2)
         ctr, rad = np.concatenate(ctr), np.concatenate(rad)
         return (cKDTree(ctr), rad) if len(ctr) else None
 
     def __call__(self, P, c=None):
-        """(depth of the grey in mm, black behind it or not) at surface points P. c: the shape there, if known."""
+        """At surface points P: depth of the grey in mm, the same without the cracks and pits, black behind it or not,
+        and that for the folds alone. c: the shape there, if known."""
         n = 200_000
         if len(P) > n:
             parts = [self(P[i:i + n], None if c is None else [x[i:i + n] for x in c]) for i in range(0, len(P), n)]
@@ -202,7 +207,7 @@ class Pattern:
         d = np.interp(s, [0, 0.15, 0.45, 0.9], [0.3, 0.42, 0.9, 1.2])
         dark = crease > 0.44
         d = np.where(dark, np.minimum(d, np.interp(crease, [0.44, 0.74], [0.75, 0.3])), d)
-        marks = np.zeros(len(P), bool)
+        d0, folds, marks = d, dark, np.zeros(len(P), bool)
         if _on(p, "cracks"):
             for net in self.nets:
                 marks |= self._cracks(P, N, net, keep)
@@ -216,22 +221,69 @@ class Pattern:
             d = np.where(pit & ~dark, 0.4, d)
             marks |= pit
         dark = dark | marks
-        d = d * k * (1 - white)
-        d = np.where((crease > 0.88) | (d < 0.12), 0.0, d)         # black at the surface, or a grey too thin to print
-        return d.astype(np.float32), dark
+        d, d0 = d * k * (1 - white), d0 * k * (1 - white)
+        # black at the surface, or a grey too thin to print
+        bare = (crease > 0.88 + 0.22 * np.clip((0.9 - np.abs(N[:, 2])) / 0.3, 0, 1)) | (d < 0.12)
+        return tuple(np.where(bare, 0.0, x).astype(np.float32) for x in (d, d0)) + (dark, folds)
 
 
-def assign(d, dark, t):
-    """Materials at depth t (mm) below surface points where the grey is d deep."""
+def black_to(p):
+    return BLACK_TO * max(p["skin"] / 0.3, 0.7)
+
+
+def assign(d, dark, t, deep=BLACK_TO):
+    """Materials at depth t (mm) below surface points where the grey is d deep. deep: where the black ends."""
     m = np.full(len(d), CODE["core"], np.int8)
-    m[dark & (t < d + DARK)] = CODE["dark"]
+    m[dark & (t < deep)] = CODE["dark"]
     m[t < d] = CODE["accent"]
     return m
 
 
 def preview_sampler(model, grid, p, log=print):
     """For the preview: the pattern at each point shown, and the layers under it at any depth."""
-    return Pattern(model, grid, p), (lambda pat, t: assign(pat[0], pat[1], t))
+    return Pattern(model, grid, p), (lambda pat, t: assign(pat[0], pat[2], t, black_to(p)))
+
+
+def _tidy(d, d0, dark, folds, ii, h):
+    """Even out the edges of the folds and take out black spots too small to print well: each separate bit is a start, a
+    stop and a string of black across pale stone. ii: the surface voxels' grid indices. The rest as Pattern returns it."""
+    lo = [int(i.min()) - 1 for i in ii]
+    at = tuple(i - o for i, o in zip(ii, lo))
+    here = np.zeros([int(i.max()) + 2 for i in at], np.float32)
+    here[at] = 1
+
+    def even(x, s):
+        v = np.zeros(here.shape, np.float32)
+        v[at] = x
+        return ndimage.gaussian_filter(v, s / h, truncate=3)[at] > 0.5 * ndimage.gaussian_filter(here, s / h, truncate=3)[at]
+
+    def pieces(x, near):
+        v = np.zeros(here.shape, bool)
+        v[at] = x
+        lab, n = ndimage.label(v, structure=near)
+        return lab[at], n
+
+    level = np.zeros((3, 3, 3), bool)
+    level[:, :, 1] = True                    # joined at the same height only: that is how a layer sees it
+    new = even(folds, 0.15)
+    for black in (True, False):
+        lab, n = pieces(new == black, level)
+        short = np.ones(n + 1, bool)
+        short[0] = False
+        for c in (at[0], at[1]):
+            a, b = np.full(n + 1, 1 << 30), np.full(n + 1, -1)
+            np.minimum.at(a, lab, c)
+            np.maximum.at(b, lab, c)
+            short &= (b - a + 1) * h < LEAST
+        new = np.where(short[lab], not black, new)
+    marks = dark & ~folds & ~new
+    lab, n = pieces(new | marks, np.ones((3, 3, 3), bool))
+    small = np.bincount(lab, minlength=n + 1) * h * h < SPECK * 1.3
+    small[0] = False
+    new, marks = new & ~small[lab], marks & ~small[lab]
+    bare = even(d0 < 0.12, 0.3) & new        # black right at the surface: a ragged edge prints as saw teeth
+    d0 = np.where(new & ~folds, np.clip(d0, 0.3, 0.75), np.where(d0 < 0.12, 0.3, d0))
+    return np.where(bare, 0.0, np.where(marks, np.maximum(d, 0.3), d0)).astype(np.float32), new | marks
 
 
 def generate(model, grid, p, log=print):
@@ -239,7 +291,6 @@ def generate(model, grid, p, log=print):
     shell = np.flatnonzero(grow(grid.inside) & ~grid.inside)       # surface voxels: just outside the model
     ii = np.unravel_index(shell, grid.inside.shape)
     SP = np.stack([grid.xs[ii[0]], grid.ys[ii[1]], grid.zs[ii[2]]], 1)
-    del ii
     # their centres are up to a voxel off the real surface, which would pass for a groove or an edge: so the shape is
     # measured at points on the surface itself and carried over
     S = _surface_points(model)
@@ -249,15 +300,24 @@ def generate(model, grid, p, log=print):
     w /= w.sum(1, keepdims=True)
     c = list((c[i] * w[:, :, None]).sum(1).T)
     del S, r, i, w
-    d, dark = pat(SP, c)
+    d, d0, dark, folds = pat(SP, c)
+    white = np.zeros(len(d))
+    if p.get("keep_clear"):
+        from ..paint import fields
+        white = fields(SP, p["keep_clear"])[1]
+    bare = d < 0.12
+    d, dark = _tidy(d, d0, dark, folds, ii, grid.h)
+    d = np.where(bare & (white > 0.6), 0.0, d)           # painted white stays white right up to the surface
+    del ii
     log("surface: plain %.0f%%, dirt %.0f%%, folds, cracks and pits %.0f%%"
         % tuple(100 * x.mean() for x in (~dark & (d < 0.5), ~dark & (d >= 0.5), dark)))
     mat = np.zeros(grid.inside.shape, np.int8)
     mat[grid.inside] = CODE["core"]
-    deepest = float((d + DARK * dark).max(initial=0)) + grid.h
+    deep = black_to(p)
+    deepest = max(float(d.max(initial=0)), deep if dark.any() else 0) + grid.h
     for idx in band_chunks(grid, deepest, 4_000_000):
         j = np.minimum(np.searchsorted(shell, grid.idx.ravel()[idx]), len(shell) - 1)
-        mat.ravel()[idx] = assign(d[j], dark[j], grid.t.ravel()[idx])
+        mat.ravel()[idx] = assign(d[j], dark[j], grid.t.ravel()[idx], deep)
     return mat
 
 

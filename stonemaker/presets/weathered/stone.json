@@ -4,7 +4,7 @@
   "name": "Weathered stone",
   "engine": "weathered",
   "author": "StoneMaker",
-  "notes": "An old garden statue: pale grey stone, dark in the folds, with rain streaks, fine cracks and small pits. It follows the shape of the model, so it suits figures with folds, feathers or hair. Needs no clear filament.",
+  "notes": "An old garden statue: pale grey stone, dark in the folds, with rain streaks, fine cracks and small pits. It follows the shape of the model, so it suits figures with folds, feathers or hair. Needs no clear filament. A speckled marble PLA in place of the white also works: turn the pits down, as its flecks do their job.",
   "status": "draft",
   "filaments": {
     "dark": {
@@ -36,12 +36,12 @@
     "skin": 0.3,
     "folds": 1.0,
     "fold_size": 1.6,
-    "dirt": 0.35,
-    "streaks": 0.6,
+    "dirt": 0.7,
+    "streaks": 1.1,
     "cracks": 0.45,
     "crack_size": 24.0,
     "crack_width": 0.45,
-    "pits": 0.35,
+    "pits": 0.3,
     "seed": 7
   }
 }

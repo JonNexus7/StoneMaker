@@ -61,7 +61,7 @@ def test_dirt_alone_never_puts_black_under_the_grey():
     g = voxelize(m, 0.3, log=QUIET)
     p = dict(load_preset("weathered/stone").params, cracks=0.0, pits=0.0, dirt=1.0, streaks=1.5)
     S = W._surface_points(m, 0.6)
-    d, dark = W.Pattern(m, g, p)(S)
+    d, _, dark, _ = W.Pattern(m, g, p)(S)
     assert dark[S[:, 2] > 1].mean() < 0.002 and np.ptp(d) > 0.3
 
 

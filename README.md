@@ -137,7 +137,7 @@ A 26 mm test dome takes about 30 seconds. Big models take several minutes: an 80
 
 Granites have a thin wall of clear filament over everything (**Clear wall**, 0.45 mm). It makes the surface smoother and shinier, and the colours a little softer. You can set it to 0. The granite still looks good, but it feels rough, because every grain is a separate island on the surface.
 
-Weathered stone is different from the others because it follows the shape of the model. It finds the folds and creases and makes them darker, so it suits figures with cloth, hair or feathers, and there is not much to see on a plain dome. It only uses black, white and translucent grey, so you don't need a clear filament. If the folds on a large model come out too narrow, raise **Fold width**.
+Weathered stone is different from the others because it follows the shape of the model. It finds the folds and creases and makes them darker, so it suits figures with cloth, hair or feathers, and there is not much to see on a plain dome. It only uses black, white and translucent grey, so you don't need a clear filament. A speckled marble PLA in place of the white works too, and gives the stone a fine grain. Turn **Pits** down if you use one. If the folds on a large model come out too narrow, raise **Fold width**.
 
 ## Filament roles
 
