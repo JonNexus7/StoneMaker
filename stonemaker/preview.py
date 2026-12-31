@@ -260,7 +260,7 @@ def make_preview(model_path, recipe, scale=1.0, voxel=None, log=lambda *a: None,
     if hasattr(eng, "preview_sampler"):
         colors = sampled_colors(grid, eng.preview_sampler(model, grid, recipe.params, log=log), recipe, V, Nn)
     elif hasattr(eng, "sampler"):
-        colors = sampled_colors(grid, eng.sampler(model, recipe.params), recipe, V, Nn)
+        colors = sampled_colors(grid, eng.sampler(model, recipe.params, grid), recipe, V, Nn)
     else:
         mat = eng.generate(model, grid, recipe.params, log=log)
         colors = surface_colors(grid, mat, recipe, V, Nn)
