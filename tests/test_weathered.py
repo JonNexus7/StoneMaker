@@ -126,3 +126,11 @@ def test_a_long_narrow_fold_stays_one_line():
     _, dark = W._tidy(d, d, fold | spot, fold | spot, (x, np.zeros_like(x), z), 0.1)
     assert all(dark[(z == k) & (np.abs(x - 30) < 5)].sum() >= 3 for k in range(12, 79))
     assert not dark[np.abs(x - 10) < 6].any()
+
+
+def test_pits_are_spread_out_and_vary_in_size():
+    m = grooved()
+    g = voxelize(m, 0.3, log=QUIET)
+    p = dict(load_preset("weathered/stone").params, pits=1.0)
+    tree, rad = W.Pattern(m, g, p).pits
+    assert len(rad) > 10 and not len(tree.query_pairs(3.0)) and rad.max() > 1.3 * rad.min()

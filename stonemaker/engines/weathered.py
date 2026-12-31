@@ -178,8 +178,19 @@ class Pattern:
             much = np.clip(0.5 + 1.7 * self.nz.fbm(Q / 9.0 + 11, 3), 0, 1) + 0.5 * np.clip((np.abs(c - 0.5) - 0.12) / 0.2, 0, 1)
             k = u < much * self.p["pits"]
             ctr.append(Q[k])
-            rad.append(0.36 + 0.3 * r[k] ** 2)
+            rad.append(0.34 + 0.45 * r[k] ** 2.5)                  # mostly small, now and then a bigger one
         ctr, rad = np.concatenate(ctr), np.concatenate(rad)
+        ok = np.ones(len(ctr), bool)
+        if len(ctr):                                               # never close together, which looks like a row of dots
+            for a, b in cKDTree(ctr).query_pairs(3.2, output_type="ndarray"):
+                if ok[a] and ok[b]:
+                    ok[a if rad[a] < rad[b] else b] = False
+        if len(ctr) and _on(self.p, "cracks"):                     # nor on a crack, which they would make lumpy
+            N = self.shape.normals(ctr)
+            for o in np.vstack([np.zeros(3), np.eye(3), -np.eye(3)]) * 0.8:
+                for net in self.nets:
+                    ok &= ~self._cracks(ctr + o, N, net, 1.0)
+        ctr, rad = ctr[ok], rad[ok]
         return (cKDTree(ctr), rad) if len(ctr) else None
 
     def __call__(self, P, c=None):
@@ -217,7 +228,7 @@ class Pattern:
             tree, rad = self.pits
             near, i = tree.query(P, k=min(3, len(rad)), workers=-1)
             i = i.reshape(len(P), -1)
-            pit = (near.reshape(len(P), -1) - rad[i] * np.reshape(keep, (-1, 1))).min(1) + 0.3 * fbm(P / 0.8 + 47, 2) < 0
+            pit = (near.reshape(len(P), -1) - rad[i] * np.reshape(keep, (-1, 1))).min(1) + 0.35 * fbm(P / 0.7 + 47, 2) + 0.4 * fbm(P / 1.5 + 63, 2) < 0
             pit &= np.asarray(keep) > 0.3
             d = np.where(pit & ~dark, 0.4, d)
             marks |= pit

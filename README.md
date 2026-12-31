@@ -140,7 +140,7 @@ A 26 mm test dome takes about 30 seconds. Big models take several minutes: an 80
 | `granite/bianco-sardo` | Light grey granite: white, pale grey quartz and scattered black |
 | `granite/impala` | Dark granite: glassy grey and black with a few white flecks |
 | `granite/coarse-white` | Big white and grey crystals with clumped black flakes |
-| `weathered/stone` | An old garden statue: pale grey, dark in the folds, with rain streaks, fine cracks and pits (draft, not printed yet) |
+| `weathered/stone` | An old garden statue: pale grey, dark in the folds, with rain streaks, fine cracks and pits (draft) |
 
 Granites have a thin wall of clear filament over everything (**Clear wall**, 0.45 mm). It makes the surface smoother and shinier, and the colours a little softer. You can set it to 0. The granite still looks good, but it feels rough, because every grain is a separate island on the surface.
 
