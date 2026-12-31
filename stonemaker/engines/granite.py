@@ -141,7 +141,7 @@ def used_roles(p):
     return [r for r in ROLES if r in used]
 
 
-def sampler(model, p):
+def sampler(model, p, grid=None):
     """Material at any points and depths, without a voxel grid (used by the preview)."""
     bb = np.asarray(model.bounding_box(), float)
     grains = _grains(bb[:3], bb[3:], p)

@@ -91,3 +91,8 @@ def test_scattered_missing_triangles_are_closed(tmp_path):
     f = tmp_path / "moth.stl"
     tm.export(f)
     assert abs(load_model(str(f)).volume() - vol()) / vol() < 0.05
+
+
+def test_a_file_that_cannot_be_reached_says_so(tmp_path):
+    with pytest.raises(ModelError, match="can't be reached"):
+        load_model(str(tmp_path / "unplugged" / "model.stl"))

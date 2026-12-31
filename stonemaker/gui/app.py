@@ -1586,6 +1586,13 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, APP, "That model can't be used: %s.\n\nStoneMaker needs one closed, watertight "
                                 "solid. Try repairing it in your slicer (right-click the model → Fix model) or in "
                                 "Meshmixer, export it as STL and open that.%s" % (last.split(": ", 1)[-1].rstrip("."), after))
+        elif "the file can't be" in last:
+            self.log("Opening the model failed:\n" + msg)
+            QMessageBox.warning(self, APP, "StoneMaker couldn't open that model: %s.\n\nIf it's on a network drive, check that "
+                                "the drive is connected and that you can open the file from File Explorer. If StoneMaker is "
+                                "running as administrator, close it and start it normally: Windows doesn't show mapped "
+                                "network drives to programs run as administrator. Copying the file to this computer also "
+                                "works.%s" % (last.split(": ", 1)[-1].rstrip("."), after))
         else:
             self.log("Opening the model failed:\n" + msg)
             QMessageBox.warning(self, APP, "StoneMaker couldn't open that file:\n\n%s\n\nDetails are in the log "

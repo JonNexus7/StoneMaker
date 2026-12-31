@@ -114,11 +114,23 @@ def _patched(tm, log):
     return trimesh.Trimesh(V, np.vstack([F, faces]), process=False)
 
 
+def _check_reachable(path):
+    """Say plainly why a file can't be read: the mesh reader only says that its name "is not a file"."""
+    try:
+        with open(path, "rb") as f:
+            f.read(1)
+    except PermissionError:
+        raise ModelError("the file can't be read: this account isn't allowed to open it, or another program has it locked") from None
+    except OSError as e:
+        raise ModelError("the file can't be reached (%s)" % (e.strerror or e)) from None
+
+
 def load_model(path, scale=1.0, log=lambda *a: None):
     """Load an STL/OBJ/3MF/PLY as one closed solid, scaled, resting on z=0.
 
     Meshes with small faults (split vertices, gaps, flipped triangles) are repaired. A file with several bodies,
     such as a multi-part 3MF, is merged into one solid. Raises ModelError if nothing works."""
+    _check_reachable(path)
     tm = trimesh.load(path, force="mesh")
     if tm is None or len(getattr(tm, "faces", [])) == 0:
         raise ModelError("the file has no triangles StoneMaker can read")
