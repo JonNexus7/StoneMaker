@@ -32,6 +32,9 @@ def _set(recipe, pairs):
 
 def cmd_make(args):
     from .pipeline import make
+    from .threemf import made_here
+    if made_here(args.model):
+        print("warning: %s was made by StoneMaker, so it already has a look. Use the original model instead." % args.model)
     r = _set(_recipe(args), args.set)
     bed = tuple(float(x) for x in args.bed_center.split(","))
     make(args.model, r, args.out, scale=args.scale / 100.0, voxel=args.voxel, bed_center=bed, layer=args.layer_height)

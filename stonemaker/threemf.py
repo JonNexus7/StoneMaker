@@ -5,6 +5,7 @@ Only geometry, per-part tool/infill settings and a few object settings the stone
 Arachne wall generator and the layer height) are written. Printer, filament and other process settings come from whatever
 profiles are selected in the slicer.
 """
+import re
 import uuid
 import zipfile
 # (bandit B406: escapes text we write, parses nothing)
@@ -201,3 +202,18 @@ def write_3mf(path, parts, title="StoneMaker print", bed_center=(135.0, 135.0), 
 
 def _esc(s):
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def made_here(path):
+    """Whether this file is a 3MF that StoneMaker made: a finished print, not a plain model to put a look on. Reads only a
+    few lines of it, so it is quick however big the file is. A slicer that saves the file again puts its own name on it,
+    but keeps the names of the parts."""
+    try:
+        with zipfile.ZipFile(path) as z:
+            with z.open("3D/3dmodel.model") as f:
+                if re.search(rb'<metadata name="Application">\s*StoneMaker', f.read(20_000)):
+                    return True
+            with z.open("Metadata/model_settings.config") as f:
+                return len(re.findall(rb'value="[^"]* - [^"]* \(slot \d\)"', f.read(1_000_000))) >= 2
+    except (OSError, KeyError, zipfile.BadZipFile, RuntimeError, NotImplementedError):
+        return False                       # not a 3MF, or not one like ours: opening it says what is wrong, if anything
