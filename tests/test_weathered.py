@@ -114,3 +114,15 @@ def test_no_setting_shares_a_label_with_another_family():
     """Labels in the app go by the setting's name: a name used twice would relabel the other family's slider."""
     others = {k for n in ("jade", "marble", "granite") for k in engines.get(n).PARAMS}
     assert set(W.PARAMS) & others <= {"seed"}
+
+
+def test_a_long_narrow_fold_stays_one_line():
+    """Its thinnest stretches used to be dropped, which printed as a row of dashes."""
+    x, z = (a.ravel() for a in np.meshgrid(np.arange(60), np.arange(80), indexing="ij"))
+    half = np.where((z // 10) % 2, 3, 1.5)
+    fold = (np.abs(x - 30) < half) & (z > 10)
+    spot = (np.abs(x - 10) < 1.5) & (np.abs(z - 40) < 3)             # a small one on its own still goes
+    d = np.full(len(x), 0.4, np.float32)
+    _, dark = W._tidy(d, d, fold | spot, fold | spot, (x, np.zeros_like(x), z), 0.1)
+    assert all(dark[(z == k) & (np.abs(x - 30) < 5)].sum() >= 3 for k in range(12, 79))
+    assert not dark[np.abs(x - 10) < 6].any()

@@ -39,6 +39,7 @@ PARAMS = {
 BLACK_TO = 1.35                    # mm: the black behind the grey reaches this deep everywhere, so that its underside is level.
                                    # Following the grey instead, it broke up into dozens of bits in some layers
 LEAST = 0.45                       # mm: black narrower than this within a level isn't printed, nor are gaps in it
+LINE = 2.0                         # mm: unless they are part of a fold at least this tall
 SPECK = 0.35                       # mm2: nor are black spots smaller than this
 FIELD = 0.3                        # mm: grid the shape is measured on
 SCALES = (0.28, 0.44, 1.0, 2.2)    # the shape is looked at over these distances, times fold_size
@@ -275,7 +276,21 @@ def _tidy(d, d0, dark, folds, ii, h):
             np.minimum.at(a, lab, c)
             np.maximum.at(b, lab, c)
             short &= (b - a + 1) * h < LEAST
-        new = np.where(short[lab], not black, new)
+        thin = short[lab]
+        if black:
+            # a long, narrow fold is one line: dropping its thinnest stretches printed it as a row of dashes, so
+            # those are kept and made a little wider instead
+            whole, k = pieces(new, np.ones((3, 3, 3), bool))
+            a, b = np.full(k + 1, 1 << 30), np.full(k + 1, -1)
+            np.minimum.at(a, whole, at[2])
+            np.maximum.at(b, whole, at[2])
+            line = thin & (((b - a + 1) * h >= LINE)[whole])
+            v = np.zeros(here.shape, bool)
+            v[at] = line
+            wider = ndimage.binary_dilation(v, level, iterations=max(1, int(round(0.1 / h))))[at]
+            new = (new & ~(thin & ~line)) | wider
+        else:
+            new = new | thin
     marks = dark & ~folds & ~new
     lab, n = pieces(new | marks, np.ones((3, 3, 3), bool))
     small = np.bincount(lab, minlength=n + 1) * h * h < SPECK * 1.3
