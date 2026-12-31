@@ -33,12 +33,19 @@ You need a translucent colour, a clear filament, opaque white and an accent colo
 *Top row, marble: Carrara, Calacatta, Statuary, Bardiglio and Nero Marquina. Bottom row, granite: Coarse white, Bianco Sardo, Salt and pepper, Fine and Impala. Printed as 40 mm tiles and 26 mm domes.*
 
 <p align="center">
-  <img src="docs/images/elephant-calacatta.jpg" alt="An elephant printed in Calacatta marble" width="32%">
-  <img src="docs/images/elephant-statuary.jpg" alt="The same elephant in Statuary marble" width="32%">
-  <img src="docs/images/elephant-nero-marquina.jpg" alt="The same elephant in Nero Marquina marble" width="32%">
+  <img src="docs/images/elephant-calacatta.jpg" alt="An elephant printed in Calacatta marble" width="24%">
+  <img src="docs/images/elephant-statuary.jpg" alt="The same elephant in Statuary marble" width="24%">
+  <img src="docs/images/elephant-sculptors-white.jpg" alt="The same elephant in Sculptor's white marble" width="24%">
+  <img src="docs/images/elephant-nero-marquina.jpg" alt="The same elephant in Nero Marquina marble" width="24%">
 </p>
 
-*A 100 mm elephant in Calacatta, Statuary and Nero Marquina.*
+*A 100 mm elephant in Calacatta, Statuary, Sculptor's white and Nero Marquina.*
+
+<p align="center">
+  <img src="docs/images/venus-marble.jpg" alt="Three Venus statues printed in Carrara, Statuary and Sculptor's white marble" width="60%">
+</p>
+
+*Venus in Carrara, Statuary and Sculptor's white.*
 
 There's no machine learning in it. The patterns come from noise functions and geometry, so the same settings always give the same result.
 
@@ -252,7 +259,7 @@ Afterwards:
 - You'll probably get some fine hairs between parts. A quick pass with a hot-air gun removes them.
 - Look at the colours against white or grey, in daylight or a lamp of about 6000 K.
 
-The preview is matched to prints made with these settings. More flow, slower outer walls or a hotter nozzle will make a print clearer than the preview, and anything that leaves bigger gaps between lines will make it cloudier.
+The preview is matched to prints made with these settings. More flow or a hotter nozzle will make a print clearer than the preview, and anything that leaves bigger gaps between lines will make it cloudier. Slowing down the outer walls made almost no difference when I tried it on an elephant.
 
 ## How it works
 
