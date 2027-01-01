@@ -46,6 +46,12 @@ DEFAULT_FILAMENTS = {
         "core":   {"slot": 3, "name": "Opaque white PLA", "color": "#FFFFFF", "td": 3.7},
         "accent": {"slot": 4, "name": "Polymaker Translucent Grey PLA", "color": "#9199A4", "td": 11.5},
     },
+    "weathered": {
+        "dark":   {"slot": 1, "name": "Black PLA", "color": "#1A1A1A", "td": None},
+        "clear":  {"slot": 2, "name": "Polymaker Translucent Natural PLA", "color": "#E8E6D0", "td": 21.0},
+        "core":   {"slot": 3, "name": "Opaque white PLA", "color": "#FFFFFF", "td": 3.7},
+        "accent": {"slot": 4, "name": "Polymaker Translucent Grey PLA", "color": "#9199A4", "td": 11.5},
+    },
 }
 
 
@@ -226,6 +232,9 @@ def validate(r):
             _check_layers(layers, roles, "layers.%s" % name)
         if r.params["grain"] <= 0.2 or r.params["flake"] <= 0.2:
             raise RecipeError("grain and flake must be above 0.2 mm")
+    elif r.engine == "weathered":
+        if min(r.params[k] for k in ("skin", "fold_size", "crack_size", "crack_width")) <= 0.1:
+            raise RecipeError("skin, fold_size, crack_size and crack_width must be above 0.1 mm")
     for role, f in r.filaments.items():
         if role not in roles:
             raise RecipeError("unknown role %r for %s (roles: %s)" % (role, r.engine, ", ".join(roles)))

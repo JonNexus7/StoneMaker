@@ -140,17 +140,20 @@ A 26 mm test dome takes about 30 seconds. Big models take several minutes: an 80
 | `granite/bianco-sardo` | Light grey granite: white, pale grey quartz and scattered black |
 | `granite/impala` | Dark granite: glassy grey and black with a few white flecks |
 | `granite/coarse-white` | Big white and grey crystals with clumped black flakes |
+| `weathered/stone` | An old garden statue: pale grey, dark in the folds, with rain streaks, fine cracks and pits (draft) |
 
 Granites have a thin wall of clear filament over everything (**Clear wall**, 0.45 mm). It makes the surface smoother and shinier, and the colours a little softer. You can set it to 0. The granite still looks good, but it feels rough, because every grain is a separate island on the surface.
+
+Weathered stone is different from the others because it follows the shape of the model. It finds the folds and creases and makes them darker, so it suits figures with cloth, hair or feathers, and there is not much to see on a plain dome. It only uses black, white and translucent grey, so you don't need a clear filament. A speckled marble PLA in place of the white works too, and gives the stone a fine grain. Turn **Pits** down if you use one. If the folds on a large model come out too narrow, raise **Fold width**.
 
 ## Filament roles
 
 Presets name **roles**, and you choose the filament for each one in the app's Filaments panel (or with `-f` on the command line).
 
-| Slot | Jade | Marble | Granite |
+| Slot | Jade | Marble, weathered stone | Granite |
 |---|---|---|---|
 | 1 | **skin**: translucent jade green | **dark**: black | **flake**: black |
-| 2 | **clear**: clear, uncoloured | **clear**: clear, uncoloured | **clear**: clear, uncoloured |
+| 2 | **clear**: clear, uncoloured | **clear**: clear, uncoloured (marble only) | **clear**: clear, uncoloured |
 | 3 | **core**: opaque white | **core**: opaque white | **core**: opaque white |
 | 4 | **accent**: translucent dark green | **accent**: translucent grey | **accent**: translucent grey |
 
@@ -268,7 +271,7 @@ The preview is matched to prints made with these settings. More flow or a hotter
 3. Some rules keep it printable. White patches in jade only go where there's room for a clear layer and a white core, for example, and veins that would be too small to print are removed.
 4. Each material becomes a mesh, which is cut against the original model so that the parts fit together without gaps or overlaps.
 
-Code layout: `stonemaker/engines/` (jade, marble, granite), `recipe.py` (recipe files, share codes, filament matching), `voxel.py`, `parts.py`, `threemf.py`, `cli.py`.
+Code layout: `stonemaker/engines/` (jade, marble, granite, weathered), `recipe.py` (recipe files, share codes, filament matching), `voxel.py`, `parts.py`, `threemf.py`, `cli.py`.
 
 ## Roadmap
 

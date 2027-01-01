@@ -9,11 +9,11 @@ ORDER = ["jade/glass", "jade/icy", "jade/glutinous", "jade/fine-bean", "jade/bea
          "marble/calacatta", "marble/carrara", "marble/statuary", "marble/sculptors-white",
          "marble/nero-marquina", "marble/bardiglio", "granite/fine",
          "granite/salt-and-pepper", "granite/bianco-sardo", "granite/impala",
-         "granite/coarse-white"]
+         "granite/coarse-white", "weathered/stone"]
 
 
 def list_presets():
-    """Presets in a fixed order: jade from clearest to deepest green, then marble, then granite (others after)."""
+    """Presets in a fixed order: jade from clearest to deepest green, then marble, then granite, then weathered stone (others after)."""
     found = {"%s/%s" % (p.parent.name, p.stem): p for p in sorted(HERE.glob("*/*.json"))}
     rank = {n: i for i, n in enumerate(ORDER)}
     return dict(sorted(found.items(), key=lambda kv: (rank.get(kv[0], len(ORDER)), kv[0])))

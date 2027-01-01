@@ -1,0 +1,47 @@
+{
+  "format": "stonemaker-recipe",
+  "version": 1,
+  "name": "Weathered stone",
+  "engine": "weathered",
+  "author": "StoneMaker",
+  "notes": "An old garden statue: pale grey stone, dark in the folds, with rain streaks, fine cracks and small pits. It follows the shape of the model, so it suits figures with folds, feathers or hair. Needs no clear filament. A speckled marble PLA in place of the white also works: turn the pits down, as its flecks do their job.",
+  "status": "draft",
+  "filaments": {
+    "dark": {
+      "slot": 1,
+      "name": "Black PLA",
+      "color": "#1A1A1A",
+      "td": null
+    },
+    "clear": {
+      "slot": 2,
+      "name": "Polymaker Translucent Natural PLA",
+      "color": "#E8E6D0",
+      "td": 21.0
+    },
+    "core": {
+      "slot": 3,
+      "name": "Opaque white PLA",
+      "color": "#FFFFFF",
+      "td": 3.7
+    },
+    "accent": {
+      "slot": 4,
+      "name": "Polymaker Translucent Grey PLA",
+      "color": "#9199A4",
+      "td": 11.5
+    }
+  },
+  "params": {
+    "skin": 0.3,
+    "folds": 1.0,
+    "fold_size": 1.6,
+    "dirt": 0.7,
+    "streaks": 1.1,
+    "cracks": 0.45,
+    "crack_size": 24.0,
+    "crack_width": 0.45,
+    "pits": 0.3,
+    "seed": 7
+  }
+}

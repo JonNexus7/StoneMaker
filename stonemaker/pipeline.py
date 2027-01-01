@@ -15,6 +15,8 @@ def default_voxel(engine, model):
     """0.1 mm for small models (how the presets were tuned), 0.12 mm for big ones to keep memory in check."""
     bb = model.bounding_box()
     big = max(bb[3] - bb[0], bb[4] - bb[1], bb[5] - bb[2]) > 60
+    if engine == "weathered":                 # this look suits tall statues: keep them to about 6 GB, up to 0.2 mm
+        return float(np.clip((np.prod(np.subtract(bb[3:], bb[:3]) + 1) / 5e8) ** (1 / 3), 0.12 if big else 0.1, 0.2))
     return 0.12 if (big and engine == "jade") else 0.1
 
 
@@ -52,7 +54,7 @@ def make(model_path, recipe, out_path, scale=1.0, voxel=None, bed_center=(135.0,
     parts = []
     for code in (1, 2, 3, 4):
         role = eng.ROLES[code - 1]
-        V, F = to_arrays(built[code], min_body=0.05 if code == 2 else 0.5) if code in built else ([], [])
+        V, F = to_arrays(built[code], min_body=0.05 if code == 2 else getattr(eng, "MIN_BODY", 0.5)) if code in built else ([], [])
         f = recipe.filaments[role]
         label = "%s - %s (slot %d)" % (role.capitalize(), f.get("name") or role, f["slot"])
         if len(F):
