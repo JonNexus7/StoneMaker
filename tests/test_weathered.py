@@ -134,3 +134,17 @@ def test_pits_are_spread_out_and_vary_in_size():
     p = dict(load_preset("weathered/stone").params, pits=1.0)
     tree, rad = W.Pattern(m, g, p).pits
     assert len(rad) > 10 and not len(tree.query_pairs(3.0)) and rad.max() > 1.3 * rad.min()
+
+
+def test_folds_have_no_hard_edge():
+    """Where the black behind a fold starts and ends, the grey is thick enough on both sides to hide the change."""
+    m = grooved()
+    g = voxelize(m, 0.3, log=QUIET)
+    p = dict(load_preset("weathered/stone").params, pits=0, cracks=0)
+    S = W._surface_points(m, 0.2)
+    d, _, dark, _ = W.Pattern(m, g, p)(S)
+    from scipy.spatial import cKDTree
+    pr = cKDTree(S).query_pairs(0.15, output_type="ndarray")
+    edge = pr[dark[pr[:, 0]] != dark[pr[:, 1]]]
+    assert len(edge) > 20
+    assert np.median(d[edge]) > 0.9 and d[dark].min() < 0.5          # and the middle of a fold is still dark

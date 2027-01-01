@@ -36,8 +36,11 @@ PARAMS = {
     "seed":      (7, 0, 9999, "", "Pattern seed"),
 }
 
-BLACK_TO = 1.35                    # mm: the black behind the grey reaches this deep everywhere, so that its underside is level.
+BLACK_TO = 1.8                     # mm: the black behind the grey reaches this deep everywhere, so that its underside is level.
                                    # Following the grey instead, it broke up into dozens of bits in some layers
+HIDES = 1.3                        # mm of grey over which black and white behind it look much the same
+EDGE = 0.42                        # how closed-in a fold is where its black starts
+FADE = 1.3                         # mm: how far out from the black the grey fades to pale stone
 LEAST = 0.45                       # mm: black narrower than this within a level isn't printed, nor are gaps in it
 LINE = 2.0                         # mm: unless they are part of a fold at least this tall
 SPECK = 0.35                       # mm2: nor are black spots smaller than this
@@ -125,6 +128,25 @@ class Pattern:
         self.lo, self.hi = bb[:3] - 2, bb[3:] + 2
         self.nets = [self._net(*n) for n in ((p["crack_size"], 1.0, 1.0), (p["crack_size"] * 0.46, 0.45, 0.78))]
         self.pits = self._pits() if _on(p, "pits") else None
+        self.rims = self._rims(model) if _on(p, "folds") or p.get("keep_clear") else None
+
+    def _rims(self, model):
+        """Where the black of the folds is, as points, to fade the grey out around it."""
+        P = _surface_points(model, 0.3)
+        k = np.concatenate([self._crease(P[i:i + 200_000])[0] > EDGE for i in range(0, len(P), 200_000)])
+        return (cKDTree(P[k]), self.shape.normals(P[k])) if k.any() else None
+
+    def _crease(self, P, c=None):
+        """How much of a fold a point is in, which decides the black; and how much of the pattern painting leaves there,
+        0-1, and the share of painted white."""
+        p = self.p
+        fold, raised = _fold(self.shape.at(P) if c is None else c)
+        keep, white, rich = 1.0, 0.0, 0.0
+        if p.get("keep_clear"):
+            from ..paint import fields
+            kc, white, rich = fields(P, p["keep_clear"])
+            keep = 1 - np.maximum(kc, white)
+        return (p["folds"] * fold - 0.12 * raised + 0.08 * self.nz.fbm(P / 1.6 + 9, 3)) * keep + 0.8 * rich, keep, white
 
     def _net(self, size, share, width):
         """Cracks are the walls between warped cells; `share` of the main veins' amount and width for this net."""
@@ -202,14 +224,7 @@ class Pattern:
             return tuple(np.concatenate(x) for x in zip(*parts))
         P, p, fbm = np.asarray(P, float), self.p, self.nz.fbm
         N = self.shape.normals(P)
-        fold, raised = _fold(self.shape.at(P) if c is None else c)
-        keep, white, rich = 1.0, 0.0, 0.0
-        if p.get("keep_clear"):
-            from ..paint import fields
-            kc, white, rich = fields(P, p["keep_clear"])
-            keep = 1 - np.maximum(kc, white)
-        fine = fbm(P / 1.6 + 9, 3)
-        crease = (p["folds"] * fold - 0.12 * raised + 0.08 * fine) * keep + 0.8 * rich          # decides the black
+        crease, keep, white = self._crease(P, c)
         # dirt and streaks only ever thicken the grey: with black behind them they look like spilt paint
         dirt = np.clip(1.3 * fbm(P / 17.0 + 31, 3) + 0.35 * fbm(P / 14.0 + 3, 4), -0.3, 1)
         run = 0.55 * fbm(P / (2.2, 2.2, 22.0) + 5, 3) + 0.75 * fbm(P / (5.0, 5.0, 38.0) + 15, 3)
@@ -217,8 +232,17 @@ class Pattern:
         s = crease + keep * (p["dirt"] * dirt + p["streaks"] * np.clip(run, -0.05, 1) * side + 0.12 * np.clip(-N[:, 2], 0, 1))
         k = p["skin"] / 0.3
         d = np.interp(s, [0, 0.15, 0.45, 0.9], [0.3, 0.42, 0.9, 1.2])
-        dark = crease > 0.44
-        d = np.where(dark, np.minimum(d, np.interp(crease, [0.44, 0.74], [0.75, 0.3])), d)
+        # into a fold the grey first thickens, until it hides what is behind it, and only there does the black start. From
+        # there on the grey thins out again over the black, so the fold darkens bit by bit and its edge doesn't show
+        d = np.maximum(d, np.interp(crease, [0.0, 0.12, 0.27, EDGE], [0.3, 0.42, 0.8, HIDES]))
+        if self.rims:
+            r, i = self.rims[0].query(P, distance_upper_bound=FADE, workers=-1)
+            j = np.flatnonzero(np.isfinite(r))
+            j = j[(N[j] * self.rims[1][i[j]]).sum(1) > -0.3]      # not through a thin part from its other side
+            fade = np.interp(r[j], [0.15, 0.45 * FADE, FADE], [HIDES, 0.75, 0.3])
+            d[j] = np.maximum(d[j], 0.3 + (fade - 0.3) * (keep if np.ndim(keep) == 0 else keep[j]))
+        dark = crease > EDGE
+        d = np.where(dark, np.interp(crease, [EDGE, 0.54, 0.70, 0.86], [HIDES, 0.9, 0.5, 0.3]), d)
         d0, folds, marks = d, dark, np.zeros(len(P), bool)
         if _on(p, "cracks"):
             for net in self.nets:
@@ -235,7 +259,7 @@ class Pattern:
         dark = dark | marks
         d, d0 = d * k * (1 - white), d0 * k * (1 - white)
         # black at the surface, or a grey too thin to print
-        bare = (crease > 0.88 + 0.22 * np.clip((0.9 - np.abs(N[:, 2])) / 0.3, 0, 1)) | (d < 0.12)
+        bare = (crease > 1.0 + 0.2 * np.clip((0.9 - np.abs(N[:, 2])) / 0.3, 0, 1)) | (d < 0.12)
         return tuple(np.where(bare, 0.0, x).astype(np.float32) for x in (d, d0)) + (dark, folds)
 
 
@@ -308,7 +332,7 @@ def _tidy(d, d0, dark, folds, ii, h):
     small[0] = False
     new, marks = new & ~small[lab], marks & ~small[lab]
     bare = even(d0 < 0.12, 0.3) & new        # black right at the surface: a ragged edge prints as saw teeth
-    d0 = np.where(new & ~folds, np.clip(d0, 0.3, 0.75), np.where(d0 < 0.12, 0.3, d0))
+    d0 = np.where(new & ~folds, np.clip(d0, 0.3, HIDES), np.where(d0 < 0.12, 0.3, d0))
     return np.where(bare, 0.0, np.where(marks, np.maximum(d, 0.3), d0)).astype(np.float32), new | marks
 
 
